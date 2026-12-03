@@ -1,0 +1,14 @@
+// Every event the backend sends (13). RENCANA-INTI I0.
+downloads://binary
+downloads://progress
+library://changed
+library://playlists
+library://scan
+lyrics://arrived
+match://progress
+player://meter
+player://position
+player://queue
+player://sleep
+player://state
+window://mode

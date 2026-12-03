@@ -19,7 +19,7 @@ folder `tests/`.
 | Pengunduh | `crates/onsa-downloader` | katalog dan pemasang program luar (yt-dlp, ffmpeg, Deno, fpcalc) dengan checksum, pembongkar arsip, menjalankan proses tanpa shell, Job Object / process group (`platform.rs`) | ±2.600 |
 | Scrobble | `crates/onsa-scrobble` | baru tipe error (M9 dilewati) | 35 |
 | CLI | `crates/onsa-cli` | menguji mesin audio tanpa UI | ±970 |
-| Aplikasi | `src-tauri/src` | lem semuanya: 138 command, event, protokol `onsa://` untuk cover, dan logika aplikasi (rincian di bawah) | ±16.900 |
+| Aplikasi | `src-tauri/src` | lem semuanya: 137 command, event, protokol `onsa://` untuk cover, dan logika aplikasi (rincian di bawah) | ±16.900 |
 | Tampilan | `ui/src` | SvelteKit: 47 komponen di `lib/components`, state per bagian (`lib/*.svelte.ts`), tema (`lib/theme`), i18n (`lib/i18n`), bantuan (`lib/help`). Bicara ke backend hanya lewat `@tauri-apps/api/core` (invoke) dan `/event` | — |
 | Tema bawaan | `themes/*.json` | enam tema, dikompilasi ke binary oleh `src-tauri/src/theme` | — |
 
@@ -121,7 +121,7 @@ onsa/
 
 Kenapa tidak dua aplikasi terpisah (desktop dan Android)? Tauri 2 membangun Android dari crate
 yang sama dengan desktop, dibedakan dengan `cfg(desktop)` dan `cfg(mobile)`. Dua shell berarti
-138 command ditulis dua kali. `src-tauri` juga tidak dipindah, supaya CI, installer,
+137 command ditulis dua kali. `src-tauri` juga tidak dipindah, supaya CI, installer,
 `tauri.conf.json`, dan build uji tidak ikut berubah.
 
 Aturan dependensi yang berubah (SPEC §2, disetujui 2026-12-04): `onsa-core` boleh bergantung pada `onsa-audio`,
@@ -144,7 +144,7 @@ Syarat untuk setiap milestone I di bawah:
 
 | # | Isi | Selesai bila |
 |---|---|---|
-| **I0. Patokan** | Rekam perilaku sekarang sebagai tes: daftar nama 138 command, bentuk JSON tiap DTO dan event, dan versi skema DB. Belum ada kode yang dipindah. | Tes patokan ada dan lulus di v1.5.1. Tes ini yang menjaga I1–I6. |
+| **I0. Patokan** | Rekam perilaku sekarang sebagai tes: daftar nama 137 command, bentuk JSON tiap DTO dan event, dan versi skema DB. Belum ada kode yang dipindah. | Tes patokan ada dan lulus di v1.5.1. Tes ini yang menjaga I1–I6. |
 | **I1. Crate `onsa-core` + yang sudah bebas Tauri** | Buat `crates/onsa-core`. Pindahkan apa adanya: `queue`, `settings`, `net`, `keys`, `proposal`, `musicbrainz`, `theme/`. `src-tauri` memakainya lewat `use onsa_core::…`. | Tes patokan dan semua tes lama lulus tanpa diubah selain baris `use`. |
 | **I2. Event lewat trait, path lewat parameter** | Di `onsa-core`, trait kecil untuk mengirim event. `src-tauri` mengisinya dengan `AppHandle::emit`. Folder data/konfigurasi/cache/log diberikan shell ke core (sekarang ditanyakan ke Tauri di 4 tempat). | Tes patokan lulus; event yang sama keluar dengan nama dan isi yang sama. |
 | **I3. Pemutar, timer tidur, lirik** | Pindahkan logika `player.rs`, `sleep.rs`, dan urutan sumber di `lyrics.rs` ke `onsa-core`. Command-nya tetap di `src-tauri` sebagai pembungkus tipis. | Tes patokan lulus; di build uji: putar, seek, ganti lagu, EQ, timer tidur, dan lirik sinkron jalan seperti sebelumnya. |
@@ -208,5 +208,9 @@ pada 2026-12-04; cek ulang versi yang benar-benar dipakai sebelum menambahkannya
 5. **Android minimum**: 10.
 6. **CI Android**: mulai di I6, hanya cek kompilasi.
 
-Yang masih terbuka: apakah Unlicense ditambahkan ke `deny.toml` (hanya perlu bila Whisper
-memakai `whisper-rs`), dan letak M7b terhadap I4–I6.
+Ditambah kemudian pada hari yang sama:
+
+7. **Unlicense** boleh, tapi baru ditambahkan ke `deny.toml` saat `whisper-rs` benar-benar
+   dipasang.
+8. **M7b** dikerjakan sesudah I6. Aturan umumnya: fitur yang menyentuh kode yang akan dipindah
+   ke `onsa-core` dikerjakan sesudah kode itu dipindah.

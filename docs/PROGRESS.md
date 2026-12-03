@@ -2133,3 +2133,53 @@ sketsa pemilik proyek dan dipasang di aplikasi dan situs (DECISIONS 2026-10-24, 
 **Ditandai `v1.5.1` (2026-10-24)**: ikon final dan perbaikan dokumen sejak `v1.5.0`, tanpa fitur
 baru (keputusan pemilik proyek). Berikutnya v1.6 "Lirik & metadata" (M17, lalu M7b), dimulai
 sesudah pemilik proyek mengonfirmasi.
+
+## 2026-12-04 · I0: patokan perilaku v1.5.1 (RENCANA-INTI)
+
+**Selesai**: tes yang merekam apa yang bisa dilihat antarmuka dari backend, supaya pemindahan kode
+ke `onsa-core` (I1–I6) tidak bisa mengubahnya diam-diam. Kode aplikasi tidak disentuh; yang
+ditambah hanya dua berkas tes dan empat berkas rekaman.
+
+| Rekaman | Berkas | Isi |
+|---|---|---|
+| Command | `src-tauri/tests/baseline/commands.txt` | 137 command yang didaftarkan `lib.rs`, masing-masing dengan argumen yang dikirim antarmuka dan jawabannya |
+| Tipe JSON | `src-tauri/tests/baseline/ipc-types.txt` | 136 tipe yang dibaca atau ditulis serde (DTO, event, pengaturan, aturan smart playlist), diringkas ke yang menentukan JSON-nya |
+| Event | `src-tauri/tests/baseline/events.txt` | 13 nama event |
+| Skema DB | `crates/onsa-library/tests/baseline/schema.txt` | `user_version 7` dan setiap tabel, indeks, dan trigger library baru |
+
+**Cara kerjanya**: tes `src-tauri/tests/baseline.rs` membaca sumber Rust (bukan menjalankan
+aplikasi), membuang komentar dan modul tes, lalu mencatat tiap tipe ber-`Serialize`/`Deserialize`
+hanya sejauh yang menentukan JSON: nama field dan varian, tipenya, serta atribut `serde` dan
+`cfg`. Visibilitas, derive lain, komentar, tata letak, dan path modul tidak ikut, jadi sebuah tipe
+boleh pindah berkas atau crate tanpa menggagalkan tes. Tes skema membuat library baru lewat
+`Library::open` dan membaca `sqlite_master`. Bila perubahan memang disengaja (misalnya M17
+menambah command), tes dijalankan sekali dengan `ONSA_BASELINE_UPDATE=1` dan berkas rekamannya
+di-commit bersama perubahannya.
+
+**Bukti bahwa tes menangkap perubahan** (perubahan sementara, dikembalikan dengan
+`git checkout` sesudahnya):
+
+| Perubahan sementara | Hasil |
+|---|---|
+| Command `app_info` diganti nama `about_app` | `the_commands_are_the_ones_recorded` gagal: `- app_info()->AppInfo`, `+ about_app()->AppInfo` |
+| Field `track_id` di `ChangeDto` diganti `song_id` | `the_ipc_types_are_the_ones_recorded` gagal dan menunjuk baris `ChangeDto` lama dan baru |
+| Event `player://sleep` diganti `player://sleep-timer` | `the_events_are_the_ones_recorded` gagal |
+| Kolom `note` ditambahkan ke `download_queue` di migrasi V7 | `a_new_library_has_the_recorded_schema` gagal |
+| Komentar baru, `pub` → `pub(crate)`, dan derive lain di `ChangeDto` | keempat tes **tetap lulus** (bukan perubahan kontrak) |
+
+**Batas yang perlu diketahui**: tes membaca deklarasi, bukan nilai JSON yang benar-benar
+dikirim. Yang tidak tertangkap: tipe *mana* yang dikirim sebuah event (nama event dan bentuk
+tiap tipe tertangkap, pasangannya tidak), dan `impl Serialize` buatan tangan (saat ini tidak
+ada). Format URL protokol `onsa://cover/...` juga belum direkam.
+
+**Koreksi angka**: RENCANA-INTI semula menyebut 138 command. Yang benar 137; hitungan lama ikut
+menghitung baris `tauri::generate_handler!` sendiri. RENCANA-INTI sudah dibetulkan.
+
+**Pemeriksaan** (Windows): `cargo fmt --check` bersih; `cargo clippy --workspace --all-targets
+-- -D warnings` bersih; `cargo test --workspace` lulus semua, termasuk lima tes baru; `npm run
+check` 0 galat dan 0 peringatan; `scripts/layout-check.mjs` pada build uji (`--features
+test-harness`, `ONSA_TEST_BACKGROUND=1`, profil baru berisi enam berkas sinus sintetis di folder
+beraksara Jepang dan berspasi, lagu sedang diputar): 192 tampilan, 0 temuan. Jendela uji ditutup
+sesudahnya. Sisi Linux lewat CI.
+
+**Tertunda**: tidak ada. Berikutnya I1, sesudah pemilik proyek mengonfirmasi.

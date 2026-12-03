@@ -1,0 +1,140 @@
+// Commands the interface may call (137 registered in lib.rs), with the
+// arguments it sends and what they answer. Arguments Tauri fills in
+// itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
+acoustid_test()->Result<KeyTest,ErrorCode>
+app_info()->AppInfo
+app_state()->Result<AppState,ErrorCode>
+autoeq_export(title:String, filter_name:String)->Result<bool,ErrorCode>
+autoeq_import(title:String, filter_name:String)->Result<Option<AutoEqDto>,ErrorCode>
+binaries_status()->Result<BinariesDto,ErrorCode>
+binaries_use_system(allowed:bool)->Result<BinariesDto,ErrorCode>
+binary_install(program:String)->Result<BinaryDto,ErrorCode>
+binary_stop()
+download_choose_folder(path:Option<String>)->Result<QueueDto,ErrorCode>
+download_keep_outside()->Result<QueueDto,ErrorCode>
+download_probe(url:String)->Result<Probe,ProbeTrouble>
+download_queue()->Result<QueueDto,ErrorCode>
+download_resume()->Result<QueueDto,ErrorCode>
+download_set_at_once(at_once:u8)->Result<QueueDto,ErrorCode>
+download_sources()->Result<SourcesDto,ErrorCode>
+download_start(items:Vec<DownloadRequest>, format:String)->Result<QueueDto,ErrorCode>
+download_stop()->Result<QueueDto,ErrorCode>
+edit_history(limit:usize)->Result<Vec<BatchDto>,ErrorCode>
+edit_undo(batch:i64)->Result<UndoDto,ErrorCode>
+eq_curve(dsp:DspPrefs)->CurveDto
+files_delete(tracks:Vec<i64>)->Result<DeleteDto,ErrorCode>
+files_delete_allowed(folder:String)->Result<KeptDto,ErrorCode>
+folders_pick(title:String)->Result<Option<String>,ErrorCode>
+library_add_folder(path:String)->Result<(),ErrorCode>
+library_album_count()->Result<u64,ErrorCode>
+library_album_tracks(album_id:i64)->Result<Vec<TrackDto>,ErrorCode>
+library_albums(offset:usize, limit:usize)->Result<Vec<AlbumDto>,ErrorCode>
+library_artist_count()->Result<u64,ErrorCode>
+library_artist_tracks(name:String)->Result<Vec<TrackDto>,ErrorCode>
+library_artists(offset:usize, limit:usize)->Result<Vec<NameCountDto>,ErrorCode>
+library_directories(offset:usize, limit:usize)->Result<Vec<NameCountDto>,ErrorCode>
+library_exclude(path:String)->Result<u64,ErrorCode>
+library_exclusions()->Result<Vec<ExclusionDto>,ErrorCode>
+library_folder_count()->Result<u64,ErrorCode>
+library_folder_tracks(path:String)->Result<Vec<TrackDto>,ErrorCode>
+library_folders()->Result<Vec<LibraryFolderDto>,ErrorCode>
+library_genre_count()->Result<u64,ErrorCode>
+library_genre_tracks(name:String)->Result<Vec<TrackDto>,ErrorCode>
+library_genres(offset:usize, limit:usize)->Result<Vec<NameCountDto>,ErrorCode>
+library_include(path:String)->Result<bool,ErrorCode>
+library_move_folder(from:String, to:String)->Result<u64,ErrorCode>
+library_remove_folder(path:String)->Result<bool,ErrorCode>
+library_rescan()->Result<(),ErrorCode>
+library_scan_status()->ScanStatus
+library_search(query:String, limit:usize)->Result<SearchDto,ErrorCode>
+library_track_count()->Result<u64,ErrorCode>
+library_track_place(sort:SortKey, descending:bool, track_id:i64)->Result<Option<u64>,ErrorCode>
+library_tracks(sort:SortKey, descending:bool, offset:usize, limit:usize)->Result<Vec<TrackDto>,ErrorCode>
+log_open_folder()->Result<(),ErrorCode>
+log_set_debug(enabled:bool)->Result<(),ErrorCode>
+lyrics_for(track_id:i64)->Result<LyricsDto,ErrorCode>
+lyrics_look_again(track_id:i64)->Result<LyricsDto,ErrorCode>
+lyrics_offset(track_id:i64, offset_ms:i64)->Result<LyricsDto,ErrorCode>
+lyrics_set_settings(online:bool, write_beside:bool)->Result<LyricsPrefs,ErrorCode>
+lyrics_settings()->Result<LyricsPrefs,ErrorCode>
+lyrics_state(track_id:i64)->Result<LyricsDto,ErrorCode>
+lyrics_write_beside(track_id:i64)->Result<LyricsDto,ErrorCode>
+match_start(tracks:Vec<i64>)->Result<MatchStateDto,ErrorCode>
+match_state()->Result<MatchStateDto,ErrorCode>
+match_stop()->Result<MatchStateDto,ErrorCode>
+metadata_get()->Result<MetadataDto,ErrorCode>
+output_devices()->Result<Vec<DeviceDto>,ErrorCode>
+pick_folder(title:String)->Result<Option<String>,ErrorCode>
+player_clear()->Result<(),ErrorCode>
+player_enqueue(context:PlayContext, place:QueuePlace)->Result<(),ErrorCode>
+player_jump(entry:u64)->Result<(),ErrorCode>
+player_move(entry:u64, to:usize)->Result<(),ErrorCode>
+player_next()->Result<(),ErrorCode>
+player_play(context:PlayContext)->Result<(),ErrorCode>
+player_previous()->Result<(),ErrorCode>
+player_queue()->QueueDto
+player_remove(entry:u64)->Result<(),ErrorCode>
+player_seek(seconds:f64)->Result<(),ErrorCode>
+player_shuffle(shuffle:bool)->Result<(),ErrorCode>
+player_snapshot()->Snapshot
+player_toggle()->Result<(),ErrorCode>
+player_watch(watching:Watching)
+playlist_add(id:i64, context:PlayContext)->Result<usize,ErrorCode>
+playlist_create(name:String, rules:Option<Rules>)->Result<i64,ErrorCode>
+playlist_delete(id:i64)->Result<(),ErrorCode>
+playlist_duplicate(id:i64, name:String)->Result<i64,ErrorCode>
+playlist_export(id:i64, title:String, filter_name:String)->Result<Option<String>,ErrorCode>
+playlist_from_queue(name:String)->Result<i64,ErrorCode>
+playlist_get(id:i64)->Result<Option<PlaylistDto>,ErrorCode>
+playlist_import(title:String, filter_name:String)->Result<Option<ImportDto>,ErrorCode>
+playlist_list()->Result<Vec<PlaylistDto>,ErrorCode>
+playlist_move(id:i64, from:usize, to:usize)->Result<(),ErrorCode>
+playlist_remove(id:i64, position:usize)->Result<(),ErrorCode>
+playlist_rename(id:i64, name:String)->Result<(),ErrorCode>
+playlist_set_rules(id:i64, rules:Rules)->Result<(),ErrorCode>
+playlist_tracks(id:i64)->Result<Vec<TrackDto>,ErrorCode>
+program_choose(program:String, path:Option<String>)->Result<(),ErrorCode>
+program_open_page(program:String)->Result<(),ErrorCode>
+program_pick(title:String, program:Option<String>)->Result<Option<String>,ErrorCode>
+program_status()->Result<Vec<ProgramDto>,ErrorCode>
+set_close_to_tray(enabled:bool)->Result<(),ErrorCode>
+set_locale(locale:String)->Result<(),ErrorCode>
+set_theme(id:String)->Result<(),ErrorCode>
+settings_get()->Result<SettingsDto,ErrorCode>
+settings_set_display(display:DisplayPrefs)->Result<(),ErrorCode>
+settings_set_dsp(dsp:DspPrefs)->Result<(),ErrorCode>
+settings_set_metadata(online:bool, acoustid_key:Option<String>)->Result<MetadataDto,ErrorCode>
+settings_set_output(output:OutputPrefs)->Result<(),ErrorCode>
+settings_set_playback(playback:PlaybackPrefs)->Result<(),ErrorCode>
+sleep_arm(plan:Plan)->Result<(),ErrorCode>
+sleep_cancel()->Result<(),ErrorCode>
+sleep_status()->Status
+smart_preview(rules:Rules, limit:usize)->Result<Vec<TrackDto>,ErrorCode>
+startup_open_folder()->Result<(),ErrorCode>
+startup_trouble()->Option<TroubleDto>
+theme_copy_builtin(id:String, name:String)->Result<String,ErrorCode>
+theme_get(id:String)->Result<Theme,ErrorCode>
+theme_list()->Vec<Theme>
+theme_open_folder()->Result<(),ErrorCode>
+theme_troubles()->Vec<Trouble>
+tidy_apply_covers(note:String, picks:Vec<CoverPick>)->Result<ReportDto,ErrorCode>
+tidy_apply_edits(note:String, changes:Vec<ChangeDto>)->Result<ReportDto,ErrorCode>
+tidy_auto()->Result<Vec<SuggestionDto>,ErrorCode>
+tidy_move_apply(note:String, root:String, tracks:Vec<i64>)->Result<ReportDto,ErrorCode>
+tidy_move_plan(root:String, tracks:Vec<i64>)->Result<PlanDto,ErrorCode>
+tidy_pick_folder(title:String)->Result<Option<String>,ErrorCode>
+tidy_preview_covers(tracks:Vec<i64>)->Result<SummaryDto,ErrorCode>
+tidy_preview_edits(changes:Vec<ChangeDto>)->Result<SummaryDto,ErrorCode>
+tidy_preview_writes(tracks:Vec<i64>)->Result<SummaryDto,ErrorCode>
+tidy_rename_apply(note:String, root:String, pattern:String, tracks:Vec<i64>)->Result<ReportDto,ErrorCode>
+tidy_rename_plan(root:String, pattern:String, tracks:Vec<i64>)->Result<PlanDto,ErrorCode>
+tidy_scope()->Result<ScopeDto,ErrorCode>
+tidy_set_scope(folder:Option<String>, limit:usize)->Result<ScopeDto,ErrorCode>
+tidy_tracks()->Result<Vec<TrackDto>,ErrorCode>
+tidy_write(note:String, tracks:Vec<i64>)->Result<ReportDto,ErrorCode>
+track_apply(note:String, track_id:i64, fields:Vec<TypedDto>)->Result<ReportDto,ErrorCode>
+track_fields(track_id:i64)->Result<TrackFieldsDto,ErrorCode>
+track_preview(track_id:i64, fields:Vec<TypedDto>)->Result<SummaryDto,ErrorCode>
+track_write(note:String, track_id:i64)->Result<ReportDto,ErrorCode>
+tray_setup(labels:TrayLabels)->Result<(),ErrorCode>
+window_set_mini(mini:bool)->Result<bool,ErrorCode>
