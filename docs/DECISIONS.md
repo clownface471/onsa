@@ -1357,3 +1357,50 @@ aplikasi.
 - **Orisinalitas**: bentuknya dari sketsa pemilik proyek. Tidak ada logo aplikasi musik yang
   dijadikan acuan.
 
+
+## 2026-12-04 · Arah 2026-12: Android, sinkron tanpa server, dan selera offline (keputusan pemilik proyek)
+
+- **Konteks**: sesudah v1.5.1, pemilik proyek menetapkan arah baru Onsa. Arah ini memperluas
+  keputusan terkunci "Platform" di SPEC §1, jadi keputusannya datang dari pemilik proyek, bukan
+  diambil sendiri.
+- **Keputusan**: SPEC mendapat §17 "Arah 2026-12". Isinya: kalimat inti; Android lewat Tauri 2
+  di samping Windows dan Linux; dua ciri khas (audio sejernih mungkin, dan mengenal selera
+  secara offline); pembeda berupa satu library di HP dan laptop yang disinkronkan lewat Wi-Fi
+  tanpa server dan dipasangkan dengan kode QR, dengan laptop sebagai satu-satunya pengunduh;
+  daftar fitur wajib, fitur nanti, dan yang tidak dibuat; serta tiga modul yang nanti dipakai
+  bersama Komaya dan MyuDAW (mesin lirik, pengunduh, sinkron). Baris "Platform" di SPEC §1
+  diberi catatan yang menunjuk ke §17.
+- **Yang tidak berubah**: milestone dan garis rilis di §15 tetap seperti tertulis sampai pemilik
+  proyek memutuskan urutannya terhadap rencana pemindahan kode (`docs/RENCANA-INTI.md`). Modul
+  bersama hanya dicatat, belum dibangun.
+- **Alasan**: HP tidak bisa menjalankan yt-dlp dan ffmpeg dengan wajar, jadi pekerjaan berat
+  (mengunduh, membuat thumbnail dari MV) tetap di laptop, dan HP cukup menerima hasilnya.
+  Fitur "mengenal selera" dibuat offline supaya sejalan dengan §14: tidak ada telemetri dan
+  tidak ada akses jaringan yang tidak dinyalakan pengguna.
+
+## 2026-12-04 · Keputusan pemilik proyek atas RENCANA-INTI, dan batch lirik
+
+- **Konteks**: `docs/RENCANA-INTI.md` menyisakan enam hal untuk diputuskan pemilik proyek, dan
+  pemilik proyek menambah satu fitur wajib.
+- **Keputusan**:
+  1. `onsa-core` boleh bergantung pada `onsa-audio`, `onsa-library`, dan `onsa-lyrics`, tidak
+     pada `onsa-downloader` maupun Tauri. SPEC §2 diubah.
+  2. Satu shell `src-tauri` untuk desktop dan Android (`cfg(desktop)` / `cfg(mobile)`).
+  3. Urutan: I0–I3, lalu M17, lalu I4–I6. Dicatat di SPEC §15. Letak M7b terhadap I4–I6
+     belum diputuskan.
+  4. Di HP, lagu mula-mula hanya datang dari sinkron. Membaca folder musik HP tetap fitur wajib
+     dan dikerjakan sesudahnya (SPEC §17.4).
+  5. Android minimum: 10 (SPEC §17.1).
+  6. CI Android mulai di I6, hanya cek kompilasi.
+  7. **Batch lirik** menjadi fitur wajib (SPEC §17.4) dan masuk M17, menggantikan butir "ambil
+     lirik massal untuk satu album atau playlist". Urutan sumbernya sama dengan §10, simpannya
+     memakai cara yang sudah ada (cache DB, ditambah `.lrc` di sebelah lagu bila pengaturannya
+     menyala), dan logikanya ditulis di `onsa-core` supaya nanti jalan di Android. Whisper untuk
+     lagu yang tidak ketemu menyusul nanti.
+- **Cek lisensi** (rinciannya di RENCANA-INTI §5): Chromaprint asli secara keseluruhan LGPL 2.1
+  karena memuat kode FFmpeg, jadi tidak boleh ditautkan. `fpcalc` di desktop tetap boleh karena
+  dijalankan sebagai program terpisah. Penggantinya untuk Android: `rusty-chromaprint` (MIT, Rust
+  murni), setelah diuji cocok dengan `fpcalc`. Untuk Whisper: whisper.cpp (MIT) dan Candle (MIT
+  atau Apache-2.0) lolos; `whisper-rs` berlisensi Unlicense, yang belum ada di `deny.toml`.
+- **Alasan**: memindahkan lirik ke `onsa-core` (I3) sebelum M17 berarti batch lirik ditulis
+  sekali saja di tempat yang dipakai kedua platform, bukan ditulis di `src-tauri` lalu dipindah.

@@ -13,7 +13,7 @@ Keputusan berikut sudah final. Jangan diubah tanpa persetujuan pemilik proyek.
 | Area | Keputusan |
 |---|---|
 | Nama | Onsa. Nama program/paket `onsa`. Identifier aplikasi `io.github.mufuyumoku.onsa`. |
-| Platform | Windows 10/11 dan Linux (x86_64). macOS tidak ditargetkan, tapi jangan sengaja memakai hal yang mustahil di-port. |
+| Platform | Windows 10/11 dan Linux (x86_64). macOS tidak ditargetkan, tapi jangan sengaja memakai hal yang mustahil di-port. (Diperluas 2026-12-04, keputusan pemilik proyek: Android lewat Tauri 2 menyusul. Lihat §17.) |
 | Shell aplikasi | Tauri 2 |
 | Backend | Rust stable, Cargo workspace dengan crate terpisah per modul (lihat §2) |
 | Frontend | SvelteKit (Svelte 5, TypeScript strict), `adapter-static`, SPA (`ssr = false`) |
@@ -40,14 +40,17 @@ onsa/
 │  ├─ onsa-downloader/        pengelola binary (yt-dlp, ffmpeg, deno) + runner unduhan
 │  ├─ onsa-lyrics/            parser LRC, sumber lirik, cache
 │  ├─ onsa-scrobble/          Last.fm (dan ListenBrainz nanti), antrean offline
+│  ├─ onsa-core/              logika aplikasi tanpa Tauri, dipakai desktop dan Android (§17, RENCANA-INTI)
 │  └─ onsa-cli/               CLI untuk menguji mesin audio tanpa UI
-├─ src-tauri/                 lem aplikasi: state, command, event, integrasi OS, tray
+├─ src-tauri/                 shell Tauri untuk desktop dan Android: command, event, integrasi OS, tray
 ├─ ui/                        SvelteKit
 ├─ themes/                    enam tema bawaan (JSON), dibundel ke aplikasi
 └─ docs/
 ```
 
-Aturan dependensi antar-crate: `onsa-audio` tidak bergantung pada crate Onsa lain. `onsa-library`, `onsa-downloader`, `onsa-lyrics`, dan `onsa-scrobble` tidak saling bergantung. Semuanya disatukan hanya di `src-tauri`. Contoh: downloader tidak tahu soal library, ia cukup mengembalikan path file hasil, lalu `src-tauri` yang menyerahkannya ke library.
+Aturan dependensi antar-crate: `onsa-audio` tidak bergantung pada crate Onsa lain. `onsa-library`, `onsa-downloader`, `onsa-lyrics`, dan `onsa-scrobble` tidak saling bergantung. Contoh: downloader tidak tahu soal library, ia cukup mengembalikan path file hasil, lalu `src-tauri` yang menyerahkannya ke library.
+
+`onsa-core` boleh bergantung pada `onsa-audio`, `onsa-library`, dan `onsa-lyrics`, dan **tidak** pada `onsa-downloader` (khusus desktop) maupun Tauri. Yang khusus desktop dan yang khusus Android disatukan di `src-tauri`, di balik `cfg(desktop)` dan `cfg(mobile)`. (Diubah 2026-12-04, keputusan pemilik proyek. Sebelumnya semua crate disatukan hanya di `src-tauri`. `onsa-core` baru ada sesudah I1 di `docs/RENCANA-INTI.md`.)
 
 Komunikasi UI dan backend:
 
@@ -521,6 +524,8 @@ Urutannya pernah diubah dua kali, atas keputusan pemilik proyek. Alasannya beser
 | v1.6 "Lirik & metadata" | **M17** dan **M7b** |
 | v1.7 "Video" | **M11** (decoder Opus lebih dulu), lalu **M18** |
 
+**2026-12-04** (keputusan pemilik proyek, arah §17): sebelum v1.6 dikerjakan **I0–I3** dari `docs/RENCANA-INTI.md` (memindahkan inti ke `onsa-core` tanpa mengubah perilaku desktop), lalu **M17** (termasuk batch lirik, yang ditulis di `onsa-core`), lalu **I4–I6**. M7b tetap bagian v1.6; urutannya terhadap I4–I6 belum diputuskan. Milestone Android sendiri ditulis di sini setelah I6.
+
 M9 (scrobble) tetap dilewati dan belum punya tanggal. Sisa M12 — halaman Tentang beserta daftar lisensi pihak ketiga, dan lisensi proyek — menunggu keputusan pemilik proyek (§16). Ikon final sudah ada (2026-10-24, §16).
 
 Laporan dari tester tidak menjadi gerbang bagi rilis mana pun: laporan yang datang masuk ke rilis patch berikutnya (v1.x.y).
@@ -636,12 +641,22 @@ Halaman Bantuan memuat daftar situs yang bisa diunduh, **diambil dari yt-dlp yan
 9. Berkas tema buatan pengguna dari skema lama tetap terbaca atau ditolak dengan alasan yang jelas di halaman Tampilan (§9.3).
 
 ### M17. Lirik lanjutan
-- **Ambil dan simpan lirik massal** untuk satu album atau satu playlist sekaligus dari LRCLIB, disimpan ke berkas `.lrc` di sebelah lagunya atau ke dalam tag.
+Dikerjakan sesudah I3 di `docs/RENCANA-INTI.md` (keputusan pemilik proyek 2026-12-04).
+
+- **Batch lirik** (fitur wajib §17.4; menggantikan "ambil lirik massal untuk satu album atau playlist"):
+  - Pilih banyak lagu, satu folder, atau seluruh library, lalu **"Cari lirik semua"**.
+  - Lagu yang sudah punya lirik dilewati.
+  - Urutan sumber sama dengan §10: `.lrc` di sebelah lagu → lirik tertanam → LRCLIB. LRCLIB hanya ditanya bila pengambilan lirik dari internet dinyalakan (§10, §14).
+  - Disimpan otomatis dengan cara simpan yang sudah ada: cache lirik di DB, ditambah `.lrc` di sebelah lagu bila pengaturan itu menyala.
+  - Jalan di background dengan progres, bisa dihentikan, dan aman bila aplikasi ditutup di tengah jalan: lagu yang sudah selesai tetap tersimpan, dan sisanya bisa dilanjutkan.
+  - Laporan akhir berisi tiga kelompok beserta daftar lagunya: dapat lirik sinkron, hanya teks biasa, tidak ketemu.
+  - Logikanya ditulis di **`onsa-core`**, bukan di `src-tauri`, supaya nanti juga jalan di Android.
+  - Nanti, bukan di M17: lagu yang tidak ketemu diproses Whisper (§17.5).
 - **Tempel teks lirik**, lalu dirapikan otomatis: label bagian (`[Verse 1]`, `[Chorus]`), baris iklan, nama kontributor, dan sampah sejenis dibuang.
 - **Editor ketuk-untuk-sinkron**: teks polos diubah menjadi lirik bersinkron dengan mengetuk mengikuti lagunya.
 - Tanpa Genius, dan **tanpa membongkar halaman web mana pun**.
 
-**Selesai bila:** di kedua OS — satu album diambil liriknya sekaligus dan tersimpan di tempat yang dipilih, teks yang ditempel keluar bersih dari label bagian dan baris iklan, dan satu lagu yang liriknya polos disinkronkan lewat editor ketuk lalu tampil bergerak mengikuti lagunya.
+**Selesai bila:** di kedua OS — batch lirik untuk satu folder berjalan di background, melewati lagu yang sudah berlirik, bisa dihentikan, berlanjut dengan benar sesudah Onsa ditutup dan dibuka di tengah jalan, dan laporannya membagi lagu menjadi sinkron / teks biasa / tidak ketemu; teks yang ditempel keluar bersih dari label bagian dan baris iklan, dan satu lagu yang liriknya polos disinkronkan lewat editor ketuk lalu tampil bergerak mengikuti lagunya.
 
 ### M18. Video
 Pemutaran video musik lokal dan unduhan video lewat yt-dlp.
@@ -663,3 +678,65 @@ Hal-hal di bawah tidak menghalangi milestone M0–M11. Tanyakan ke pemilik proye
 - **Ikon final: selesai** (2026-10-24). Ikon final dibuat Claude Code dari sketsa pemilik proyek, atas keputusan pemilik proyek (keputusan 2026-09-25 bahwa pemilik proyek sendiri yang membuatnya diganti pemilik proyek pada 2026-10-24). Bentuknya: dua not berbalok yang naik ke kanan, mahkota berarsir silang yang dipakai tangkai kiri, dan quaver berkepala bolong di dalamnya; pemilik proyek memilih varian "padat" (tinta di atas gading). Gambar besar ada di `assets/icon.svg`. Versi 16 dan 32 px (`assets/icon-16.png`, `assets/icon-32.png`) digambar terpisah per piksel dan **tidak diturunkan dari gambar besar**; di 16 px arsiran mahkota dihilangkan dan quaver kecilnya tanpa bendera. Keduanya dipakai di `icon.ico` aplikasi, `src-tauri/icons/32x32.png`, dan favicon situs.
 - Distribusi tambahan: Flatpak/Flathub, AUR, winget.
 - Analisis loudness EBU R128 dan ListenBrainz.
+
+---
+
+## 17. Arah 2026-12
+
+Ditetapkan pemilik proyek pada 2026-12-04. Bagian ini menunjukkan ke mana Onsa menuju sesudah v1.5.1. Bagian lain dokumen ini tetap berlaku sampai diubah oleh milestone yang mengerjakannya. Rencana pemindahan kodenya ada di `docs/RENCANA-INTI.md`.
+
+**Kalimat inti**: *Onsa adalah pemutar musik pribadi dengan suara sejernih mungkin, yang mengenal seleramu tanpa butuh internet.*
+
+### 17.1 Platform
+
+Desktop (Windows dan Linux, seperti sekarang) ditambah **Android 10 ke atas**, keduanya lewat Tauri 2 dengan satu shell `src-tauri` (keputusan pemilik proyek 2026-12-04). Fitur yang butuh versi Android lebih baru (misalnya DAC USB bit-perfect, Android 14) hanya aktif di versi itu.
+
+### 17.2 Ciri khas
+
+1. **Kualitas audio tertinggi**: bit-perfect dan mode eksklusif di desktop (lanjutan M11), dan dukungan DAC USB di Android.
+2. **Mengenal selera dan mood secara offline**: dari analisis lagu di library sendiri ditambah kebiasaan dengar. Tidak ada yang dikirim ke internet untuk ini.
+
+### 17.3 Pembeda
+
+**Satu library yang sama di HP dan laptop**, disinkronkan lewat Wi-Fi tanpa server. Perangkat dipasangkan dengan kode QR.
+
+- Laptop yang mengunduh (yt-dlp). HP menerima lagunya lewat sinkron, jadi HP **tidak butuh yt-dlp**.
+- Thumbnail ikut tersinkron (§17.4), jadi HP juga tidak perlu ffmpeg untuk membuatnya.
+
+### 17.4 Fitur wajib
+
+- Putar lagu lokal, ditambah **mode video (MV)** (lanjutan M18).
+- **Tampilan library ala YouTube**: grid thumbnail besar, dengan preview video tanpa suara saat kursor di atasnya (desktop) atau saat ditekan lama (Android). Bisa diganti ke tampilan daftar.
+- **Thumbnail disimpan lokal**: dari yt-dlp, atau diambil dari satu frame MV. Thumbnail ikut tersinkron.
+- Lirik sinkron per baris.
+- **Batch lirik**: cari lirik untuk banyak lagu, satu folder, atau seluruh library sekaligus, di background (rincian di M17).
+- Lirik dan kontrol di layar kunci dan notifikasi.
+- Tetap jalan di background dan saat layar mati.
+- EQ.
+- Timer tidur.
+- Impor playlist M3U dan CSV.
+- Cadangan dan pemulihan.
+- Pairing HP–laptop lewat kode QR.
+- **Membaca folder musik yang sudah ada di HP.** Di Android, lagu mula-mula hanya datang lewat sinkron (folder milik aplikasi). Membaca folder musik HP sendiri tetap wajib, dan dikerjakan sesudahnya.
+
+### 17.5 Fitur nanti
+
+- Recap dengar dan streak.
+- Kenali lagu lewat mikrofon: offline, hanya mencocokkan ke library sendiri, memakai fpcalc (Chromaprint).
+- Lirik per kata, lewat Whisper.
+- Tempo/nada dan gaya suara (nightcore, slowed, dan sejenisnya). Semuanya **otomatis mati di mode bit-perfect**.
+- Widget.
+- Jendela melayang.
+- Terjemahan lirik.
+- Chord gitar.
+
+### 17.6 Tidak dibuat
+
+- Akun YouTube Music, Spotify, atau Apple Music.
+- Radio.
+- Podcast.
+- Poster atau video lirik untuk story.
+
+### 17.7 Modul bersama dengan Komaya dan MyuDAW
+
+Tiga modul nanti dipakai bersama proyek Komaya dan MyuDAW: **mesin lirik** (Whisper), **pengunduh lagu**, dan **sinkron antar perangkat**. Untuk sekarang ini hanya dicatat. Belum ada yang dibangun, dan batas crate-nya baru diputuskan saat modul itu dikerjakan.
