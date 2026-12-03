@@ -157,7 +157,7 @@
 			},
 			{
 				"q": "不具合を見つけたら、どこに報告すればいいですか？",
-				"a": "<p><a href=\"https://github.com/MufuyuMoku/onsa/issues\">GitHub Issues</a> へお願いします。使っているバージョンとシステム、行った操作、起きたことを書いてください。Onsa のログが役に立ちます。Settings → About にログフォルダーを開くボタンがあります。</p>"
+				"a": "<p><a href=\"https://github.com/clownface471/onsa/issues\">GitHub Issues</a> へお願いします。使っているバージョンとシステム、行った操作、起きたことを書いてください。Onsa のログが役に立ちます。Settings → About にログフォルダーを開くボタンがあります。</p>"
 			},
 			{
 				"q": "どの音声形式を再生できますか？",

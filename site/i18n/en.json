@@ -157,7 +157,7 @@
 			},
 			{
 				"q": "I found a bug. Where do I report it?",
-				"a": "<p>In <a href=\"https://github.com/MufuyuMoku/onsa/issues\">GitHub Issues</a>. Say which version and system you use, what you did and what happened. Onsa's log helps: Settings → About has a button that opens the log folder.</p>"
+				"a": "<p>In <a href=\"https://github.com/clownface471/onsa/issues\">GitHub Issues</a>. Say which version and system you use, what you did and what happened. Onsa's log helps: Settings → About has a button that opens the log folder.</p>"
 			},
 			{
 				"q": "Which audio formats does it play?",

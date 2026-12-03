@@ -2,7 +2,7 @@
 
 Onsa (音叉, garpu tala) adalah pemutar musik desktop untuk Windows dan Linux, dibangun dengan Tauri 2, Rust, dan SvelteKit. Ia untuk orang yang menyimpan berkas musiknya sendiri dan ingin tahu apa yang sebenarnya terjadi pada suaranya: tampilannya panel instrumen, dan strip di bawah jendela menunjukkan rantai yang benar-benar dilewati sinyal — format sumber, resample, ReplayGain, EQ, limiter, sampai backend output. Tidak ada yang tersembunyi dan tidak ada yang menghubungi internet kecuali kamu menyalakannya.
 
-Situs: <https://mufuyumoku.github.io/onsa/> (Indonesia: [/id/](https://mufuyumoku.github.io/onsa/id/), 日本語: [/ja/](https://mufuyumoku.github.io/onsa/ja/)). Unduhan terbaru selalu ada di [halaman rilis](https://github.com/MufuyuMoku/onsa/releases/latest).
+Situs: <https://onsa.mufuyumoku.workers.dev/> (Indonesia: [/id/](https://onsa.mufuyumoku.workers.dev/id/), 日本語: [/ja/](https://onsa.mufuyumoku.workers.dev/ja/)). Unduhan terbaru selalu ada di [halaman rilis](https://github.com/clownface471/onsa/releases/latest).
 
 ![Jendela Onsa: layar Sedang Diputar dengan sampul, lirik yang bergerak mengikuti lagu, meter, dan strip jalur sinyal](docs/images/onsa.png)
 
@@ -61,7 +61,7 @@ Garis berikutnya ada di [`docs/SPEC.md`](docs/SPEC.md) §15 dan
 ## Memasang di Linux
 
 Dua paket untuk x86_64, keduanya dibangun CI dan tidak pernah membawa kunci API. Yang
-dilampirkan ke [halaman rilis](https://github.com/MufuyuMoku/onsa/releases) adalah berkas
+dilampirkan ke [halaman rilis](https://github.com/clownface471/onsa/releases) adalah berkas
 yang dibangun CI itu sendiri, beserta `linux-sha256.txt` untuk memeriksanya. Versi yang
 belum dirilis bisa diambil dari artifact **onsa-linux-packages** di jalannya CI pada `main`.
 

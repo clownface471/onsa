@@ -157,7 +157,7 @@
 			},
 			{
 				"q": "Aku menemukan bug. Melapor ke mana?",
-				"a": "<p>Ke <a href=\"https://github.com/MufuyuMoku/onsa/issues\">GitHub Issues</a>. Sebutkan versi dan sistem yang kamu pakai, apa yang kamu lakukan, dan apa yang terjadi. Log Onsa membantu: Pengaturan → Tentang punya tombol untuk membuka folder log.</p>"
+				"a": "<p>Ke <a href=\"https://github.com/clownface471/onsa/issues\">GitHub Issues</a>. Sebutkan versi dan sistem yang kamu pakai, apa yang kamu lakukan, dan apa yang terjadi. Log Onsa membantu: Pengaturan → Tentang punya tombol untuk membuka folder log.</p>"
 			},
 			{
 				"q": "Format audio apa saja yang bisa diputar?",

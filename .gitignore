@@ -46,3 +46,4 @@ dist-test/
 
 # The built site; GitHub Actions builds it again from site/.
 /site/dist/
+.wrangler/

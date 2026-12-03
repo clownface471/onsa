@@ -1,6 +1,6 @@
 # The Onsa site
 
-The promotional page for Onsa, published at <https://mufuyumoku.github.io/onsa/> by
+The promotional page for Onsa, published at <https://onsa.mufuyumoku.workers.dev/> by
 `.github/workflows/site.yml` whenever something under `site/` changes on `main`. It has
 nothing to do with the application's own code.
 

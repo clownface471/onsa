@@ -1,0 +1,11 @@
+// Deploy target: Cloudflare Workers static assets (moved from GitHub Pages, 2026-12).
+//   node build.mjs && npx wrangler deploy   (from site/)
+{
+  "name": "onsa",
+  "compatibility_date": "2026-11-10",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}

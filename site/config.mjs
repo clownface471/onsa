@@ -1,11 +1,11 @@
 // Addresses and languages of the Onsa site, in one place.
 
-/** Where the site itself is published (GitHub Pages for this repository). */
-export const SITE = 'https://mufuyumoku.github.io/onsa/';
+/** Where the site itself is published (Cloudflare, see wrangler.jsonc). */
+export const SITE = 'https://onsa.mufuyumoku.workers.dev/';
 
 /** Where every download and source link points. No version number: the
  *  download button goes to whatever release is the latest. */
-export const REPO = 'https://github.com/MufuyuMoku/onsa';
+export const REPO = 'https://github.com/clownface471/onsa';
 export const LINKS = {
 	latest: `${REPO}/releases/latest`,
 	releases: `${REPO}/releases`,
