@@ -524,7 +524,7 @@ Urutannya pernah diubah dua kali, atas keputusan pemilik proyek. Alasannya beser
 | v1.6 "Lirik & metadata" | **M17** dan **M7b** |
 | v1.7 "Video" | **M11** (decoder Opus lebih dulu), lalu **M18** |
 
-**2026-12-04** (keputusan pemilik proyek, arah §17): sebelum v1.6 dikerjakan **I0–I3** dari `docs/RENCANA-INTI.md` (memindahkan inti ke `onsa-core` tanpa mengubah perilaku desktop), lalu **M17** (termasuk batch lirik, yang ditulis di `onsa-core`), lalu **I4–I6**. M7b tetap bagian v1.6; urutannya terhadap I4–I6 belum diputuskan. Milestone Android sendiri ditulis di sini setelah I6.
+**2026-12-04** (keputusan pemilik proyek, arah §17): sebelum v1.6 dikerjakan **I0–I3** dari `docs/RENCANA-INTI.md` (memindahkan inti ke `onsa-core` tanpa mengubah perilaku desktop), lalu **M17** (termasuk batch lirik, yang ditulis di `onsa-core`), lalu **I4–I6**. **M7b dikerjakan sesudah I6.** Aturan umumnya: fitur yang menyentuh kode yang akan dipindah ke `onsa-core` dikerjakan sesudah kode itu dipindah. Milestone Android sendiri ditulis di sini setelah I6.
 
 M9 (scrobble) tetap dilewati dan belum punya tanggal. Sisa M12 — halaman Tentang beserta daftar lisensi pihak ketiga, dan lisensi proyek — menunggu keputusan pemilik proyek (§16). Ikon final sudah ada (2026-10-24, §16).
 

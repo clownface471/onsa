@@ -1404,3 +1404,12 @@ aplikasi.
   atau Apache-2.0) lolos; `whisper-rs` berlisensi Unlicense, yang belum ada di `deny.toml`.
 - **Alasan**: memindahkan lirik ke `onsa-core` (I3) sebelum M17 berarti batch lirik ditulis
   sekali saja di tempat yang dipakai kedua platform, bukan ditulis di `src-tauri` lalu dipindah.
+
+## 2026-12-04 · Unlicense, dan letak M7b (keputusan pemilik proyek)
+
+- **Unlicense**: boleh. Lisensi itu ditambahkan ke daftar izin `deny.toml` **hanya saat
+  `whisper-rs` benar-benar dipasang**, tidak sekarang, supaya daftar izin tidak lebih longgar
+  dari yang dipakai.
+- **M7b**: dikerjakan sesudah I6. Aturan umumnya: fitur yang menyentuh kode yang akan dipindah
+  ke `onsa-core` dikerjakan sesudah kode itu dipindah, supaya tidak ditulis dua kali. SPEC §15
+  dan RENCANA-INTI §6 diperbarui.
