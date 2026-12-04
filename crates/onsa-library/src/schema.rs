@@ -289,5 +289,7 @@ CREATE TABLE lyrics_batch (
     source    TEXT,                     -- where the words were, or why not
     had       INTEGER NOT NULL DEFAULT 0 -- the song had words before the run
 );
-CREATE INDEX lyrics_batch_order ON lyrics_batch(seq);
+-- Only the songs still to do: finding the next one never walks past the
+-- songs already done.
+CREATE INDEX lyrics_batch_todo ON lyrics_batch(seq) WHERE kind IS NULL;
 "#;

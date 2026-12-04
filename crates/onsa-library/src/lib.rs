@@ -40,7 +40,7 @@ pub use downloads::QueuedDownload;
 pub use edits::{Batch, BatchReport, Scope, Skipped, Summary, UndoReport};
 pub use error::{Error, Result};
 pub use lyrics::Cached;
-pub use lyrics_batch::BatchEntry;
+pub use lyrics_batch::{BatchCounts, BatchEntry};
 pub use m3u::{ImportReport, PathStyle};
 pub use overrides::{Edited, Field, ReplayGain};
 pub use playlist::{PlaylistKind, PlaylistRow};

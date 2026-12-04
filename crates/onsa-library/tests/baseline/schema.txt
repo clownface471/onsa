@@ -2,7 +2,7 @@
 user_version 8
 index edit_steps_batch on edit_steps: CREATE INDEX edit_steps_batch ON edit_steps(batch_id, position)
 index folder_exclusions_folder on folder_exclusions: CREATE INDEX folder_exclusions_folder ON folder_exclusions(folder_id)
-index lyrics_batch_order on lyrics_batch: CREATE INDEX lyrics_batch_order ON lyrics_batch(seq)
+index lyrics_batch_todo on lyrics_batch: CREATE INDEX lyrics_batch_todo ON lyrics_batch(seq) WHERE kind IS NULL
 index playlist_items_track on playlist_items: CREATE INDEX playlist_items_track ON playlist_items(track_id)
 index plays_track on plays: CREATE INDEX plays_track ON plays(track_id)
 index tracks_album on tracks: CREATE INDEX tracks_album ON tracks(album_id)

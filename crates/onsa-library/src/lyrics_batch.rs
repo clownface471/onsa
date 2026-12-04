@@ -29,6 +29,27 @@ pub struct BatchEntry {
     pub had: bool,
 }
 
+/// How far a run has come, counted without reading the songs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BatchCounts {
+    /// Songs on the run.
+    pub total: usize,
+    /// Songs done.
+    pub done: usize,
+    /// Done, with words that follow the song.
+    pub synced: usize,
+    /// Done, with words but no timing.
+    pub plain: usize,
+    /// Done, with no words found.
+    pub missing: usize,
+}
+
+/// One pass over the run's own table, nothing joined: the interface asks
+/// for this once per song, so it must not grow with what it reads.
+const COUNTS: &str = "SELECT COUNT(*), COUNT(kind), COALESCE(SUM(kind = 'synced'), 0),
+        COALESCE(SUM(kind = 'plain'), 0), COALESCE(SUM(kind = 'none'), 0)
+     FROM lyrics_batch";
+
 impl Library {
     /// Adds songs to the run. A run that has finished is cleared first, so
     /// its report makes way; one still going is added to. Answers with how
@@ -88,6 +109,20 @@ impl Library {
             params![track_id, kind, source, i64::from(had)],
         )?;
         Ok(())
+    }
+
+    /// How far the run has come.
+    pub fn lyrics_batch_counts(&self) -> Result<BatchCounts> {
+        let count = |n: i64| usize::try_from(n).unwrap_or(0);
+        Ok(self.conn.query_row(COUNTS, [], |row| {
+            Ok(BatchCounts {
+                total: count(row.get(0)?),
+                done: count(row.get(1)?),
+                synced: count(row.get(2)?),
+                plain: count(row.get(3)?),
+                missing: count(row.get(4)?),
+            })
+        })?)
     }
 
     /// Every song on the run, in order, with its title for the report.
@@ -170,11 +205,55 @@ mod tests {
         assert_eq!(order, [2, 1, 3]);
         assert!(report[0].had);
         assert_eq!(report[2].kind.as_deref(), Some("plain"));
+        assert_eq!(
+            library.lyrics_batch_counts().unwrap(),
+            BatchCounts {
+                total: 3,
+                done: 3,
+                synced: 1,
+                plain: 1,
+                missing: 1
+            }
+        );
 
         // A finished run makes way for the next one.
         assert_eq!(library.add_to_lyrics_batch(&[4]).unwrap(), 1);
         assert_eq!(library.lyrics_batch().unwrap().len(), 1);
         library.clear_lyrics_batch().unwrap();
         assert!(library.lyrics_batch().unwrap().is_empty());
+        assert_eq!(
+            library.lyrics_batch_counts().unwrap(),
+            BatchCounts::default()
+        );
+    }
+
+    fn plan(library: &Library, sql: &str) -> String {
+        let mut statement = library
+            .conn
+            .prepare(&format!("EXPLAIN QUERY PLAN {sql}"))
+            .unwrap();
+        let rows = statement
+            .query_map([], |row| row.get::<_, String>(3))
+            .unwrap();
+        rows.map(|row| row.unwrap()).collect::<Vec<_>>().join("; ")
+    }
+
+    #[test]
+    fn what_is_asked_once_per_song_never_reads_the_songs() {
+        let library = library_with_tracks(1);
+        // The counts touch the run's own table and nothing else: no titles,
+        // no paths, no join to the songs.
+        let counts = plan(&library, COUNTS);
+        assert!(counts.contains("lyrics_batch"), "{counts}");
+        assert!(!counts.contains("tracks"), "{counts}");
+        assert!(!counts.contains("track_view"), "{counts}");
+        // The next song is found from the songs still to do alone, not by
+        // walking past every song already done.
+        let next = plan(
+            &library,
+            "SELECT track_id FROM lyrics_batch WHERE kind IS NULL ORDER BY seq LIMIT 1",
+        );
+        assert!(next.contains("lyrics_batch_todo"), "{next}");
+        assert!(!next.contains("TEMP B-TREE"), "{next}");
     }
 }
