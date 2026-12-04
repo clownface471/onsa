@@ -138,14 +138,19 @@ impl LyricsBatch {
         self.resume(host)
     }
 
-    /// Sets the run going again over the songs it has left.
+    /// Sets the run going again over the songs it has left. A thread still
+    /// winding down is told to carry on instead: it looks at the list once
+    /// more before it ends, under the same lock, so songs added or a stop
+    /// taken back at the last moment are never left waiting.
     pub fn resume<H: Host>(&self, host: &H) -> Result<BatchStatus, ErrorCode> {
         {
             let mut stop = lock(&self.inner.stop);
-            if stop.is_none() {
+            *lock(&self.inner.halted) = None;
+            if let Some(flag) = stop.as_ref() {
+                flag.store(false, Ordering::Relaxed);
+            } else {
                 let flag = Arc::new(AtomicBool::new(false));
                 *stop = Some(flag.clone());
-                *lock(&self.inner.halted) = None;
                 let run = self.clone();
                 let app = host.clone();
                 let spawned = std::thread::Builder::new()
@@ -179,22 +184,17 @@ impl LyricsBatch {
         self.status(host)
     }
 
-    /// Where the run stands.
+    /// Where the run stands: counted, never the songs themselves, since it
+    /// is sent once per song.
     pub fn status<H: Host>(&self, host: &H) -> Result<BatchStatus, ErrorCode> {
-        let entries = host.read(|library| library.lyrics_batch())?;
-        let count = |kind: &str| {
-            entries
-                .iter()
-                .filter(|entry| entry.kind.as_deref() == Some(kind))
-                .count()
-        };
+        let counts = host.read(|library| library.lyrics_batch_counts())?;
         Ok(BatchStatus {
             running: lock(&self.inner.stop).is_some(),
-            total: entries.len(),
-            done: entries.iter().filter(|entry| entry.kind.is_some()).count(),
-            synced: count("synced"),
-            plain: count("plain"),
-            missing: count("none"),
+            total: counts.total,
+            done: counts.done,
+            synced: counts.synced,
+            plain: counts.plain,
+            missing: counts.missing,
             current: lock(&self.inner.current).clone(),
             halted: lock(&self.inner.halted).clone(),
         })
@@ -220,47 +220,78 @@ impl LyricsBatch {
     }
 
     /// The thread: one song after another until none are left, or it is
-    /// asked to stop.
+    /// asked to stop. Before it ends it looks once more, under the lock
+    /// [`resume`](Self::resume) takes, so a resume that found it still
+    /// going is never lost.
     fn go<H: Host>(&self, host: H, stop: Arc<AtomicBool>) {
         let mut last_ask: Option<Instant> = None;
         loop {
-            if stop.load(Ordering::Relaxed) {
+            let ended = self.songs(&host, &stop, &mut last_ask);
+            let mut slot = lock(&self.inner.stop);
+            let more = ended == Ended::Asked
+                && !stop.load(Ordering::Relaxed)
+                && matches!(
+                    host.read(|library| library.next_in_lyrics_batch()),
+                    Ok(Some(_))
+                );
+            if !more {
+                *slot = None;
                 break;
+            }
+        }
+        *lock(&self.inner.current) = None;
+        tracing::info!("the lyrics run is over for now");
+        self.publish(&host);
+    }
+
+    /// Goes through the songs left until there are none, or the run is
+    /// stopped or cannot go on.
+    fn songs<H: Host>(&self, host: &H, stop: &AtomicBool, last_ask: &mut Option<Instant>) -> Ended {
+        loop {
+            if stop.load(Ordering::Relaxed) {
+                return Ended::Asked;
             }
             let next = match host.read(|library| library.next_in_lyrics_batch()) {
                 Ok(next) => next,
                 Err(code) => {
                     tracing::warn!("the lyrics run cannot read its list: {code:?}");
-                    break;
+                    return Ended::Failed;
                 }
             };
             let Some(track_id) = next else {
-                break;
+                return Ended::Asked;
             };
-            *lock(&self.inner.current) = title_of(&host, track_id);
-            self.publish(&host);
-            match one(&host, track_id, &mut last_ask, &stop) {
+            *lock(&self.inner.current) = title_of(host, track_id);
+            self.publish(host);
+            match one(host, track_id, last_ask, stop) {
                 Done::Found(kind, source, had) => {
                     if let Err(code) = host
                         .write(|library| library.mark_in_lyrics_batch(track_id, kind, &source, had))
                     {
                         tracing::warn!(track_id, "the lyrics run could not note a song: {code:?}");
-                        break;
+                        return Ended::Failed;
                     }
                 }
-                Done::Stopped => break,
+                Done::Stopped => return Ended::Asked,
                 Done::Unreachable => {
                     tracing::info!("the lyrics run stopped: LRCLIB cannot be reached");
                     *lock(&self.inner.halted) = Some("unreachable".to_string());
-                    break;
+                    return Ended::Failed;
                 }
             }
         }
-        *lock(&self.inner.current) = None;
-        *lock(&self.inner.stop) = None;
-        tracing::info!("the lyrics run is over for now");
-        self.publish(&host);
     }
+}
+
+/// Why the songs stopped coming.
+#[derive(PartialEq, Eq)]
+enum Ended {
+    /// None were left, or a stop was asked for: both can be taken back by
+    /// what comes in before the thread ends.
+    Asked,
+    /// The list could not be read or written, or LRCLIB could not be
+    /// reached: going on would only fail again.
+    Failed,
 }
 
 /// What came of one song.
@@ -428,9 +459,72 @@ mod tests {
     use crate::events::{EmitError, Events};
     use crate::lyrics::Lookups;
 
-    /// A shell with nothing but a library.
+    /// A shell with nothing but a library, and a gate that can hold the
+    /// run's thread at a chosen moment.
     #[derive(Clone)]
-    struct Shell(Arc<Mutex<Library>>, Arc<Lookups>);
+    struct Shell(Arc<Mutex<Library>>, Arc<Lookups>, Arc<Gate>);
+
+    fn shell(library: Library) -> Shell {
+        Shell(
+            Arc::new(Mutex::new(library)),
+            Arc::default(),
+            Arc::default(),
+        )
+    }
+
+    /// Where the run's thread is held.
+    #[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
+    enum Hold {
+        /// Never.
+        #[default]
+        Open,
+        /// Before its first look at the library.
+        Before,
+        /// Just after it has seen that no song is left.
+        WhenEmpty,
+        /// It is held now.
+        Held,
+    }
+
+    #[derive(Default)]
+    struct Gate {
+        hold: Mutex<Hold>,
+        turn: std::sync::Condvar,
+    }
+
+    impl Gate {
+        fn set(&self, hold: Hold) {
+            *lock(&self.hold) = hold;
+            self.turn.notify_all();
+        }
+
+        /// Called by the run's thread: waits here if this is the moment.
+        fn pass(&self, at: Hold) {
+            let mut hold = lock(&self.hold);
+            if *hold != at {
+                return;
+            }
+            *hold = Hold::Held;
+            self.turn.notify_all();
+            while *hold == Hold::Held {
+                hold = self.turn.wait(hold).unwrap();
+            }
+        }
+
+        /// Waits until the run's thread is held.
+        fn held(&self) {
+            let deadline = Instant::now() + Duration::from_secs(10);
+            let mut hold = lock(&self.hold);
+            while *hold != Hold::Held {
+                assert!(Instant::now() < deadline, "the run never got there");
+                hold = self
+                    .turn
+                    .wait_timeout(hold, Duration::from_millis(50))
+                    .unwrap()
+                    .0;
+            }
+        }
+    }
 
     impl Events for Shell {
         fn emit<T: Serialize + Clone>(&self, _: &str, _: T) -> Result<(), EmitError> {
@@ -443,7 +537,20 @@ mod tests {
             &self,
             query: impl FnOnce(&Library) -> onsa_library::Result<T>,
         ) -> Result<T, ErrorCode> {
-            Ok(query(&lock(&self.0))?)
+            let on_run = std::thread::current().name() == Some("onsa-lyrics-batch");
+            if on_run {
+                self.2.pass(Hold::Before);
+            }
+            let (answer, empty) = {
+                let library = lock(&self.0);
+                let answer = query(&library);
+                let left = library.next_in_lyrics_batch().ok().flatten();
+                (answer, left.is_none())
+            };
+            if on_run && empty {
+                self.2.pass(Hold::WhenEmpty);
+            }
+            Ok(answer?)
         }
         fn write<T>(
             &self,
@@ -505,7 +612,7 @@ mod tests {
         library
             .set_override(ids[1], Field::Lyrics, Some("kata saya"))
             .unwrap();
-        let shell = Shell(Arc::new(Mutex::new(library)), Arc::default());
+        let shell = shell(library);
         let batch = LyricsBatch::default();
 
         batch
@@ -575,7 +682,7 @@ mod tests {
         library
             .mark_in_lyrics_batch(ids[0], "synced", "earlier", false)
             .unwrap();
-        let shell = Shell(Arc::new(Mutex::new(library)), Arc::default());
+        let shell = shell(library);
 
         // Opened again: a fresh LyricsBatch, the list from the library.
         let batch = LyricsBatch::default();
@@ -591,6 +698,74 @@ mod tests {
         assert_eq!(report[0].source, "earlier", "a done song is not done again");
         assert!(report[1..].iter().all(|item| item.source == "tag"));
 
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A library over these folders, each song with words in its tags.
+    fn tagged(dir: &Path, folders: &[(&str, &[&str])]) -> Library {
+        let mut library = Library::open_in_memory(dir).unwrap();
+        for (folder, names) in folders {
+            let music = dir.join(folder);
+            std::fs::create_dir_all(&music).unwrap();
+            for name in *names {
+                song(&music.join(name), Some("kata"));
+            }
+            library.add_folder(&music).unwrap();
+        }
+        library.scan(|_| {}).unwrap();
+        library
+    }
+
+    #[test]
+    fn a_stop_taken_back_at_once_does_not_stop_the_run() {
+        let dir = std::env::temp_dir().join(format!("onsa batch berhenti {}", std::process::id()));
+        let mut library = tagged(&dir, &[("musik", &["1.wav", "2.wav", "3.wav"])]);
+        let ids: Vec<i64> = library
+            .tracks_in_scope(&Scope::default(), 10)
+            .unwrap()
+            .iter()
+            .map(|row| row.id)
+            .collect();
+        library.add_to_lyrics_batch(&ids).unwrap();
+        let shell = shell(library);
+        let batch = LyricsBatch::default();
+
+        shell.2.set(Hold::Before);
+        batch.resume(&shell).unwrap();
+        shell.2.held();
+        // Stop, then carry on, while the thread is still about.
+        batch.stop();
+        assert!(batch.resume(&shell).unwrap().running);
+        shell.2.set(Hold::Open);
+
+        let status = finish(&batch, &shell);
+        assert_eq!((status.total, status.done), (3, 3));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn songs_added_as_a_run_runs_out_are_done_too() {
+        let dir = std::env::temp_dir().join(format!("onsa batch habis {}", std::process::id()));
+        let library = tagged(
+            &dir,
+            &[("satu", &["a.wav"]), ("dua 二", &["b.wav", "c.wav"])],
+        );
+        let shell = shell(library);
+        let batch = LyricsBatch::default();
+        let folder = |name: &str| BatchScope::Folder {
+            path: dir.join(name).to_string_lossy().to_string(),
+        };
+
+        shell.2.set(Hold::WhenEmpty);
+        batch.start(&shell, folder("satu")).unwrap();
+        // The thread has just found nothing left, and has not ended yet.
+        shell.2.held();
+        batch.start(&shell, folder("dua 二")).unwrap();
+        shell.2.set(Hold::Open);
+
+        let status = finish(&batch, &shell);
+        // The finished run made way; the new folder is done, all of it.
+        assert_eq!((status.total, status.done), (2, 2));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
