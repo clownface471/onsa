@@ -2444,4 +2444,9 @@ Sisi Linux lewat CI.
 - Pembersih memakai aturan tetap. Iklan atau label dengan bentuk lain dari yang tercantum di
   DECISIONS tetap tertinggal dan bisa dihapus tangan sebelum menyimpan.
 - Editor ketuk hanya untuk lagu yang sedang diputar.
+- CI Ubuntu pertama gagal di `after_ending_the_next_track_waits_paused` (tes dari perbaikan timer
+  M17). Penyebabnya tes: `resume()` diterima thread mesin belakangan, dan sampai saat itu sink uji
+  merender hening tanpa menunggu. Tes sekarang menunggu keadaan Playing dulu, seperti tes jeda
+  lain. Lulus 100 dari 100 run, dua sekaligus. Kegagalan lama tidak muncul di Windows dengan
+  beban yang sama, jadi buktinya penalaran atas kode sink, bukan reproduksi.
 - Belum ada tag rilis, sesuai permintaan.
