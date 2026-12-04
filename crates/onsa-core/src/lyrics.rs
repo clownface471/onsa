@@ -32,6 +32,8 @@ use crate::events::Events;
 use crate::net::{self, Service};
 use crate::settings::{self, LyricsPrefs};
 
+pub mod batch;
+
 /// What the interface listens for when words arrive from away.
 pub const LYRICS_EVENT: &str = "lyrics://arrived";
 
