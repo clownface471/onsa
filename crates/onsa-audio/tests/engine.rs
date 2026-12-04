@@ -955,7 +955,12 @@ fn after_ending_the_next_track_waits_paused() {
         |event| matches!(event, Event::TrackStarted { index: 1, at, .. } if *at == 0.0),
     );
     engine.resume().unwrap();
+    // Resume goes to the engine thread; until it is taken, the sink is
+    // still told to hold and renders silence without waiting.
     let mut after = Vec::new();
+    wait_for(&engine, Some((&mut sink, &mut after)), |event| {
+        *event == Event::StateChanged(PlayState::Playing)
+    });
     settle(&mut sink, &mut after, RATE as usize / 2);
     assert!(
         after.chunks_exact(2).any(|f| f[1] > 0.45),
