@@ -34,7 +34,7 @@ mod ytdlp;
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
 pub use onsa_core::theme;
-use onsa_core::{keys, musicbrainz, net, proposal, queue, settings};
+use onsa_core::{keys, musicbrainz, net, proposal, settings};
 
 use anyhow::{Context, Result};
 use tauri::{AppHandle, Manager, WebviewWindow, WindowEvent};
@@ -317,7 +317,7 @@ fn setup(app: &mut tauri::App) -> Result<()> {
         logging.set_debug(true);
     }
 
-    let player = Player::start(app.handle().clone(), output, playback, dsp);
+    let player = Player::start(events::Shell(app.handle().clone()), output, playback, dsp);
 
     // The queue and the window come back as they were left (SPEC §13).
     let stored_queue: session::QueueState = session::load(&library, session::QUEUE_KEY);
