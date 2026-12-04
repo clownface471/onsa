@@ -5,7 +5,6 @@
 //! range is replaced by the default and reported as a warning. Only a file
 //! that is not a JSON object at all is refused.
 
-use anyhow::{anyhow, Context, Result};
 use serde_json::Value;
 
 use std::collections::BTreeMap;
@@ -18,6 +17,18 @@ use super::model::{
     Signature, Sizes, SpectrumVariant, StageIndicator, SurfaceColors, TextColors, Theme,
     TimeDisplay, ToneColor, ToneTarget, TooltipStyle, TransportStyle, Variants,
 };
+
+/// Why a theme file was refused. Everything short of these is mended and
+/// reported as a warning instead.
+#[derive(Debug, thiserror::Error)]
+pub enum ThemeError {
+    /// The text is not JSON at all.
+    #[error("theme file is not valid JSON: {0}")]
+    NotJson(serde_json::Error),
+    /// The text is JSON, but not an object.
+    #[error("theme file is not a JSON object")]
+    NotObject,
+}
 
 /// A theme as read from a file, together with what had to be corrected.
 #[derive(Debug, Clone)]
@@ -32,10 +43,10 @@ pub struct LoadedTheme {
 ///
 /// `id_hint` is the file stem, used when the file does not name itself.
 /// Fails only when the text is not a JSON object.
-pub fn parse_theme(id_hint: &str, source: &str) -> Result<LoadedTheme> {
-    let root: Value = serde_json::from_str(source).context("theme file is not valid JSON")?;
+pub fn parse_theme(id_hint: &str, source: &str) -> Result<LoadedTheme, ThemeError> {
+    let root: Value = serde_json::from_str(source).map_err(ThemeError::NotJson)?;
     if !root.is_object() {
-        return Err(anyhow!("theme file is not a JSON object"));
+        return Err(ThemeError::NotObject);
     }
 
     let mut cx = Cx::default();
@@ -774,6 +785,21 @@ fn is_css_color(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refused_file_is_explained_in_the_words_the_window_shows() {
+        // The window shows `{error:#}` of these (Trouble::said), so the words
+        // are part of what the user sees.
+        let broken = "{ \"name\": ";
+        let error = parse_theme("x", broken).err().unwrap();
+        let serde = serde_json::from_str::<Value>(broken).unwrap_err();
+        assert_eq!(
+            format!("{error:#}"),
+            format!("theme file is not valid JSON: {serde}")
+        );
+        let error = parse_theme("x", "[1, 2]").err().unwrap();
+        assert_eq!(format!("{error:#}"), "theme file is not a JSON object");
+    }
 
     #[test]
     fn reads_a_complete_theme() {

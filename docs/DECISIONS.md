@@ -1428,10 +1428,6 @@ aplikasi.
     `commands.rs` ke `onsa_core::net`). `onsa-core` tidak boleh bergantung balik ke `src-tauri`.
     `dto.rs` mengekspor ulang `QueuePlace` di path lamanya; `commands.rs` memakai
     `crate::net::KeyTest`. Bentuk JSON keduanya tidak berubah (tes patokan menjaganya).
-  - `theme/parse.rs` tetap memakai `anyhow`, walau CLAUDE.md meminta crate library memakai
-    `thiserror`. Galat tema hanya dibaca di dalam modul `theme` sendiri, lalu dicatat ke log;
-    tidak ada pemanggil yang membedakan jenisnya. Ditukar ke `thiserror` bila suatu saat ada yang perlu
-    membedakan.
   - `onsa-core` memakai `#![warn(missing_docs)]` seperti `src-tauri`. Dua field publik
     `FetchTrouble` yang belum berkomentar dokumentasi diberi komentar.
   - Workflow rilis menjalankan penjaga key dengan `cargo test --release -p onsa-core keys::`;
