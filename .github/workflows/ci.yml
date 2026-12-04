@@ -164,13 +164,25 @@ jobs:
           sudo rm -rf "${AGENT_TOOLSDIRECTORY:-/opt/hostedtoolcache}"
           df -h /
 
+      # A mirror that hangs or drops out is not a fault in the code, so each
+      # attempt gets its own time limit and a failed one is tried again. Only
+      # three failures in a row turn the job red, and they say it was apt.
       - name: Install Linux build dependencies
-        timeout-minutes: 10
+        timeout-minutes: 25
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential file pkg-config libssl-dev \
-            libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev \
-            librsvg2-dev libasound2-dev
+          for attempt in 1 2 3; do
+            if timeout 6m sudo apt-get -o Acquire::Retries=3 update &&
+               timeout 6m sudo apt-get -o Acquire::Retries=3 install -y \
+                 build-essential file pkg-config libssl-dev \
+                 libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev \
+                 librsvg2-dev libasound2-dev; then
+              exit 0
+            fi
+            echo "::warning::apt attempt $attempt failed (network or mirror); trying again"
+            sleep 20
+          done
+          echo "::error::apt failed three times: the network or the mirror, not the code"
+          exit 1
 
       - uses: dtolnay/rust-toolchain@stable
 
