@@ -206,16 +206,9 @@ pub fn run() -> Result<()> {
         .context("the application window could not be started")
 }
 
-/// Where Onsa keeps its own things, for the parts that need more than the
-/// library: the outside programs live under the data folder, and the
-/// suggested covers under the cache one.
-#[derive(Debug, Clone)]
-pub struct Folders {
-    /// The database, the settings, and `bin/` (SPEC §7.1).
-    pub data: std::path::PathBuf,
-    /// The covers, and anything else that can be thrown away.
-    pub cache: std::path::PathBuf,
-}
+/// Where Onsa keeps its own things (data, cache, logs, config), found once in
+/// `setup` and handed to whatever needs them.
+pub use onsa_core::paths::Folders;
 
 /// The application as `tauri.conf.json` describes it.
 ///
@@ -252,14 +245,8 @@ fn context() -> tauri::Context<tauri::Wry> {
 /// user's own themes together, because a library without its covers is not
 /// the same library, and a trial that writes themes into the real folder
 /// has gone near the real one.
-fn folders_from_env() -> Option<(std::path::PathBuf, std::path::PathBuf, std::path::PathBuf)> {
-    let root = data_root_from_env()?;
-    Some((root.join("data"), root.join("cache"), root.join("logs")))
-}
-
-/// Where the settings folder is when `ONSA_DATA_DIR` moves everything.
-pub(crate) fn config_dir_from_env() -> Option<std::path::PathBuf> {
-    Some(data_root_from_env()?.join("config"))
+fn folders_from_env() -> Option<Folders> {
+    Some(Folders::under(&data_root_from_env()?))
 }
 
 fn data_root_from_env() -> Option<std::path::PathBuf> {
@@ -270,15 +257,26 @@ fn data_root_from_env() -> Option<std::path::PathBuf> {
 /// Everything that needs the application's folders: logging, the library
 /// with the stored settings, then the player.
 fn setup(app: &mut tauri::App) -> Result<()> {
+    // The one place the platform is asked where things go; everything else
+    // is handed `Folders`.
     let paths = app.path();
-    let (data_dir, cache_dir, log_dir) = match folders_from_env() {
+    let folders = match folders_from_env() {
         Some(folders) => folders,
-        None => (
-            paths.app_data_dir().context("no data folder")?,
-            paths.app_cache_dir().context("no cache folder")?,
-            paths.app_log_dir().context("no log folder")?,
-        ),
+        None => Folders {
+            data: paths.app_data_dir().context("no data folder")?,
+            cache: paths.app_cache_dir().context("no cache folder")?,
+            logs: paths.app_log_dir().context("no log folder")?,
+            config: paths.app_config_dir().context("no config folder")?,
+        },
     };
+    let (data_dir, cache_dir, log_dir) = (
+        folders.data.clone(),
+        folders.cache.clone(),
+        folders.logs.clone(),
+    );
+    // Managed before the library opens, so the user's themes are found even
+    // when it cannot be.
+    app.manage(folders);
 
     let logging = Logging::init(&log_dir);
     tracing::info!(
@@ -344,10 +342,6 @@ fn setup(app: &mut tauri::App) -> Result<()> {
 
     let window_state: session::WindowState = session::load(&library, session::WINDOW_KEY);
 
-    app.manage(Folders {
-        data: data_dir.clone(),
-        cache: cache_dir.clone(),
-    });
     app.manage(std::sync::Arc::new(matching::Matching::default()));
     app.manage(std::sync::Arc::new(downloads::Fetching::default()));
     app.manage(std::sync::Arc::new(downloads::Queue::default()));

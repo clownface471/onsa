@@ -63,9 +63,8 @@ pub fn app_info() -> AppInfo {
 
 /// The folder the user's own themes live in.
 fn theme_dir(app: &AppHandle) -> Option<PathBuf> {
-    crate::config_dir_from_env()
-        .or_else(|| app.path().app_config_dir().ok())
-        .map(|dir| theme::user_dir(&dir))
+    app.try_state::<crate::Folders>()
+        .map(|folders| theme::user_dir(&folders.config))
 }
 
 /// Lists the themes that can be chosen: the built-in ones, then the user's.

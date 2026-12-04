@@ -14,6 +14,7 @@ pub mod events;
 pub mod keys;
 pub mod musicbrainz;
 pub mod net;
+pub mod paths;
 pub mod proposal;
 pub mod queue;
 pub mod settings;
