@@ -107,6 +107,9 @@ struct State {
     window_visible: bool,
     /// What the engine was last told to analyse.
     analysing: AnalysisSettings,
+    /// Playback paused at the end of the entry it was told to end after,
+    /// and nobody has asked about it yet.
+    ended_after: bool,
 }
 
 /// What the interface has on screen that needs the analysis tap. Nothing on
@@ -317,6 +320,7 @@ impl<H: Host> Player<H> {
                     enabled: false,
                     ..AnalysisSettings::default()
                 },
+                ended_after: false,
             }),
         });
         shared.open_engine();
@@ -551,6 +555,23 @@ impl<H: Host> Player<H> {
     /// Stops, keeping the queue.
     pub fn stop(&self) -> Result<(), ErrorCode> {
         self.shared.command(Engine::stop)
+    }
+
+    /// Pauses once the queue entry `entry` has been heard to its end,
+    /// before anything of the next one is heard (the sleep timer, SPEC
+    /// §3.5). `None` takes it back.
+    pub fn end_after(&self, entry: Option<u64>) -> Result<(), ErrorCode> {
+        let id = {
+            let mut state = lock(&self.shared.state);
+            state.ended_after = false;
+            entry.and_then(|entry| state.queue.id_for(entry))
+        };
+        self.shared.command(|engine| engine.end_after(id))
+    }
+
+    /// Whether playback paused at the end of an entry since the last ask.
+    pub fn take_ended_after(&self) -> bool {
+        std::mem::take(&mut lock(&self.shared.state).ended_after)
     }
 
     /// Next track.
@@ -854,6 +875,10 @@ impl<H: Host> Shared<H> {
                 // offering the track as if nothing were wrong until the
                 // next scan, so the library is told as well.
                 self.mark_missing(&path);
+            }
+            Event::EndedAfter { index } => {
+                tracing::debug!(index, "playback ended after the entry it was told to");
+                lock(&self.state).ended_after = true;
             }
             Event::QueueEnded => {
                 tracing::debug!("queue ended");

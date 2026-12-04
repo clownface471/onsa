@@ -812,6 +812,7 @@ fn play(
             Ok(Event::OutputLost { reason }) => {
                 eprintln!("\r! output lost: {reason}; waiting for a device")
             }
+            Ok(Event::EndedAfter { .. }) => {}
             Ok(Event::QueueEnded) => {
                 eprintln!("\r■ end of queue (last track {})", current + 1);
                 return Ok(());

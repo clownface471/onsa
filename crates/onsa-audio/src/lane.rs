@@ -159,6 +159,25 @@ impl Lane {
             .or_else(|| self.marks.last().map(|mark| mark.queue_index))
     }
 
+    /// Drops the tracks queued behind `queue_index`, so the lane ends with
+    /// it. False when the lane has already moved past it.
+    pub fn end_after(&mut self, queue_index: usize) -> bool {
+        match self
+            .tracks
+            .iter()
+            .position(|t| t.queue_index == queue_index)
+        {
+            Some(at) => {
+                self.tracks.truncate(at + 1);
+                true
+            }
+            None => {
+                self.tracks.is_empty()
+                    && self.marks.last().map(|mark| mark.queue_index) == Some(queue_index)
+            }
+        }
+    }
+
     /// Number of tracks waiting behind the one being read.
     pub fn tracks_waiting(&self) -> usize {
         self.tracks.len().saturating_sub(1)

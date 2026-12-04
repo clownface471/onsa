@@ -135,6 +135,8 @@ pub(crate) struct Worker {
     source_rate: Option<u32>,
     analysis: AnalysisSettings,
     analysis_thread: Option<AnalysisThread>,
+    /// The entry after which playback pauses instead of going on.
+    end_after: Option<QueueId>,
 }
 
 impl Worker {
@@ -177,6 +179,7 @@ impl Worker {
             source_rate: None,
             analysis: AnalysisSettings::default(),
             analysis_thread: None,
+            end_after: None,
         }
     }
 
@@ -479,6 +482,7 @@ impl Worker {
                 self.set_state(PlayState::Stopped);
             }
             Command::Seek(seconds) => self.seek(seconds),
+            Command::EndAfter(entry) => self.set_end_after(entry),
             Command::SetSettings(settings) => self.settings = settings,
             Command::SetDsp(settings) => {
                 self.dsp = settings;
@@ -856,6 +860,46 @@ impl Worker {
         }
     }
 
+    /// Whether playback is to end with the entry at `index`.
+    fn ends_after(&self, index: usize) -> bool {
+        self.end_after.is_some() && self.queue.get(index).map(|item| item.id) == self.end_after
+    }
+
+    /// Sets where playback ends, and drops whatever was opened to follow
+    /// that entry. Audio past it that is already decoded or buffered cannot
+    /// be taken back, so playback starts again where the listener is.
+    fn set_end_after(&mut self, entry: Option<QueueId>) {
+        self.end_after = entry;
+        let Some(index) = entry.and_then(|id| self.queue.iter().position(|item| item.id == id))
+        else {
+            return;
+        };
+        self.next = None;
+        let cut = self
+            .primary
+            .as_mut()
+            .is_some_and(|lane| lane.end_after(index));
+        let rendered_past = self
+            .timeline
+            .back()
+            .is_some_and(|entry| entry.queue_index != index);
+        if cut && !rendered_past {
+            return;
+        }
+        let Some(at) = self.playhead().filter(|at| at.queue_index == index) else {
+            return;
+        };
+        // shortcut: the flush fades out over what is buffered, so when less
+        // than the micro-fade (60 ms) of this track is left, the start of
+        // the next one is heard fading away; the sleep timer sets this as
+        // soon as it is armed, so only a timer armed in those last moments
+        // meets it. A cut at the exact boundary would need the output stage
+        // to drop buffered frames without a fade.
+        self.flush();
+        self.drop_lanes();
+        self.restart_at(index, at.frame);
+    }
+
     /// Starts a fresh lane at `index`, `seconds` in.
     fn start_from(&mut self, index: usize, seconds: f64) {
         let Some(mut track) = self.open_from(index) else {
@@ -1048,6 +1092,9 @@ impl Worker {
         let Some(last) = primary.last_queue_index() else {
             return;
         };
+        if self.ends_after(last) {
+            return;
+        }
         let Some(upcoming) = self.following(last) else {
             return;
         };
@@ -1360,6 +1407,22 @@ impl Worker {
             && consumed >= self.pushed
             && output.shared.silent.load(Ordering::Acquire)
         {
+            let held = self.ends_after(self.current);
+            self.end_after = None;
+            if held {
+                self.emit(Event::EndedAfter {
+                    index: self.current,
+                });
+                if let Some(next) = self.following(self.current) {
+                    self.set_state(PlayState::Paused);
+                    self.reported = None;
+                    self.start_from(next, 0.0);
+                    // Fill and report on the next round, so the listener
+                    // is told which track is now waiting.
+                    self.more_to_fill = true;
+                    return;
+                }
+            }
             self.set_state(PlayState::Stopped);
             self.current = self.queue.len();
             self.emit(Event::QueueEnded);

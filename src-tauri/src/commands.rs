@@ -20,7 +20,7 @@ use crate::dto::{
     PlayContext, PlaylistDto, QueueEntryDto, QueuePlace, SearchDto, SortKey, TrackDto,
 };
 pub use crate::error::ErrorCode;
-use crate::events::{Shell, ToWindow};
+use crate::events::Shell;
 use crate::keys::{self, KeyStatus};
 use crate::library::{LibraryService, ScanStatus, PLAYLISTS_EVENT};
 use crate::logging::Logging;
@@ -844,7 +844,7 @@ pub fn sleep_arm(
 /// Cancels the sleep timer.
 #[tauri::command]
 pub fn sleep_cancel(app: AppHandle, timer: State<'_, SleepTimer>) -> Result<(), ErrorCode> {
-    timer.cancel_and_publish(&ToWindow(&app));
+    timer.cancel_and_publish(&Shell(app));
     Ok(())
 }
 

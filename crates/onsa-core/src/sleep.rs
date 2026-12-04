@@ -114,7 +114,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 impl SleepTimer {
     /// Starts a timer, replacing one already running.
     pub fn arm<H: Host>(&self, host: &H, plan: Plan) {
-        self.cancel();
+        self.cancel(host);
         let cancel = Arc::new(AtomicBool::new(false));
         *lock(&self.cancel) = Some(cancel.clone());
         *lock(&self.status) = Status {
@@ -141,22 +141,32 @@ impl SleepTimer {
             .spawn(move || run(handle, plan, status, cancel, timer));
         if let Err(error) = spawned {
             tracing::error!("the sleep timer cannot start: {error}");
-            self.cancel();
+            self.cancel(host);
         }
     }
 
     /// Stops a running timer.
-    pub fn cancel(&self) {
-        if let Some(cancel) = lock(&self.cancel).take() {
-            cancel.store(true, Ordering::Relaxed);
+    pub fn cancel<H: Host>(&self, host: &H) {
+        {
+            // Held while the engine is told, so the timer's thread cannot
+            // tell it the opposite a moment later (see `hold`).
+            let mut slot = lock(&self.cancel);
+            if let Some(cancel) = slot.take() {
+                cancel.store(true, Ordering::Relaxed);
+                if let Some(player) = host.player() {
+                    if let Err(code) = player.end_after(None) {
+                        tracing::debug!("the end of the track not released: {code:?}");
+                    }
+                }
+            }
         }
         *lock(&self.status) = Status::default();
     }
 
     /// Stops a running timer and tells the interface.
-    pub fn cancel_and_publish<E: Events>(&self, events: &E) {
-        self.cancel();
-        self.publish(events);
+    pub fn cancel_and_publish<H: Host>(&self, host: &H) {
+        self.cancel(host);
+        self.publish(host);
     }
 
     /// What the interface shows.
@@ -192,6 +202,17 @@ fn run<H: Host>(
         _ => 0,
     };
     let mut last_track = current_track(&host);
+    // The entry the engine was told to end after.
+    let mut held = None;
+    let mut ended = false;
+    // Told at once, not on the first look at the clock: the closer to the
+    // end the engine hears of it, the more of the next track is buffered.
+    if let Some(player) = host.player() {
+        if ends_with_this_track(plan.when, tracks_left) {
+            held = player.snapshot().current_id;
+            hold(&timer, &cancel, &player, held);
+        }
+    }
 
     loop {
         if cancel.load(Ordering::Relaxed) {
@@ -211,6 +232,16 @@ fn run<H: Host>(
         if now_track != last_track {
             last_track = now_track;
             tracks_left = tracks_left.saturating_sub(1);
+        }
+
+        // The engine stopped at the end of the track itself, to the sample.
+        if player.take_ended_after() {
+            ended = true;
+            break;
+        }
+        if ends_with_this_track(plan.when, tracks_left) && snapshot.current_id != held {
+            held = snapshot.current_id;
+            hold(&timer, &cancel, &player, held);
         }
 
         let left = match plan.when {
@@ -240,14 +271,46 @@ fn run<H: Host>(
         }
     }
 
-    lock(&status).fading = true;
-    let _ = host.emit(SLEEP_EVENT, *lock(&status));
-    fade_out(&host, fade, &cancel);
-    if cancel.load(Ordering::Relaxed) {
-        return;
+    if !ended {
+        lock(&status).fading = true;
+        let _ = host.emit(SLEEP_EVENT, *lock(&status));
+        let to_end = ends_with_this_track(plan.when, tracks_left);
+        fade_out(&host, fade, &cancel, to_end);
+        if cancel.load(Ordering::Relaxed) {
+            return;
+        }
     }
     finish(&host, plan.action);
     timer.cancel_and_publish(&host);
+}
+
+/// Whether the track playing now is the last one the timer lets play. Then
+/// the engine itself pauses at its end: a timer that only looks every half
+/// second would let the next track start (or crossfade in) first.
+fn ends_with_this_track(when: When, tracks_left: u32) -> bool {
+    match when {
+        When::EndOfTrack => true,
+        When::Tracks { .. } => tracks_left <= 1,
+        When::Minutes { .. } => false,
+    }
+}
+
+/// Tells the engine which entry to end after, unless the timer was
+/// cancelled meanwhile: the cancel takes the same lock before it releases
+/// the engine, so a stale hold cannot outlive it.
+fn hold<P: player::Host>(
+    timer: &SleepTimer,
+    cancel: &AtomicBool,
+    player: &Player<P>,
+    entry: Option<u64>,
+) {
+    let _slot = lock(&timer.cancel);
+    if cancel.load(Ordering::Relaxed) {
+        return;
+    }
+    if let Err(code) = player.end_after(entry) {
+        tracing::debug!("the end of the track not held: {code:?}");
+    }
 }
 
 /// How much of the current track is left.
@@ -260,8 +323,10 @@ fn remaining(snapshot: &Snapshot) -> Duration {
     }
 }
 
-/// Brings the volume down, then puts the setting back.
-fn fade_out<H: Host>(host: &H, fade: Duration, cancel: &AtomicBool) {
+/// Brings the volume down, then puts the setting back. With `to_end`, the
+/// setting comes back only once the engine has stopped at the end of the
+/// track, so the last moments are not heard at full volume.
+fn fade_out<H: Host>(host: &H, fade: Duration, cancel: &AtomicBool, to_end: bool) {
     let Some(player) = host.player() else {
         return;
     };
@@ -279,6 +344,18 @@ fn fade_out<H: Host>(host: &H, fade: Duration, cancel: &AtomicBool) {
         fading.volume_db = from + (FADE_FLOOR - from) * part;
         let _ = player.set_dsp(fading);
         std::thread::sleep(FADE_STEP);
+    }
+    if to_end {
+        // The playhead is reported ten times a second, so the fade can end
+        // a little before the track does; a few seconds bound the wait.
+        let left = remaining(&player.snapshot()).min(Duration::from_secs(5));
+        let until = Instant::now() + left + Duration::from_secs(1);
+        while !cancel.load(Ordering::Relaxed) && Instant::now() < until {
+            if player.take_ended_after() || player.snapshot().state != "playing" {
+                break;
+            }
+            std::thread::sleep(FADE_STEP);
+        }
     }
     // The listener's volume is a setting, not something a timer changes.
     let _ = player.set_dsp(dsp);

@@ -223,6 +223,13 @@ pub enum Event {
         /// What went wrong.
         reason: String,
     },
+    /// The entry playback was told to end after has been heard to its end,
+    /// and playback paused at the start of the one after it (or the queue
+    /// ended, when nothing follows).
+    EndedAfter {
+        /// Position in the queue of the entry that ended.
+        index: usize,
+    },
     /// The last track of the queue has finished.
     QueueEnded,
     /// An output was opened (at start, or after a device change).
@@ -263,6 +270,7 @@ pub(crate) enum Command {
     Next,
     Previous,
     Seek(f64),
+    EndAfter(Option<QueueId>),
     SetSettings(PlaybackSettings),
     SetDsp(DspSettings),
     SetAnalysis(AnalysisSettings),
@@ -420,6 +428,14 @@ impl Engine {
     /// Stops with a short fade.
     pub fn stop(&self) -> Result<()> {
         self.send(Command::Stop)
+    }
+
+    /// Pauses at the start of the entry after `entry` once `entry` has been
+    /// heard to its very end, instead of playing on: nothing of the next
+    /// track is heard, gapless joins and crossfades included. Fires once;
+    /// `None` takes it back.
+    pub fn end_after(&self, entry: Option<QueueId>) -> Result<()> {
+        self.send(Command::EndAfter(entry))
     }
 
     /// Skips to the next track.

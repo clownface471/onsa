@@ -851,3 +851,112 @@ fn a_track_started_part_way_through_says_where_it_started() {
     };
     assert!(at < 0.25, "a track that simply began reported {at}");
 }
+
+// ------------------------------------------------------ end after a track
+
+/// Plays a left-only track, then a right-only one, told to end after the
+/// first once `after_frames` of it were rendered. Returns the audio and the
+/// events up to the pause.
+fn end_after_first(crossfade_seconds: f32, after_frames: usize) -> (Vec<f32>, Vec<Event>) {
+    let fixtures = Fixtures::new("end after");
+    let frames = RATE as usize;
+    let a = fixtures.wav("a.wav", RATE, &one_sided(frames, 0.5, 0.0));
+    let b = fixtures.wav("b.wav", RATE, &one_sided(frames, 0.0, 0.5));
+    let settings = PlaybackSettings {
+        crossfade_seconds,
+        ..PlaybackSettings::default()
+    };
+    let (engine, mut sink) = offline(settings);
+    let items = vec![QueueItem::new(&a), QueueItem::new(&b)];
+    let first = items[0].id;
+    play_items(&engine, &sink, &items, 0);
+    let mut out = Vec::new();
+    settle(&mut sink, &mut out, after_frames);
+    engine.end_after(Some(first)).unwrap();
+    // The sink renders whatever is buffered without asking the engine, so
+    // right after the command it goes at a device's pace, giving the engine
+    // the time between two callbacks to act on it.
+    let paced_until = out.len() + 8192 * 2;
+    let mut events = Vec::new();
+    while !events.contains(&Event::StateChanged(PlayState::Paused)) {
+        if out.len() < paced_until {
+            std::thread::sleep(Duration::from_millis(2));
+            out.extend(sink.render(64));
+        } else {
+            out.extend(sink.render(256));
+        }
+        events.extend(drain(&engine));
+        // The sink outruns the engine once it has nothing left to render.
+        std::thread::sleep(Duration::from_millis(1));
+        assert!(
+            out.len() < frames * 2 * 4,
+            "playback never paused: {:?}",
+            events
+                .iter()
+                .filter(|e| !matches!(e, Event::Position { .. }))
+                .collect::<Vec<_>>()
+        );
+    }
+    out.extend(sink.render(RATE as usize / 2));
+    (out, events)
+}
+
+fn assert_ended_after_first(out: &[f32], events: &[Event]) {
+    let frames = RATE as usize;
+    let heard_b = out.chunks_exact(2).filter(|f| f[1].abs() > 0.001).count();
+    assert_eq!(heard_b, 0, "the next track was heard");
+    let heard_a = out.chunks_exact(2).filter(|f| f[0] > 0.45).count();
+    assert!(
+        heard_a + 4 * fade_frames(RATE) >= frames,
+        "the first track was cut short: {heard_a} of {frames} frames"
+    );
+    assert!(
+        events.contains(&Event::EndedAfter { index: 0 }),
+        "{events:?}"
+    );
+}
+
+#[test]
+fn ending_after_a_gapless_track_plays_nothing_of_the_next() {
+    let (out, events) = end_after_first(0.0, 4096);
+    assert_ended_after_first(&out, &events);
+}
+
+#[test]
+fn ending_after_a_track_skips_the_crossfade() {
+    let (out, events) = end_after_first(0.5, 4096);
+    assert_ended_after_first(&out, &events);
+}
+
+#[test]
+fn ending_after_a_track_set_once_the_next_is_buffered_still_holds() {
+    // 85 ms before the end the next track is already in the ring buffer;
+    // it has to be taken back, not heard.
+    let (out, events) = end_after_first(0.0, RATE as usize - 4096);
+    assert_ended_after_first(&out, &events);
+}
+
+#[test]
+fn after_ending_the_next_track_waits_paused() {
+    let fixtures = Fixtures::new("end then resume");
+    let frames = RATE as usize;
+    let a = fixtures.wav("a.wav", RATE, &one_sided(frames, 0.5, 0.0));
+    let b = fixtures.wav("b.wav", RATE, &one_sided(frames, 0.0, 0.5));
+    let (engine, mut sink) = offline(PlaybackSettings::default());
+    let items = vec![QueueItem::new(&a), QueueItem::new(&b)];
+    play_items(&engine, &sink, &items, 0);
+    engine.end_after(Some(items[0].id)).unwrap();
+    let mut out = Vec::new();
+    wait_for(
+        &engine,
+        Some((&mut sink, &mut out)),
+        |event| matches!(event, Event::TrackStarted { index: 1, at, .. } if *at == 0.0),
+    );
+    engine.resume().unwrap();
+    let mut after = Vec::new();
+    settle(&mut sink, &mut after, RATE as usize / 2);
+    assert!(
+        after.chunks_exact(2).any(|f| f[1] > 0.45),
+        "the next track did not play on resume"
+    );
+}
