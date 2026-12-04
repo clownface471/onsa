@@ -14,7 +14,6 @@ mod editor;
 mod error;
 mod folders;
 mod inspection;
-mod keys;
 mod library;
 mod logging;
 mod lyrics;
@@ -36,7 +35,7 @@ mod ytdlp;
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
-use onsa_core::{net, queue, settings};
+use onsa_core::{keys, net, queue, settings};
 
 use anyhow::{Context, Result};
 use tauri::{AppHandle, Manager, WebviewWindow, WindowEvent};

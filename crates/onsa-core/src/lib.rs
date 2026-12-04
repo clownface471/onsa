@@ -9,6 +9,7 @@
 //! in `src-tauri`.
 
 #![warn(missing_docs)]
+pub mod keys;
 pub mod net;
 pub mod queue;
 pub mod settings;
