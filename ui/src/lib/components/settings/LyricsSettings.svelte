@@ -10,6 +10,7 @@
 	import { failureKey, lyricsSettings, setLyricsSettings, type LyricsPrefs } from '$lib/backend';
 	import { t } from '$lib/i18n/index.svelte';
 	import type { MessageKey } from '$lib/i18n/dictionary';
+	import LyricsBatch from './LyricsBatch.svelte';
 
 	let prefs = $state<LyricsPrefs | null>(null);
 	let failure = $state<MessageKey | null>(null);
@@ -55,6 +56,8 @@
 		</label>
 		<p class="note muted">{t('lyrics.writeBesideHint')}</p>
 	</section>
+
+	<LyricsBatch online={prefs?.online ?? false} />
 
 	{#if failure}
 		<p class="note fault-text">{t(failure)}</p>

@@ -38,6 +38,8 @@
 	import { addToQueue, player, playContext } from '$lib/player.svelte';
 	import { addToPlaylist, playlists } from '$lib/playlists.svelte';
 	import { startCarry } from '$lib/carry.svelte';
+	import { navigate } from '$lib/app.svelte';
+	import { startLyricsBatch } from '$lib/lyricsBatch.svelte';
 	import DeleteFile from './DeleteFile.svelte';
 	import Icon from './Icon.svelte';
 	import TrackEditor from './TrackEditor.svelte';
@@ -226,6 +228,26 @@
 		menu = null;
 		if (!chosen) return;
 		addToPlaylist(playlistId, { kind: 'tracks', ids: [chosen.id], index: 0 }).catch(() => {});
+	}
+
+	/**
+	 * Finds lyrics for many songs at once (SPEC M17): every song on this
+	 * list, or every song in the clicked song's folder. The run is shown
+	 * where it can be followed and stopped.
+	 */
+	function lyricsForMany(which: 'list' | 'folder'): void {
+		const chosen = menu;
+		menu = null;
+		if (!chosen) return;
+		const scope =
+			which === 'folder'
+				? { kind: 'folder' as const, path: chosen.path.replace(/[\\/][^\\/]*$/, '') }
+				: source.kind === 'library'
+					? { kind: 'library' as const }
+					: { kind: 'tracks' as const, ids: source.tracks.map((track) => track.id).filter((id) => id >= 0) };
+		startLyricsBatch(scope)
+			.then(() => navigate({ kind: 'settings', section: 'lyrics' }))
+			.catch(() => {});
 	}
 
 	/** The song whose tags are being edited, if any (SPEC section 8). */
@@ -545,6 +567,16 @@
 		</li>
 		<li>
 			<button type="button" onclick={() => editOne()}>{t('editor.open')}</button>
+		</li>
+		<li>
+			<button type="button" onclick={() => lyricsForMany('list')}
+				>{t(source.kind === 'library' ? 'lyricsBatch.forLibrary' : 'lyricsBatch.forList')}</button
+			>
+		</li>
+		<li>
+			<button type="button" onclick={() => lyricsForMany('folder')}
+				>{t('lyricsBatch.forFolder')}</button
+			>
 		</li>
 		<li>
 			<button type="button" class="caution-item" onclick={() => deleteOne()}

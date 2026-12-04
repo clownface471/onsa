@@ -149,6 +149,33 @@ const id = {
 		'Yang dikirim hanya nama artis, judul, album, dan durasi lagu. Mematikannya juga menghentikan pencarian yang sedang berjalan.',
 	'lyrics.writeBesideLabel': 'Simpan lirik dari internet sebagai .lrc di sebelah lagu',
 	'lyrics.writeBesideHint': 'Dengan begitu liriknya jadi milikmu, dan tetap ada walau tanpa internet.',
+	'lyricsBatch.title': 'Cari lirik semua',
+	'lyricsBatch.hint':
+		'Onsa memeriksa lagu satu per satu dengan urutan yang sama seperti untuk satu lagu: .lrc di sebelah lagu, lirik di dalam berkasnya, lalu LRCLIB. Lagu yang sudah punya lirik — termasuk yang kamu ketik atau tempel sendiri — dilewati dan tidak pernah ditimpa. LRCLIB ditanya paling sering sekali tiap satu setengah detik.',
+	'lyricsBatch.offlineNote':
+		'Pencarian lewat internet sedang mati, jadi hanya .lrc dan lirik di dalam berkas yang diperiksa.',
+	'lyricsBatch.idle':
+		'Belum ada pencarian. Mulai untuk seluruh library di sini, atau klik kanan sebuah lagu di daftar mana pun untuk daftar itu atau foldernya.',
+	'lyricsBatch.progress': '{done} dari {total} lagu selesai',
+	'lyricsBatch.current': 'Sedang dicari: {title}',
+	'lyricsBatch.paused': 'Terhenti. {n} lagu belum dicari; tekan Lanjutkan untuk meneruskan.',
+	'lyricsBatch.unreachable':
+		'Berhenti sendiri karena LRCLIB tidak bisa dihubungi. Lagu yang tersisa tetap menunggu; lanjutkan nanti.',
+	'lyricsBatch.stop': 'Hentikan',
+	'lyricsBatch.resume': 'Lanjutkan',
+	'lyricsBatch.wholeLibrary': 'Seluruh library',
+	'lyricsBatch.clear': 'Lupakan laporannya',
+	'lyricsBatch.forList': 'Cari lirik semua lagu di daftar ini',
+	'lyricsBatch.forLibrary': 'Cari lirik seluruh library',
+	'lyricsBatch.forFolder': 'Cari lirik semua lagu di folder ini',
+	'lyricsBatch.synced': 'Lirik sinkron ({n})',
+	'lyricsBatch.plain': 'Teks biasa ({n})',
+	'lyricsBatch.missing': 'Tidak ketemu ({n})',
+	'lyricsBatch.had': 'sudah ada',
+	'lyricsBatch.why.none': 'LRCLIB tidak punya',
+	'lyricsBatch.why.offline': 'internet mati',
+	'lyricsBatch.why.unknown': 'judul atau artis kosong',
+	'lyricsBatch.why.gone': 'lagu sudah tidak ada',
 	'nowPlaying.open': 'Sedang diputar',
 	'nowPlaying.close': 'Kembali ke library',
 	'nowPlaying.dialUnit': 'Menit',
@@ -1084,6 +1111,10 @@ const id = {
 		'Memeriksa lagi apakah programnya sekarang ada, misalnya sesudah kamu memasangnya.',
 	'help.says.lyricsOnline':
 		'Boleh atau tidaknya Onsa bertanya ke LRCLIB — sebuah layanan lirik terbuka — untuk lagu yang liriknya tidak ada di komputermu. Yang dikirim hanya judul, artis, album, dan durasi lagunya.',
+	'help.says.lyricsBatchLibrary':
+		'Mencari lirik untuk semua lagu di library yang belum punya. Klik kanan sebuah daftar lagu untuk daftar itu atau foldernya saja.',
+	'help.says.lyricsBatchStop':
+		'Menghentikan pencarian sesudah lagu yang sedang dicari. Lagu sisanya menunggu sampai kamu menekan Lanjutkan, juga sesudah Onsa ditutup.',
 	'help.says.lyricsBeside':
 		'Kalau dinyalakan, lirik yang datang dari internet disimpan sebagai berkas teks kecil berakhiran .lrc di sebelah berkas lagunya, sehingga tetap ada nanti tanpa internet.',
 	'help.says.themePick':
@@ -1167,6 +1198,9 @@ const id = {
 	'help.lyrics.head': 'Lirik: dari mana datangnya',
 	'help.lyrics.body':
 		'Onsa mencari lirik di empat tempat, berurutan, dan yang ketemu lebih dulu yang dipakai. Pertama, lirik yang kamu sunting sendiri di dalam Onsa. Kedua, berkas teks kecil berakhiran .lrc yang ada di sebelah berkas lagunya, dengan nama yang sama. Ketiga, lirik yang tersimpan di dalam berkas lagunya sendiri. Keempat, layanan lirik LRCLIB di internet — dan itu hanya kalau kamu menyalakannya di Pengaturan → Lirik.',
+	'help.lyricsBatch.head': 'Mencari lirik banyak lagu sekaligus',
+	'help.lyricsBatch.body':
+		'Klik kanan lagu mana pun di sebuah daftar, lalu pilih "Cari lirik semua lagu di daftar ini" atau "di folder ini"; untuk seluruh library ada tombolnya di Pengaturan → Lirik. Onsa bekerja di belakang sambil kamu tetap mendengarkan, dan kemajuannya terlihat di halaman itu. Lagu yang sudah punya lirik tidak disentuh. Kamu bisa menghentikannya kapan saja, bahkan menutup Onsa: lagu yang sudah selesai tetap tersimpan, dan "Lanjutkan" meneruskan sisanya tanpa mengulang yang sudah. Di akhir ada laporan: lirik sinkron, teks biasa, dan yang tidak ketemu, lengkap dengan daftar lagunya.',
 	'help.lyrics.offset':
 		'Kalau liriknya benar tapi waktunya meleset, dua tombol di panel lirik menggesernya seperempat detik lebih awal atau lebih lambat. Geseran itu disimpan untuk lagu itu sendiri, bukan untuk semua lagu, dan masih ada ketika lagunya kamu putar lagi besok. Mengganti atau melupakan liriknya tidak menghapus geseran itu.',
 	'help.theme.head': 'Tema buatan sendiri',
@@ -1418,6 +1452,33 @@ const en: Record<MessageKey, string> = {
 		'What is sent is the artist, the title, the album and the length of the song. Turning it off also stops the lookups already under way.',
 	'lyrics.writeBesideLabel': 'Keep words from the internet as a .lrc beside the song',
 	'lyrics.writeBesideHint': 'Then they are yours, and they are still there without the internet.',
+	'lyricsBatch.title': 'Find lyrics for all',
+	'lyricsBatch.hint':
+		'Onsa goes through the songs one by one, in the same order as for a single song: a .lrc beside the song, the words inside the file, then LRCLIB. Songs that already have words — including ones you typed or pasted yourself — are skipped and never overwritten. LRCLIB is asked at most once every second and a half.',
+	'lyricsBatch.offlineNote':
+		'Looking up on the internet is off, so only .lrc files and the words inside the files are checked.',
+	'lyricsBatch.idle':
+		'Nothing looked up yet. Start the whole library here, or right-click a song in any list for that list or its folder.',
+	'lyricsBatch.progress': '{done} of {total} songs done',
+	'lyricsBatch.current': 'Looking up: {title}',
+	'lyricsBatch.paused': 'Stopped. {n} songs not looked up yet; press Carry on to go on.',
+	'lyricsBatch.unreachable':
+		'Stopped by itself because LRCLIB could not be reached. The songs left are still waiting; carry on later.',
+	'lyricsBatch.stop': 'Stop',
+	'lyricsBatch.resume': 'Carry on',
+	'lyricsBatch.wholeLibrary': 'Whole library',
+	'lyricsBatch.clear': 'Forget the report',
+	'lyricsBatch.forList': 'Find lyrics for every song in this list',
+	'lyricsBatch.forLibrary': 'Find lyrics for the whole library',
+	'lyricsBatch.forFolder': 'Find lyrics for every song in this folder',
+	'lyricsBatch.synced': 'Synced lyrics ({n})',
+	'lyricsBatch.plain': 'Plain text ({n})',
+	'lyricsBatch.missing': 'Not found ({n})',
+	'lyricsBatch.had': 'already there',
+	'lyricsBatch.why.none': 'LRCLIB has none',
+	'lyricsBatch.why.offline': 'internet off',
+	'lyricsBatch.why.unknown': 'no title or artist',
+	'lyricsBatch.why.gone': 'song no longer there',
 	'nowPlaying.open': 'Now Playing',
 	'nowPlaying.close': 'Back to the library',
 	'nowPlaying.dialUnit': 'Minutes',
@@ -2350,6 +2411,10 @@ const en: Record<MessageKey, string> = {
 		'Looks again for whether the program is there now, after you have installed it for instance.',
 	'help.says.lyricsOnline':
 		'Whether Onsa may ask LRCLIB — an open lyrics service — about a song whose words are not on your computer. What is sent is the title, artist, album and length, and nothing else.',
+	'help.says.lyricsBatchLibrary':
+		'Looks up words for every song in the library that has none yet. Right-click a list of songs for just that list or its folder.',
+	'help.says.lyricsBatchStop':
+		'Stops after the song being looked up. The rest wait until you press Carry on, also after Onsa was closed.',
 	'help.says.lyricsBeside':
 		'Switched on, words that came from the internet are kept as a small text file ending in .lrc beside the song file, so they are still there later without the internet.',
 	'help.says.themePick':
@@ -2428,6 +2493,9 @@ const en: Record<MessageKey, string> = {
 	'help.lyrics.head': 'Words: where they come from',
 	'help.lyrics.body':
 		'Onsa looks for words in four places, in order, and the first one that has them wins. First, words you edited yourself inside Onsa. Second, a small text file ending in .lrc sitting beside the song file, with the same name. Third, words stored inside the song file itself. Fourth, the LRCLIB lyrics service on the internet — and only if you switched that on in Settings → Lyrics.',
+	'help.lyricsBatch.head': 'Finding lyrics for many songs at once',
+	'help.lyricsBatch.body':
+		'Right-click any song in a list, then choose "Find lyrics for every song in this list" or "in this folder"; for the whole library there is a button in Settings → Lyrics. Onsa works in the background while you keep listening, and how far it got shows on that page. Songs that already have words are not touched. You can stop it at any time, even close Onsa: the songs already done stay saved, and "Carry on" goes through the rest without doing any twice. At the end there is a report: synced lyrics, plain text, and not found, each with its list of songs.',
 	'help.lyrics.offset':
 		'If the words are right but the timing is off, two buttons in the lyrics panel shift them a quarter of a second earlier or later. That shift is kept for that one song, not for all of them, and it is still there when you play the song again tomorrow. Changing or forgetting the words does not clear it.',
 	'help.theme.head': 'Making your own theme',

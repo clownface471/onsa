@@ -1096,6 +1096,48 @@ export const lyricsSettings = () => call<LyricsPrefs>('lyrics_settings');
 export const setLyricsSettings = (online: boolean, writeBeside: boolean) =>
 	call<LyricsPrefs>('lyrics_set_settings', { online, writeBeside });
 
+/** Which songs a lyrics run goes through (SPEC M17). */
+export type LyricsBatchScope =
+	| { kind: 'tracks'; ids: number[] }
+	| { kind: 'folder'; path: string }
+	| { kind: 'library' };
+
+/** Where a lyrics run stands. */
+export interface LyricsBatchStatus {
+	running: boolean;
+	total: number;
+	done: number;
+	synced: number;
+	plain: number;
+	missing: number;
+	/** The song being looked at. */
+	current: string | null;
+	/** Why the run stopped by itself: `unreachable` when LRCLIB was down. */
+	halted: string | null;
+}
+
+/** Why a song has no words after a run, or where its words were. */
+export type LyricsBatchSource = LyricsSource | 'offline' | 'unknown' | 'gone';
+
+/** One song in a run's report. */
+export interface LyricsBatchItem {
+	trackId: number;
+	title: string;
+	artist: string | null;
+	kind: 'synced' | 'plain' | 'none';
+	source: LyricsBatchSource;
+	/** It had the words before the run, which left them alone. */
+	had: boolean;
+}
+
+export const lyricsBatchStart = (scope: LyricsBatchScope) =>
+	call<LyricsBatchStatus>('lyrics_batch_start', { scope });
+export const lyricsBatchResume = () => call<LyricsBatchStatus>('lyrics_batch_resume');
+export const lyricsBatchStop = () => call<void>('lyrics_batch_stop');
+export const lyricsBatchStatus = () => call<LyricsBatchStatus>('lyrics_batch_status');
+export const lyricsBatchReport = () => call<LyricsBatchItem[]>('lyrics_batch_report');
+export const lyricsBatchClear = () => call<LyricsBatchStatus>('lyrics_batch_clear');
+
 // Settings -----------------------------------------------------------------
 
 export const settingsGet = () => call<Settings>('settings_get');
@@ -1142,7 +1184,8 @@ export const EVENTS = {
 	matching: 'match://progress',
 	binary: 'downloads://binary',
 	downloads: 'downloads://progress',
-	lyrics: 'lyrics://arrived'
+	lyrics: 'lyrics://arrived',
+	lyricsBatch: 'lyrics://batch'
 } as const;
 
 /** URL of a cover thumbnail, served by the backend's `onsa` protocol. */

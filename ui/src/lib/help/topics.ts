@@ -328,7 +328,9 @@ export const TOPICS: HelpTopic[] = [
 		what: 'help.lyricsSettings.what',
 		controls: [
 			control('lyrics.onlineLabel', 'help.says.lyricsOnline'),
-			control('lyrics.writeBesideLabel', 'help.says.lyricsBeside')
+			control('lyrics.writeBesideLabel', 'help.says.lyricsBeside'),
+			control('lyricsBatch.wholeLibrary', 'help.says.lyricsBatchLibrary'),
+			control('lyricsBatch.stop', 'help.says.lyricsBatchStop')
 		],
 		files: 'help.lyricsSettings.files',
 		limits: []

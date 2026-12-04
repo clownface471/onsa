@@ -123,6 +123,11 @@
 		</article>
 
 		<article>
+			<h3>{t('help.lyricsBatch.head')}</h3>
+			<p>{t('help.lyricsBatch.body')}</p>
+		</article>
+
+		<article>
 			<h3>{t('help.theme.head')}</h3>
 			<p>{t('help.theme.body')}</p>
 			<h4 class="label">{t('help.theme.example')}</h4>
