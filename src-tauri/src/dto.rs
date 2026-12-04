@@ -5,79 +5,14 @@
 
 use onsa_audio::DeviceInfo;
 use onsa_library::{
-    AlbumRow, NameCount, PlaylistKind, PlaylistRow, Rules, SearchResults, TrackRow, TrackSort,
+    AlbumRow, NameCount, PlaylistKind, PlaylistRow, Rules, SearchResults, TrackSort,
 };
 use serde::{Deserialize, Serialize};
 
+pub use onsa_core::dto::{QueueEntryDto, TrackDto};
 pub use onsa_core::queue::QueuePlace;
 
 use crate::settings::BandPrefs;
-
-/// A track as listed.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TrackDto {
-    /// Track id.
-    pub id: i64,
-    /// Path of the file.
-    pub path: String,
-    /// Title.
-    pub title: Option<String>,
-    /// Artist.
-    pub artist: Option<String>,
-    /// Album.
-    pub album: Option<String>,
-    /// Album artist.
-    pub album_artist: Option<String>,
-    /// Track number.
-    pub track_number: Option<u32>,
-    /// Disc number.
-    pub disc_number: Option<u32>,
-    /// Year.
-    pub year: Option<i32>,
-    /// Genre.
-    pub genre: Option<String>,
-    /// Length in milliseconds.
-    pub duration_ms: Option<i64>,
-    /// Album id.
-    pub album_id: Option<i64>,
-    /// Cover id.
-    pub cover_id: Option<i64>,
-    /// `ok`, `missing` or `failed`.
-    pub status: String,
-}
-
-impl From<&TrackRow> for TrackDto {
-    fn from(row: &TrackRow) -> Self {
-        Self {
-            id: row.id,
-            path: row.path.clone(),
-            title: row.title.clone(),
-            artist: row.artist.clone(),
-            album: row.album.clone(),
-            album_artist: row.album_artist.clone(),
-            track_number: row.track_number,
-            disc_number: row.disc_number,
-            year: row.year,
-            genre: row.genre.clone(),
-            duration_ms: row.duration_ms,
-            album_id: row.album_id,
-            cover_id: row.cover_id,
-            status: row.status.clone(),
-        }
-    }
-}
-
-/// One entry of the play queue: the track, and what tells this entry apart
-/// from another entry of the same track.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct QueueEntryDto {
-    /// Identity of the entry, stable while it sits in the queue.
-    pub entry_id: u64,
-    /// The track it plays.
-    pub track: TrackDto,
-}
 
 /// An album as listed.
 #[derive(Debug, Clone, Serialize)]
