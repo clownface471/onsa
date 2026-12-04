@@ -107,9 +107,24 @@ jobs:
         run: cargo build --release -p onsa
 
       # The guard is read at compile time; this is the same thing said by
-      # something that runs, on the same build environment.
+      # something that runs, on the same build environment. A filter that
+      # matches nothing passes, so the step also fails when no test ran or
+      # the keyless test is not among them (keys.rs moved once already).
       - name: Prove it at run time too
-        run: 'cargo test --release -p onsa-core keys:: -- --nocapture'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release -p onsa-core keys:: -- --nocapture 2>&1 | tee keys-test.log
+          ran="$(grep -E '^test result: ok\. [0-9]+ passed' keys-test.log | awk '{ s += $4 } END { print s + 0 }')"
+          if [ "$ran" -eq 0 ]; then
+            echo "the key guard ran no test: is keys.rs still in onsa-core?" >&2
+            exit 1
+          fi
+          if ! grep -q 'a_keyless_build_has_no_key_built_in \.\.\. ok' keys-test.log; then
+            echo "the keyless test did not run" >&2
+            exit 1
+          fi
+          echo "key guard: $ran tests ran"
 
       # What the binary asks of the system it lands on. Nothing here should
       # be a compiler, a runtime Onsa ships without, or anything that only
