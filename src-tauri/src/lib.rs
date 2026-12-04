@@ -27,7 +27,6 @@ mod open;
 mod player;
 mod proposal;
 mod session;
-mod settings;
 mod sleep;
 mod sources;
 mod startup;
@@ -38,7 +37,7 @@ mod ytdlp;
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
-use onsa_core::queue;
+use onsa_core::{queue, settings};
 
 use anyhow::{Context, Result};
 use tauri::{AppHandle, Manager, WebviewWindow, WindowEvent};

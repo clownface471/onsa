@@ -3538,6 +3538,8 @@ dependencies = [
  "onsa-audio",
  "onsa-library",
  "serde",
+ "serde_json",
+ "tracing",
 ]
 
 [[package]]
