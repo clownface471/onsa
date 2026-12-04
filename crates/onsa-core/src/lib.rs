@@ -14,6 +14,7 @@ pub mod dto;
 pub mod error;
 pub mod events;
 pub mod keys;
+pub mod lyrics;
 pub mod musicbrainz;
 pub mod net;
 pub mod paths;

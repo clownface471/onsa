@@ -3492,7 +3492,6 @@ dependencies = [
  "onsa-core",
  "onsa-downloader",
  "onsa-library",
- "onsa-lyrics",
  "reqwest",
  "serde",
  "serde_json",
@@ -3537,6 +3536,7 @@ version = "1.5.1"
 dependencies = [
  "onsa-audio",
  "onsa-library",
+ "onsa-lyrics",
  "reqwest",
  "serde",
  "serde_json",

@@ -30,7 +30,6 @@ onsa-audio.workspace = true
 onsa-core.workspace = true
 onsa-downloader.workspace = true
 onsa-library.workspace = true
-onsa-lyrics.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
