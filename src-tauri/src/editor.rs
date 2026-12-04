@@ -16,9 +16,12 @@ use std::path::PathBuf;
 use onsa_library::edits::{Change, Scope};
 use onsa_library::Field;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Manager, State};
+
+use onsa_core::events::Events;
 
 use crate::error::ErrorCode;
+use crate::events::ToWindow;
 use crate::library::{LibraryService, CHANGED_EVENT};
 use crate::tidy::{ReportDto, SummaryDto};
 
@@ -206,7 +209,7 @@ pub fn track_apply(
     }
     let report = library.write(|library| library.apply_edits(&note, &scope, &changes))?;
     // The lists showing this song are showing what it used to say.
-    let _ = app.emit(CHANGED_EVENT, ());
+    let _ = ToWindow(&app).emit(CHANGED_EVENT, ());
     Ok(report.into())
 }
 
@@ -253,7 +256,7 @@ pub async fn track_write(
     })
     .await
     .map_err(|_| ErrorCode::Library)??;
-    let _ = app_again.emit(CHANGED_EVENT, ());
+    let _ = ToWindow(&app_again).emit(CHANGED_EVENT, ());
     Ok(outcome.into())
 }
 

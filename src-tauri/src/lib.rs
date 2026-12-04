@@ -12,6 +12,7 @@ mod downloads;
 mod dto;
 mod editor;
 mod error;
+mod events;
 mod folders;
 mod inspection;
 mod library;

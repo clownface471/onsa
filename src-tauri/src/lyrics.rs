@@ -26,9 +26,12 @@ use onsa_library::lyrics::NOTHING;
 use onsa_library::Field;
 use onsa_lyrics::{beside, lrc, lrclib};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Manager, State};
+
+use onsa_core::events::Events;
 
 use crate::error::ErrorCode;
+use crate::events::ToWindow;
 use crate::library::LibraryService;
 use crate::net::{self, Service};
 use crate::settings::{self, LyricsPrefs};
@@ -340,7 +343,7 @@ fn ask_away(app: AppHandle, track_id: i64, ask: lrclib::Ask) {
                     // has no words.
                     tracing::info!(track_id, "a lyrics service could not be reached");
                     giving_back.note_unreachable(track_id);
-                    let _ = app.emit(LYRICS_EVENT, track_id);
+                    let _ = ToWindow(&app).emit(LYRICS_EVENT, track_id);
                     return;
                 }
             };
@@ -359,7 +362,7 @@ fn ask_away(app: AppHandle, track_id: i64, ask: lrclib::Ask) {
                 keep_beside(&library, track_id, words);
             }
             tracing::info!(track_id, found = text.is_some(), "a lyrics lookup finished");
-            let _ = app.emit(LYRICS_EVENT, track_id);
+            let _ = ToWindow(&app).emit(LYRICS_EVENT, track_id);
         });
     if let Err(error) = spawned {
         tracing::warn!("a lyrics lookup could not be started: {error}");

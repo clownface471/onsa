@@ -9,8 +9,11 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
+use onsa_core::events::Events;
+
+use crate::events::ToWindow;
 use crate::player::Player;
 
 /// The timer's state, sent whenever it changes.
@@ -153,7 +156,7 @@ impl SleepTimer {
 
     fn publish(&self, app: &AppHandle) {
         let status = self.status();
-        if let Err(error) = app.emit(SLEEP_EVENT, status) {
+        if let Err(error) = ToWindow(app).emit(SLEEP_EVENT, status) {
             tracing::debug!("sleep timer state not delivered: {error}");
         }
     }
@@ -215,7 +218,7 @@ fn run(app: AppHandle, plan: Plan, status: Arc<Mutex<Status>>, cancel: Arc<Atomi
             status.seconds_left = (left != Duration::MAX).then_some(left.as_secs_f64());
             status.tracks_left = matches!(plan.when, When::Tracks { .. }).then_some(tracks_left);
         }
-        let _ = app.emit(SLEEP_EVENT, *lock(&status));
+        let _ = ToWindow(&app).emit(SLEEP_EVENT, *lock(&status));
 
         if left <= fade {
             break;
@@ -223,7 +226,7 @@ fn run(app: AppHandle, plan: Plan, status: Arc<Mutex<Status>>, cancel: Arc<Atomi
     }
 
     lock(&status).fading = true;
-    let _ = app.emit(SLEEP_EVENT, *lock(&status));
+    let _ = ToWindow(&app).emit(SLEEP_EVENT, *lock(&status));
     fade_out(&app, fade, &cancel);
     if cancel.load(Ordering::Relaxed) {
         return;

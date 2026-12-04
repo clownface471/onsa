@@ -18,10 +18,13 @@ use onsa_audio::{
 };
 use onsa_library::TrackRow;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
+
+use onsa_core::events::Events;
 
 use crate::dto::{QueueEntryDto, QueuePlace, TrackDto};
 use crate::error::ErrorCode;
+use crate::events::ToWindow;
 use crate::queue::Queue;
 use crate::session::{self, QueueState};
 use crate::settings::{DspPrefs, EqKind, OutputPrefs, PlaybackPrefs, RepeatKind, RgMode};
@@ -759,7 +762,7 @@ impl Shared {
     }
 
     fn emit_queue(&self) {
-        if let Err(error) = self.app.emit(QUEUE_EVENT, ()) {
+        if let Err(error) = ToWindow(&self.app).emit(QUEUE_EVENT, ()) {
             tracing::debug!("queue change not delivered: {error}");
         }
         self.remember_queue();
@@ -768,7 +771,7 @@ impl Shared {
     fn emit_state(&self) {
         let snapshot = lock(&self.state).snapshot();
         crate::media::update(&self.app, &snapshot);
-        if let Err(error) = self.app.emit(STATE_EVENT, snapshot) {
+        if let Err(error) = ToWindow(&self.app).emit(STATE_EVENT, snapshot) {
             tracing::debug!("player state not delivered: {error}");
         }
     }
@@ -795,7 +798,7 @@ impl Shared {
         match outcome {
             Ok(true) => {
                 tracing::info!(path = %path.display(), "marked missing: the file is not there");
-                let _ = self.app.emit(crate::library::CHANGED_EVENT, ());
+                let _ = ToWindow(&self.app).emit(crate::library::CHANGED_EVENT, ());
             }
             Ok(false) => {}
             Err(code) => tracing::warn!("the library could not be told: {code:?}"),
@@ -834,7 +837,7 @@ impl Shared {
             }
             Event::Position { index, seconds } | Event::Seeked { index, seconds } => {
                 lock(&self.state).position = seconds;
-                let _ = self.app.emit(POSITION_EVENT, Position { index, seconds });
+                let _ = ToWindow(&self.app).emit(POSITION_EVENT, Position { index, seconds });
                 self.remember_position(false);
             }
             Event::StateChanged(play_state) => {
@@ -891,7 +894,7 @@ impl Shared {
                 self.emit_state();
             }
             Event::Analysis(frame) => {
-                let _ = self.app.emit(METER_EVENT, Meter::from_frame(&frame));
+                let _ = ToWindow(&self.app).emit(METER_EVENT, Meter::from_frame(&frame));
             }
         }
     }

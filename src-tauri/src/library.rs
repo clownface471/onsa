@@ -13,9 +13,12 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use onsa_library::{Change, FolderWatcher, Library, ScanProgress};
 use serde::Serialize;
 use tauri::http::{header, Response, StatusCode};
-use tauri::{AppHandle, Emitter, Manager, Runtime, UriSchemeContext};
+use tauri::{AppHandle, Manager, Runtime, UriSchemeContext};
+
+use onsa_core::events::Events;
 
 use crate::error::ErrorCode;
+use crate::events::ToWindow;
 
 /// Scan progress for the interface.
 pub const SCAN_EVENT: &str = "library://scan";
@@ -149,7 +152,7 @@ impl LibraryService {
     /// Says the library contents changed, for a change made on the reader
     /// connection that the library thread knows nothing about.
     pub fn changed(&self) {
-        let _ = self.app.emit(CHANGED_EVENT, ());
+        let _ = ToWindow(&self.app).emit(CHANGED_EVENT, ());
     }
 
     /// Where the current or last scan stands.
@@ -176,7 +179,7 @@ impl Worker {
                 Job::Rescan => self.scan(),
                 Job::Rewatch => {
                     self.watch_folders();
-                    let _ = self.app.emit(CHANGED_EVENT, ());
+                    let _ = ToWindow(&self.app).emit(CHANGED_EVENT, ());
                     Ok(())
                 }
                 Job::Refresh => {
@@ -238,7 +241,7 @@ impl Worker {
                 ..ScanStatus::default()
             };
             *lock(&status) = current;
-            let _ = app.emit(SCAN_EVENT, current);
+            let _ = ToWindow(&app).emit(SCAN_EVENT, current);
         });
         let finished = match &result {
             Ok(report) => ScanStatus {
@@ -256,7 +259,7 @@ impl Worker {
             },
         };
         self.publish(finished);
-        let _ = self.app.emit(CHANGED_EVENT, ());
+        let _ = ToWindow(&self.app).emit(CHANGED_EVENT, ());
         result.map(|_| ())
     }
 
@@ -264,14 +267,14 @@ impl Worker {
         let report = self.library.apply_changes(changes)?;
         tracing::debug!(?report, "folder changes applied");
         if report.updated + report.missing + report.moved > 0 {
-            let _ = self.app.emit(CHANGED_EVENT, ());
+            let _ = ToWindow(&self.app).emit(CHANGED_EVENT, ());
         }
         Ok(())
     }
 
     fn publish(&self, status: ScanStatus) {
         *lock(&self.status) = status;
-        let _ = self.app.emit(SCAN_EVENT, status);
+        let _ = ToWindow(&self.app).emit(SCAN_EVENT, status);
     }
 }
 

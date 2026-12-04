@@ -34,9 +34,12 @@ use onsa_downloader::{Program, Programs};
 use onsa_library::clean;
 use onsa_library::TrackRow;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
+
+use onsa_core::events::Events;
 
 use crate::acoustid::{self, Failure};
+use crate::events::ToWindow;
 use crate::musicbrainz;
 use crate::proposal::{CoverOffer, FieldProposal, Proposal, Source, TrackMatch};
 
@@ -185,7 +188,7 @@ pub fn start(app: &AppHandle, orders: Orders) {
         .spawn(move || {
             work(&handle, &theirs, orders);
             theirs.running.store(false, Ordering::SeqCst);
-            let _ = handle.emit(MATCH_EVENT, Found::end(theirs.progress()));
+            let _ = ToWindow(&handle).emit(MATCH_EVENT, Found::end(theirs.progress()));
         }) {
         Ok(_) => {}
         Err(error) => {
@@ -255,7 +258,7 @@ fn work(app: &AppHandle, state: &Matching, orders: Orders) {
             trouble: run.trouble.clone(),
         };
         drop(run);
-        let _ = app.emit(
+        let _ = ToWindow(app).emit(
             MATCH_EVENT,
             Found {
                 progress,
