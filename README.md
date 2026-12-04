@@ -55,8 +55,13 @@ menggagalkan rilis yang membukanya. Diuji di Windows, dan sisi Linux di WSL.
 **v1.5.1** hanya membawa ikon final, yang digambar dari sketsa pemilik proyek, dan perbaikan
 dokumen. Tidak ada fitur baru.
 
+**v1.6.0 "Lirik"** berisi **M17**: mencari lirik banyak lagu sekaligus (seluruh library,
+satu daftar, atau satu folder), dengan laporan di akhir; menempel dan merapikan lirik sendiri;
+dan menyinkronkannya dengan mengetuk sambil lagunya diputar. Lirik yang sudah ada tidak diganti
+tanpa persetujuan. Timer tidur "di akhir lagu" kini berhenti tepat di akhir lagu.
+
 Garis berikutnya ada di [`docs/SPEC.md`](docs/SPEC.md) §15 dan
-[`docs/PROGRESS.md`](docs/PROGRESS.md): v1.6 "Lirik & metadata", v1.7 "Video".
+[`docs/PROGRESS.md`](docs/PROGRESS.md): sisa v1.6 (M7b, sampul), lalu v1.7 "Video".
 
 ## Memasang di Linux
 
@@ -68,15 +73,15 @@ belum dirilis bisa diambil dari artifact **onsa-linux-packages** di jalannya CI 
 **.deb** (Debian, Ubuntu, dan turunannya) — `apt` yang mengurus dependensinya:
 
 ```sh
-sudo apt install ./Onsa_1.5.1_amd64.deb
+sudo apt install ./Onsa_1.6.0_amd64.deb
 onsa
 ```
 
 **AppImage** — satu berkas, jalan di tempatnya diletakkan:
 
 ```sh
-chmod +x Onsa_1.5.1_amd64.AppImage
-./Onsa_1.5.1_amd64.AppImage
+chmod +x Onsa_1.6.0_amd64.AppImage
+./Onsa_1.6.0_amd64.AppImage
 ```
 
 AppImage butuh FUSE untuk memasang dirinya sendiri. Di sistem yang tidak punya (`libfuse2`
@@ -102,7 +107,7 @@ lalu di dalam Ubuntu-nya:
 
 ```sh
 sudo apt update
-sudo apt install ./Onsa_1.5.1_amd64.deb
+sudo apt install ./Onsa_1.6.0_amd64.deb
 onsa
 ```
 
