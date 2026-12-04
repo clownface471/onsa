@@ -903,6 +903,21 @@ fn type_of(s: &[char], start: usize, end: usize, at: usize) -> String {
     if text == "()" {
         return "()".into();
     }
+    if text == "true" || text == "false" {
+        return "bool".into();
+    }
+    if text.starts_with('"') {
+        return "&str".into();
+    }
+    if text.starts_with(|c: char| c.is_ascii_digit()) {
+        // A number says its type only with a suffix: `1u8`, `0.5f32`.
+        let suffix = text.trim_start_matches(|c: char| c.is_ascii_digit() || c == '.' || c == '_');
+        assert!(
+            !suffix.is_empty(),
+            "the number `{text}` needs a type suffix to be recorded"
+        );
+        return suffix.to_string();
+    }
     if text.starts_with('*') {
         return type_of(s, start + 1, end, at);
     }
@@ -1077,9 +1092,12 @@ fn shape_of(path: &Path, ty: &str) -> String {
 fn event_payloads() -> Vec<String> {
     let constants = event_constants();
     let mut lines = BTreeSet::new();
-    // Only the application talks to the window; the crates' own `emit`s are
-    // something else.
-    for path in rust_files(&manifest_dir().join("src")) {
+    // The application and onsa-core talk to the window (core through its
+    // `Events` trait, which keeps the `.emit(event, payload)` shape); the
+    // other crates' `emit`s are something else.
+    let mut files = rust_files(&manifest_dir().join("src"));
+    files.extend(rust_files(&workspace_dir().join("crates/onsa-core/src")));
+    for path in files {
         let s = code_of(&path);
         for call in [".emit(", ".emit_to("] {
             let mut from = 0;
