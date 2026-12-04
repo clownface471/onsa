@@ -1,4 +1,4 @@
-// Every type serde reads or writes (136), reduced to what decides its JSON.
+// Every type serde reads or writes (139), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum SortKey{Title,Artist,Album,Year,Duration,DateAdded}
@@ -8,6 +8,7 @@
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct TrayLabels{show:String,play:String,previous:String,next:String,quit:String}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct TypedDto{field:String,value:Option<String>}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct Watching{spectrum:bool,meters:bool}
+#[derive(Deserialize)]#[serde(tag="kind",rename_all="camelCase",rename_all_fields="camelCase")]enum BatchScope{Tracks{ids:Vec<i64>},Folder{path:String},Library}
 #[derive(Deserialize)]#[serde(tag="kind",rename_all="camelCase",rename_all_fields="camelCase")]enum PlayContext{Library{sort:SortKey,descending:bool,index:usize},Album{album_id:i64,index:usize},Artist{name:String,index:usize},Genre{name:String,index:usize},Folder{path:String,index:usize},Queue,Playlist{playlist_id:i64,index:usize},Tracks{ids:Vec<i64>,index:usize}}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum Action{Pause,Stop,Quit}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum BufferChoice{Low,Normal,Large}
@@ -58,6 +59,8 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Arrangement{sidebar:SidebarPlace,queue:QueuePlace,transport:TransportStyle,signal:bool,library_home:LibraryHome,now_playing:NowPlayingStyle,cover:CoverFrame,position:PositionStyle,chrome:Chrome,plates:bool,panels:BTreeMap<String,bool>,sizes:Sizes}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct AutoEqDto{bands:Vec<BandPrefs>,preamp_db:Option<f64>,skipped:usize}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct BatchDto{id:i64,note:String,scope:Option<String>,created_at:i64,undone_at:Option<i64>,steps:usize}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct BatchItem{track_id:i64,title:String,artist:Option<String>,kind:String,source:String,had:bool}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct BatchStatus{running:bool,total:usize,done:usize,synced:usize,plain:usize,missing:usize,current:Option<String>,halted:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct BinariesDto{programs:Vec<BinaryDto>,use_system:bool,can_convert:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct BinaryDto{key:String,present:bool,from:Option<String>,path:Option<String>,version:Option<String>,installable:bool,url:Option<String>,about_bytes:Option<u64>,page:String,system_package:Option<String>,required:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct ChromeColors{outer:String,frame:String,title:Vec<String>,title_text:String,pane:Vec<String>,pane_box:String,pane_text:String,taskbar:Vec<String>,taskbar_text:String,start:Vec<String>,tray:Vec<String>}

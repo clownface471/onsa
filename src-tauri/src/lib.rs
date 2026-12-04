@@ -197,6 +197,12 @@ pub fn run() -> Result<()> {
             lyrics::lyrics_write_beside,
             lyrics::lyrics_settings,
             lyrics::lyrics_set_settings,
+            lyrics::lyrics_batch_start,
+            lyrics::lyrics_batch_resume,
+            lyrics::lyrics_batch_stop,
+            lyrics::lyrics_batch_status,
+            lyrics::lyrics_batch_report,
+            lyrics::lyrics_batch_clear,
             editor::track_fields,
             editor::track_preview,
             editor::track_apply,
@@ -347,6 +353,7 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     app.manage(std::sync::Arc::new(downloads::Queue::default()));
     app.manage(std::sync::Arc::new(sources::Sources::default()));
     app.manage(std::sync::Arc::new(lyrics::Lookups::default()));
+    app.manage(lyrics::LyricsBatch::default());
     app.manage(logging);
     app.manage(library);
     app.manage(player);

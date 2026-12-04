@@ -6,6 +6,7 @@ library://changed <- ()
 library://playlists <- ()
 library://scan <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct ScanStatus{running:bool,seen:u64,read:u64,unchanged:u64,failed:u64,missing:u64,elapsed_ms:u64}
 lyrics://arrived <- i64
+lyrics://batch <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct BatchStatus{running:bool,total:usize,done:usize,synced:usize,plain:usize,missing:usize,current:Option<String>,halted:Option<String>}
 match://progress <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Found{#[serde(flatten)]progress:Progress,track:Option<TrackMatch>}
 player://meter <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Meter{peak_db:[f32;2],clip:bool,limiting:bool,bands:Vec<u8>,peaks:Vec<u8>,centroid_hz:f32}
 player://position <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Position{index:usize,seconds:f64}

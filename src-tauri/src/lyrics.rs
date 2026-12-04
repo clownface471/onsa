@@ -6,6 +6,8 @@ use std::sync::Arc;
 use onsa_library::Library;
 use tauri::{AppHandle, Manager, State};
 
+pub use onsa_core::lyrics::batch::LyricsBatch;
+use onsa_core::lyrics::batch::{BatchItem, BatchScope, BatchStatus};
 use onsa_core::lyrics::{self as core};
 pub use onsa_core::lyrics::{Lookups, LyricsDto};
 
@@ -83,4 +85,56 @@ pub fn lyrics_set_settings(
     write_beside: bool,
 ) -> Result<LyricsPrefs, ErrorCode> {
     core::set_settings(&Shell(app), online, write_beside)
+}
+
+/// Adds songs to the lyrics run and sets it going (SPEC M17).
+#[tauri::command]
+pub fn lyrics_batch_start(
+    app: AppHandle,
+    batch: State<'_, LyricsBatch>,
+    scope: BatchScope,
+) -> Result<BatchStatus, ErrorCode> {
+    batch.start(&Shell(app), scope)
+}
+
+/// Sets the lyrics run going again over the songs it has left.
+#[tauri::command]
+pub fn lyrics_batch_resume(
+    app: AppHandle,
+    batch: State<'_, LyricsBatch>,
+) -> Result<BatchStatus, ErrorCode> {
+    batch.resume(&Shell(app))
+}
+
+/// Stops the lyrics run after the song it is on.
+#[tauri::command]
+pub fn lyrics_batch_stop(batch: State<'_, LyricsBatch>) {
+    batch.stop();
+}
+
+/// Where the lyrics run stands.
+#[tauri::command]
+pub fn lyrics_batch_status(
+    app: AppHandle,
+    batch: State<'_, LyricsBatch>,
+) -> Result<BatchStatus, ErrorCode> {
+    batch.status(&Shell(app))
+}
+
+/// The songs the lyrics run has done, for its report.
+#[tauri::command]
+pub fn lyrics_batch_report(
+    app: AppHandle,
+    batch: State<'_, LyricsBatch>,
+) -> Result<Vec<BatchItem>, ErrorCode> {
+    batch.report(&Shell(app))
+}
+
+/// Forgets a lyrics run that is not going, and its report.
+#[tauri::command]
+pub fn lyrics_batch_clear(
+    app: AppHandle,
+    batch: State<'_, LyricsBatch>,
+) -> Result<BatchStatus, ErrorCode> {
+    batch.clear(&Shell(app))
 }
