@@ -45,11 +45,13 @@ const SIZES = [
 /** The Appearance page's place in the sidebar: eight library pages, then
  *  output, DSP, library, metadata, lyrics, appearance. */
 const APPEARANCE_ITEM = 13;
+const LYRICS_ITEM = 12;
 /** Pages each layout is looked at on: by their place in the sidebar. */
 const PAGES = [
 	{ name: 'now-playing', nowPlaying: true },
 	{ name: 'tracks', item: 0 },
 	{ name: 'albums', item: 1 },
+	{ name: 'lyrics', item: LYRICS_ITEM },
 	{ name: 'appearance', item: APPEARANCE_ITEM }
 ];
 
@@ -138,6 +140,8 @@ const inspect = `(() => {
 	const shown = (el) => {
 		const rect = el.getBoundingClientRect();
 		if (rect.width < 1 || rect.height < 1 || !seen(el, rect)) return false;
+		// The inside of a closed <details> keeps its boxes but is not drawn.
+		if (!el.checkVisibility()) return false;
 		for (let at = el; at; at = at.parentElement) {
 			const style = getComputedStyle(at);
 			if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return false;
