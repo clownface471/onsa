@@ -275,13 +275,25 @@ fn run<H: Host>(
         lock(&status).fading = true;
         let _ = host.emit(SLEEP_EVENT, *lock(&status));
         let to_end = ends_with_this_track(plan.when, tracks_left);
-        fade_out(&host, fade, &cancel, to_end);
+        ended = fade_out(&host, fade, &cancel, to_end);
         if cancel.load(Ordering::Relaxed) {
             return;
         }
     }
-    finish(&host, plan.action);
+    if still_to_do(plan.action, ended) {
+        finish(&host, plan.action);
+    } else {
+        tracing::info!("sleep timer fired: the engine paused at the end of the track");
+    }
     timer.cancel_and_publish(&host);
+}
+
+/// Whether the timer still has to act once it is due. The engine that
+/// paused by itself at the end of the track has done the pause already,
+/// and noticed up to a tick later, pausing again would stop whatever the
+/// listener started meanwhile.
+fn still_to_do(action: Action, ended: bool) -> bool {
+    !(ended && action == Action::Pause)
 }
 
 /// Whether the track playing now is the last one the timer lets play. Then
@@ -325,11 +337,13 @@ fn remaining(snapshot: &Snapshot) -> Duration {
 
 /// Brings the volume down, then puts the setting back. With `to_end`, the
 /// setting comes back only once the engine has stopped at the end of the
-/// track, so the last moments are not heard at full volume.
-fn fade_out<H: Host>(host: &H, fade: Duration, cancel: &AtomicBool, to_end: bool) {
+/// track, so the last moments are not heard at full volume. True when the
+/// engine reported that it paused there.
+fn fade_out<H: Host>(host: &H, fade: Duration, cancel: &AtomicBool, to_end: bool) -> bool {
     let Some(player) = host.player() else {
-        return;
+        return false;
     };
+    let mut ended = false;
     let (_, _, dsp) = player.prefs();
     let from = dsp.volume_db.max(FADE_FLOOR);
     let steps = (fade.as_secs_f32() / FADE_STEP.as_secs_f32())
@@ -351,7 +365,11 @@ fn fade_out<H: Host>(host: &H, fade: Duration, cancel: &AtomicBool, to_end: bool
         let left = remaining(&player.snapshot()).min(Duration::from_secs(5));
         let until = Instant::now() + left + Duration::from_secs(1);
         while !cancel.load(Ordering::Relaxed) && Instant::now() < until {
-            if player.take_ended_after() || player.snapshot().state != "playing" {
+            if player.take_ended_after() {
+                ended = true;
+                break;
+            }
+            if player.snapshot().state != "playing" {
                 break;
             }
             std::thread::sleep(FADE_STEP);
@@ -359,6 +377,7 @@ fn fade_out<H: Host>(host: &H, fade: Duration, cancel: &AtomicBool, to_end: bool
     }
     // The listener's volume is a setting, not something a timer changes.
     let _ = player.set_dsp(dsp);
+    ended
 }
 
 /// Carries out what the timer was set to do.
@@ -410,6 +429,15 @@ mod tests {
             None
         }
         fn quit(&self) {}
+    }
+
+    #[test]
+    fn a_pause_the_engine_already_made_is_not_made_again() {
+        assert!(!still_to_do(Action::Pause, true));
+        assert!(still_to_do(Action::Pause, false));
+        // Stopping and quitting still happen after the engine's pause.
+        assert!(still_to_do(Action::Stop, true));
+        assert!(still_to_do(Action::Quit, true));
     }
 
     #[test]
