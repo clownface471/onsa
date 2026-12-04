@@ -1413,3 +1413,28 @@ aplikasi.
 - **M7b**: dikerjakan sesudah I6. Aturan umumnya: fitur yang menyentuh kode yang akan dipindah
   ke `onsa-core` dikerjakan sesudah kode itu dipindah, supaya tidak ditulis dua kali. SPEC §15
   dan RENCANA-INTI §6 diperbarui.
+
+## 2026-12-04 · Cara memindah modul ke `onsa-core` (I1)
+
+- **Konteks**: I1 meminta modul dipindah apa adanya dan `src-tauri` memakainya lewat
+  `use onsa_core::…`, dengan tes lama lulus tanpa diubah selain baris `use`.
+- **Keputusan**:
+  - Akar crate `src-tauri` (`lib.rs`) memasukkan modul yang dipindah dengan
+    `use onsa_core::{keys, musicbrainz, net, proposal, queue, settings};` dan
+    `pub use onsa_core::theme;`. Dengan begitu setiap path `crate::queue::…`, `crate::net::…`, dan
+    lainnya di `src-tauri` tetap berlaku tanpa diubah, dan `onsa::theme` tetap ada.
+  - Dua tipe yang tinggal di `src-tauri` tetapi dipakai modul yang dipindah ikut pindah ke modul
+    pemakainya: `QueuePlace` (dari `dto.rs` ke `onsa_core::queue`) dan `KeyTest` (dari
+    `commands.rs` ke `onsa_core::net`). `onsa-core` tidak boleh bergantung balik ke `src-tauri`.
+    `dto.rs` mengekspor ulang `QueuePlace` di path lamanya; `commands.rs` memakai
+    `crate::net::KeyTest`. Bentuk JSON keduanya tidak berubah (tes patokan menjaganya).
+  - `theme/parse.rs` tetap memakai `anyhow`, walau CLAUDE.md meminta crate library memakai
+    `thiserror`. Galat tema hanya dibaca di dalam modul `theme` sendiri, lalu dicatat ke log;
+    tidak ada pemanggil yang membedakan jenisnya. Ditukar ke `thiserror` bila suatu saat ada yang perlu
+    membedakan.
+  - `onsa-core` memakai `#![warn(missing_docs)]` seperti `src-tauri`. Dua field publik
+    `FetchTrouble` yang belum berkomentar dokumentasi diberi komentar.
+  - Workflow rilis menjalankan penjaga key dengan `cargo test --release -p onsa-core keys::`;
+    dengan `-p onsa` perintah itu tidak menemukan tes dan lulus begitu saja.
+- **Alasan**: pilihan dengan perubahan paling sedikit di `src-tauri`. Diff tiap modul hampir
+  seluruhnya `git mv` ditambah satu baris `use`.

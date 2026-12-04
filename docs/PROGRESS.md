@@ -2182,4 +2182,46 @@ test-harness`, `ONSA_TEST_BACKGROUND=1`, profil baru berisi enam berkas sinus si
 beraksara Jepang dan berspasi, lagu sedang diputar): 192 tampilan, 0 temuan. Jendela uji ditutup
 sesudahnya. Sisi Linux lewat CI.
 
-**Tertunda**: tidak ada. Berikutnya I1, sesudah pemilik proyek mengonfirmasi.
+**Tertunda**: tidak ada. Berikutnya I1, sesudah pemilik proyek mengonfirmasi. (Dua batas di atas,
+pasangan event dan URL cover, ditutup di langkah 0 I1.)
+
+## 2026-12-04 · I1: crate `onsa-core` dan modul yang sudah bebas Tauri (RENCANA-INTI)
+
+**Langkah 0, tambahan patokan** (commit terpisah, sebelum ada yang dipindah):
+
+| Rekaman | Berkas | Isi |
+|---|---|---|
+| Isi event | `src-tauri/tests/baseline/event-payloads.txt` | 13 baris `event <- tipe`, dibaca dari setiap `emit` beserta bentuk JSON tipenya (mis. `player://sleep <- struct Status{…}`, `lyrics://arrived <- i64`) |
+| Alamat cover | `src-tauri/tests/baseline/cover-address.txt` | skema `onsa` di `lib.rs`; yang dibaca `cover_protocol` dan `proposed_cover` dari path (literal, tipe `parse`, nilai bawaan 512, kode status, header), `is_a_hash`, `THUMB_SIZES`; dan cara `backend.ts` menulis alamatnya (`cover/{id}/{size}`, `proposed/{key}/{size}`, `http://onsa.localhost/` di Windows, `onsa://localhost/` di tempat lain) |
+
+Tipe isi event dicari dengan aturan sederhana (literal struct, `Tipe::fn`, nama lokal dari `let`
+atau parameter, panggilan method yang tipe kembaliannya satu-satunya). Bila suatu saat tipenya tak
+bisa ditentukan, tes gagal dengan pesan yang menyebut ekspresinya, bukan diam.
+
+Bukti (perubahan sementara, lalu dikembalikan): event `player://sleep` dikirim dengan `()` → muncul
+`+ player://sleep <- ()`; bawaan ukuran di `cover_protocol` diganti 128 → baris server lama/baru
+muncul; `coverUrl` menulis `covers/` → baris `ui` lama/baru muncul.
+
+**Langkah 1, pemindahan** (satu commit per modul): `queue`, `settings`, `net`, `keys`, `proposal`,
+`musicbrainz`, `theme/` sekarang di `crates/onsa-core`. `src-tauri/src/lib.rs` memasukkannya dengan
+`use onsa_core::{…}` (dan `pub use onsa_core::theme`), jadi semua path `crate::…` lama tetap
+berlaku. Yang tidak bisa dipindah persis apa adanya (rincian di DECISIONS 2026-12-04):
+
+- `QueuePlace` (dari `dto.rs`) dan `KeyTest` (dari `commands.rs`) ikut pindah ke `queue` dan `net`,
+  karena modul itu memakainya dan `onsa-core` tidak boleh bergantung balik ke `src-tauri`.
+- `include_str!` tema bawaan dan path font di tes tema bertambah satu `../`.
+- Dua field `FetchTrouble` diberi komentar dokumentasi karena `missing_docs`.
+- Workflow rilis: penjaga key kini `cargo test --release -p onsa-core keys::`. Dengan `-p onsa`
+  perintah lama tidak menemukan tes dan lulus begitu saja.
+
+Tes lama tidak diubah selain baris `use` (`use crate::commands::KeyTest;` di tes `net` dihapus).
+Jumlah tes unit aplikasi + inti tetap 142; tes patokan lulus tanpa perlu diperbarui.
+`cargo tree -p onsa-core` tidak memuat Tauri maupun `onsa-downloader`.
+
+**Pemeriksaan** (Windows): `cargo fmt --check` bersih; `cargo clippy --workspace --all-targets
+-- -D warnings` dan versi `--features test-harness` bersih; `cargo test --workspace` 440 lulus, 0
+gagal; `npm run check` 0 galat dan 0 peringatan; `scripts/layout-check.mjs` pada build uji
+(profil baru, enam sinus sintetis di folder beraksara Jepang dan berspasi, lagu diputar): 192
+tampilan, 0 temuan. Jendela uji ditutup sesudahnya. Sisi Linux lewat CI.
+
+**Tertunda**: tidak ada. Berikutnya I2, sesudah pemilik proyek mengonfirmasi.
