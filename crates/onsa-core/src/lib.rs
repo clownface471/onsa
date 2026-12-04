@@ -11,5 +11,6 @@
 #![warn(missing_docs)]
 pub mod keys;
 pub mod net;
+pub mod proposal;
 pub mod queue;
 pub mod settings;
