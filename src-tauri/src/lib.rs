@@ -19,7 +19,6 @@ mod logging;
 mod lyrics;
 mod matching;
 mod media;
-mod musicbrainz;
 mod online;
 mod open;
 mod player;
@@ -34,7 +33,7 @@ mod ytdlp;
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
-use onsa_core::{keys, net, proposal, queue, settings};
+use onsa_core::{keys, musicbrainz, net, proposal, queue, settings};
 
 use anyhow::{Context, Result};
 use tauri::{AppHandle, Manager, WebviewWindow, WindowEvent};

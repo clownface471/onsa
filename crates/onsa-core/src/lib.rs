@@ -10,6 +10,7 @@
 
 #![warn(missing_docs)]
 pub mod keys;
+pub mod musicbrainz;
 pub mod net;
 pub mod proposal;
 pub mod queue;
