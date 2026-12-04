@@ -1,0 +1,42 @@
+{
+  "_petunjuk": "Dibaca portofolio saat build (tiap hari). status: aktif | dikerjakan | menunggu | istirahat | rancangan | selesai | dihentikan | arsip. tampil: true/false. Tautan ke repo privat tidak pernah dipasang.",
+  "nama": "Onsa",
+  "status": "dikerjakan",
+  "tampil": true,
+  "statusTeks": {
+    "id": "Dikerjakan — sudah dirilis dan bisa diunduh; pembaruan dan landing page sedang dibuat",
+    "en": "In progress — released and downloadable; an update and the landing page are being built",
+    "ja": "作業中 — リリース済みでダウンロード可能。更新とランディングページを制作中"
+  },
+  "deskripsi": {
+    "id": "Pemutar musik desktop untuk orang yang menyimpan berkas musiknya sendiri. Strip di bawah jendela menunjukkan rantai yang benar-benar dilewati sinyal — format sumber, resample, ReplayGain, EQ, limiter, sampai backend output.",
+    "en": "A desktop music player for people who keep their own music files. A strip at the bottom of the window shows the chain the signal actually goes through — source format, resample, ReplayGain, EQ, limiter, all the way to the output backend.",
+    "ja": "自分で音楽ファイルを持っている人のためのデスクトップ音楽プレーヤー。ウィンドウ下部のストリップに、信号が実際に通る経路（元の形式、リサンプル、ReplayGain、EQ、リミッター、出力バックエンドまで）を表示します。"
+  },
+  "tautan": [
+    {
+      "label": {
+        "id": "Rilis",
+        "en": "Release",
+        "ja": "リリース"
+      },
+      "href": "https://github.com/clownface471/onsa/releases/latest"
+    },
+    {
+      "label": {
+        "id": "Kode di GitHub",
+        "en": "Code on GitHub",
+        "ja": "GitHub のコード"
+      },
+      "href": "https://github.com/clownface471/onsa"
+    },
+    {
+      "label": {
+        "id": "Landing page",
+        "en": "Landing page",
+        "ja": "ランディングページ"
+      },
+      "href": "https://onsa.mufuyumoku.workers.dev/"
+    }
+  ]
+}
