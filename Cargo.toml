@@ -5,6 +5,7 @@ members = [
     "crates/onsa-library",
     "crates/onsa-downloader",
     "crates/onsa-lyrics",
+    "crates/onsa-core",
     "crates/onsa-scrobble",
     "crates/onsa-cli",
     "src-tauri",
@@ -18,6 +19,7 @@ publish = false
 
 [workspace.dependencies]
 onsa-audio = { path = "crates/onsa-audio" }
+onsa-core = { path = "crates/onsa-core" }
 onsa-downloader = { path = "crates/onsa-downloader" }
 onsa-library = { path = "crates/onsa-library" }
 onsa-lyrics = { path = "crates/onsa-lyrics" }

@@ -1,0 +1,11 @@
+//! Onsa core.
+//!
+//! What the application does, apart from the window it does it in: the
+//! queue, settings, the network rules, the themes and the rest that both the
+//! desktop shell and the Android one need (SPEC §2, §17; docs/RENCANA-INTI.md).
+//!
+//! This crate may use `onsa-audio`, `onsa-library` and `onsa-lyrics`, never
+//! `onsa-downloader` and never Tauri. Code that only one platform needs stays
+//! in `src-tauri`.
+
+#![warn(missing_docs)]

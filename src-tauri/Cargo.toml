@@ -27,6 +27,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 anyhow.workspace = true
 onsa-audio.workspace = true
+onsa-core.workspace = true
 onsa-downloader.workspace = true
 onsa-library.workspace = true
 onsa-lyrics.workspace = true

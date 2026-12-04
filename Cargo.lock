@@ -3489,6 +3489,7 @@ version = "1.5.1"
 dependencies = [
  "anyhow",
  "onsa-audio",
+ "onsa-core",
  "onsa-downloader",
  "onsa-library",
  "onsa-lyrics",
@@ -3529,6 +3530,10 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
 ]
+
+[[package]]
+name = "onsa-core"
+version = "1.5.1"
 
 [[package]]
 name = "onsa-downloader"
