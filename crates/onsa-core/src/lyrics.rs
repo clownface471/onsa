@@ -22,6 +22,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+use onsa_library::edits::{Change, Scope};
 use onsa_library::lyrics::NOTHING;
 use onsa_library::{Field, Library};
 use onsa_lyrics::{beside, lrc, lrclib};
@@ -33,6 +34,7 @@ use crate::net::{self, Service};
 use crate::settings::{self, LyricsPrefs};
 
 pub mod batch;
+pub mod paste;
 
 /// What the interface listens for when words arrive from away.
 pub const LYRICS_EVENT: &str = "lyrics://arrived";
@@ -499,6 +501,66 @@ pub fn write_beside<H: Host>(library: &H, track_id: i64) -> Result<LyricsDto, Er
     assemble(library, track_id, false)
 }
 
+/// Keeps the listener's own words for a song (SPEC M17): pasted and tidied,
+/// or timed by tapping. They are kept the way a typed edit is kept, so the
+/// edit history can take them back.
+///
+/// Words the song already has, from anywhere, are not replaced unless
+/// `replace` says the listener agreed to it: without it the answer is
+/// [`ErrorCode::WouldReplace`] and nothing changes. The `.lrc` and the tags
+/// are never touched; the listener's words only come before them.
+pub fn save_words<H: Host>(
+    library: &H,
+    track_id: i64,
+    note: &str,
+    text: &str,
+    replace: bool,
+) -> Result<LyricsDto, ErrorCode> {
+    let Some(song) = song_of(library, track_id)? else {
+        return Err(ErrorCode::Library);
+    };
+    let text = text.trim();
+    let mut there = look_nearby(library, track_id, &song.path)?.text;
+    if there.is_none() {
+        there = library
+            .read(|library| library.lyrics(track_id))?
+            .and_then(|kept| kept.words().map(str::to_string));
+    }
+    let there = there.filter(|words| !words.trim().is_empty());
+    // Nothing to keep, or nothing new: nothing changes.
+    if text.is_empty() || there.as_deref().map(str::trim) == Some(text) {
+        return assemble(library, track_id, false);
+    }
+    if there.is_some() && !replace {
+        return Err(ErrorCode::WouldReplace);
+    }
+    let folder = Path::new(&song.path)
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from(&song.path));
+    let change = Change {
+        track_id,
+        field: Field::Lyrics,
+        value: Some(text.to_string()),
+    };
+    library
+        .write(|library| library.apply_edits(note, &Scope::folder(folder).take(1), &[change]))?;
+    // Timed against the song as it plays now: a shift tuned for other words
+    // would only move these out of step.
+    let shifted = library
+        .read(|library| library.lyrics(track_id))?
+        .is_some_and(|kept| kept.offset_ms != 0);
+    if shifted && lrc::parse(text).synced() {
+        library.write(|library| library.set_lyrics_offset(track_id, 0))?;
+    }
+    tracing::info!(
+        track_id,
+        replaced = there.is_some(),
+        "the listener's own words were kept"
+    );
+    assemble(library, track_id, false)
+}
+
 /// Turns the lyrics service on or off, and says whether to keep a `.lrc`.
 pub fn set_settings<H: Host>(
     library: &H,
@@ -622,6 +684,68 @@ mod tests {
             .write(|library| library.set_override(track, Field::Lyrics, Some("  ")))
             .unwrap();
         assert_eq!(found().source, FILE);
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn tapped_words_replace_others_only_when_the_listener_agrees() {
+        use onsa_audio::wav::{write_wav, WavFormat};
+        use onsa_library::Scope;
+
+        let dir = std::env::temp_dir().join(format!("onsa lyrics ketuk {}", std::process::id()));
+        let music = dir.join("musik 歌");
+        std::fs::create_dir_all(&music).unwrap();
+        let song = music.join("satu.wav");
+        write_wav(&song, 44_100, 2, WavFormat::Int16, &vec![0.0; 44_100]).unwrap();
+        let mut library = Library::open_in_memory(&dir).unwrap();
+        library.add_folder(&music).unwrap();
+        library.scan(|_| {}).unwrap();
+        let track = library.tracks_in_scope(&Scope::default(), 10).unwrap()[0].id;
+        let shell = Shell(Arc::new(Mutex::new(library)), Arc::default());
+
+        // Nothing there yet: kept at once, as the listener's own words.
+        let plain = paste::tidy("[Chorus]\nSatu\n\n\nDua");
+        let kept = save_words(&shell, track, "tempel", &plain, false).unwrap();
+        assert_eq!((kept.source.as_str(), kept.synced), (EDITED, false));
+
+        // Timed by tapping: that would replace them, so it asks first.
+        let lines: Vec<String> = plain.lines().map(str::to_string).collect();
+        let timed = paste::from_taps(&lines, &[Some(500), None, Some(2_000)]);
+        assert_eq!(
+            save_words(&shell, track, "ketuk", &timed, false).unwrap_err(),
+            ErrorCode::WouldReplace
+        );
+        assert!(!assemble(&shell, track, false).unwrap().synced);
+
+        set_offset(&shell, track, 750).unwrap();
+        let synced = save_words(&shell, track, "ketuk", &timed, true).unwrap();
+        assert_eq!(synced.offset_ms, 0, "the old shift does not move new taps");
+        assert!(synced.synced);
+        let times: Vec<Option<i64>> = synced.lines.iter().map(|line| line.at_ms).collect();
+        assert_eq!(times, [Some(500), Some(2_000)]);
+
+        // A .lrc beside the song is words too, and is never written to.
+        std::fs::write(music.join("satu.lrc"), "[00:01.00]berkas").unwrap();
+        shell
+            .write(|library| library.set_override(track, Field::Lyrics, None))
+            .unwrap();
+        assert_eq!(
+            save_words(&shell, track, "tempel", "lain", false).unwrap_err(),
+            ErrorCode::WouldReplace
+        );
+        // The same words again are no change and need no asking.
+        assert!(save_words(&shell, track, "tempel", "[00:01.00]berkas", false).is_ok());
+
+        // What replaced the words can be taken back from the history.
+        save_words(&shell, track, "tempel", "lain", true).unwrap();
+        let batch = shell.read(|library| library.last_batch()).unwrap().unwrap();
+        shell.write(|library| library.undo_batch(batch.id)).unwrap();
+        assert_eq!(assemble(&shell, track, false).unwrap().source, FILE);
+        assert_eq!(
+            std::fs::read_to_string(music.join("satu.lrc")).unwrap(),
+            "[00:01.00]berkas"
+        );
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

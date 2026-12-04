@@ -128,7 +128,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct UndoDto{restored:usize,failed:Vec<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Variants{meter:MeterVariant,spectrum:SpectrumVariant,panel_texture:PanelTexture,stage_indicator:StageIndicator,time_display:TimeDisplay,rows:RowStyle,scrollbar:Scrollbar,tooltip:TooltipStyle,dialog:DialogStyle,progress:ProgressStyle}
 #[derive(Serialize)]#[serde(rename_all="kebab-case")]enum$name{$($()*$variant),+}
-#[derive(Serialize)]#[serde(rename_all="snake_case",tag="code")]enum ErrorCode{ThemeNotFound,Library,Engine,NoOutput,Dialog,Io,AutoEqEmpty,Offline,Busy,Download,NoFolder,NotThatProgram}
+#[derive(Serialize)]#[serde(rename_all="snake_case",tag="code")]enum ErrorCode{ThemeNotFound,Library,Engine,NoOutput,Dialog,Io,AutoEqEmpty,Offline,Busy,Download,NoFolder,NotThatProgram,WouldReplace}
 #[derive(Serialize)]struct Colors{surface:SurfaceColors,text:TextColors,role:RoleColors,lit:LitColors,edge:EdgeColors,chrome:ChromeColors}
 #[derive(Serialize)]struct EdgeColors{light:String,dark:String}
 #[derive(Serialize)]struct LocalizedName{id:String,en:String}

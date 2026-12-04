@@ -1,4 +1,4 @@
-// Commands the interface may call (143 registered in lib.rs), with the
+// Commands the interface may call (146 registered in lib.rs), with the
 // arguments it sends and what they answer. Arguments Tauri fills in
 // itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
 acoustid_test()->Result<KeyTest,ErrorCode>
@@ -59,11 +59,14 @@ lyrics_batch_start(scope:BatchScope)->Result<BatchStatus,ErrorCode>
 lyrics_batch_status()->Result<BatchStatus,ErrorCode>
 lyrics_batch_stop()
 lyrics_for(track_id:i64)->Result<LyricsDto,ErrorCode>
+lyrics_from_taps(lines:Vec<String>, times:Vec<Option<i64>>)->String
 lyrics_look_again(track_id:i64)->Result<LyricsDto,ErrorCode>
 lyrics_offset(track_id:i64, offset_ms:i64)->Result<LyricsDto,ErrorCode>
+lyrics_save(track_id:i64, note:String, text:String, replace:bool)->Result<LyricsDto,ErrorCode>
 lyrics_set_settings(online:bool, write_beside:bool)->Result<LyricsPrefs,ErrorCode>
 lyrics_settings()->Result<LyricsPrefs,ErrorCode>
 lyrics_state(track_id:i64)->Result<LyricsDto,ErrorCode>
+lyrics_tidy(text:String)->String
 lyrics_write_beside(track_id:i64)->Result<LyricsDto,ErrorCode>
 match_start(tracks:Vec<i64>)->Result<MatchStateDto,ErrorCode>
 match_state()->Result<MatchStateDto,ErrorCode>

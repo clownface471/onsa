@@ -12,9 +12,10 @@ use onsa_core::lyrics::{self as core};
 pub use onsa_core::lyrics::{Lookups, LyricsDto};
 
 use crate::error::ErrorCode;
-use crate::events::Shell;
+use crate::events::{Shell, ToWindow};
 use crate::library::LibraryService;
 use crate::settings::LyricsPrefs;
+use onsa_core::events::Events;
 
 impl core::Host for Shell {
     fn read<T>(
@@ -69,6 +70,33 @@ pub fn lyrics_offset(
 #[tauri::command]
 pub fn lyrics_write_beside(app: AppHandle, track_id: i64) -> Result<LyricsDto, ErrorCode> {
     core::write_beside(&Shell(app), track_id)
+}
+
+/// Pasted words, tidied (SPEC M17).
+#[tauri::command]
+pub fn lyrics_tidy(text: String) -> String {
+    core::paste::tidy(&text)
+}
+
+/// Plain lines and the times tapped for them, as a timed text (SPEC M17).
+#[tauri::command]
+pub fn lyrics_from_taps(lines: Vec<String>, times: Vec<Option<i64>>) -> String {
+    core::paste::from_taps(&lines, &times)
+}
+
+/// Keeps the listener's own words; asks first before replacing others.
+#[tauri::command]
+pub fn lyrics_save(
+    app: AppHandle,
+    track_id: i64,
+    note: String,
+    text: String,
+    replace: bool,
+) -> Result<LyricsDto, ErrorCode> {
+    let answer = core::save_words(&Shell(app.clone()), track_id, &note, &text, replace)?;
+    // The lists showing this song are showing what it used to say.
+    let _ = ToWindow(&app).emit(crate::library::CHANGED_EVENT, ());
+    Ok(answer)
 }
 
 /// The lyrics settings, as the interface shows them.

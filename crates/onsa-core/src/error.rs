@@ -34,6 +34,9 @@ pub enum ErrorCode {
     NoFolder,
     /// The file somebody picked is not the program they picked it for.
     NotThatProgram,
+    /// Saving would put something else in place of what is there, and the
+    /// listener has not agreed to that yet.
+    WouldReplace,
 }
 
 impl From<onsa_library::Error> for ErrorCode {
