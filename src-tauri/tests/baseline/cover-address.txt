@@ -1,0 +1,11 @@
+// The onsa:// address of a cover: the scheme lib.rs registers, what the
+// backend reads from the path (literals, parse types, defaults, constants,
+// in order) and how the window writes it. RENCANA-INTI I1, step 0.
+scheme: register_uri_scheme_protocol("onsa",cover_protocol)
+server cover_protocol: '/' '/' NOT_FOUND "proposed" "cover" NOT_FOUND parse::<i64> NOT_FOUND parse::<u32> unwrap_or(512) SERVICE_UNAVAILABLE NOT_FOUND CONTENT_TYPE "image/jpeg" CACHE_CONTROL "max-age=31536000, immutable" INTERNAL_SERVER_ERROR NOT_FOUND
+server proposed_cover: is_a_hash NOT_FOUND parse::<u32> THUMB_SIZES unwrap_or(512) SERVICE_UNAVAILABLE SERVICE_UNAVAILABLE "proposed" "{key}_{size}.jpg" CONTENT_TYPE "image/jpeg" CACHE_CONTROL "max-age=31536000, immutable" INTERNAL_SERVER_ERROR NOT_FOUND
+server fn is_a_hash(key:&str)->bool{key.len()==64&&key.chars().all(|ch|ch.is_ascii_digit()||('a'..='f').contains(&ch))}
+server const THUMB_SIZES:[u32;2]=[128,512];
+ui function coverUrl(id: number, size: 128 | 512): string { return protocolUrl(`cover/${id}/${size}`); }
+ui function proposedCoverUrl(key: string, size: 128 | 512): string { return protocolUrl(`proposed/${key}/${size}`); }
+ui function protocolUrl(path: string): string { const windows = typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent); return windows ? `http://onsa.localhost/${path}` : `onsa://localhost/${path}`; }

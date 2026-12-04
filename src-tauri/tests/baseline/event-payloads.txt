@@ -1,0 +1,15 @@
+// Every event and the type of what it carries, read from each `emit`
+// (the types' JSON is in ipc-types.txt). RENCANA-INTI I1, step 0.
+downloads://binary <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct FetchProgress{key:String,done:u64,total:Option<u64>,finished:bool,failed:Option<String>,said:Option<String>}
+downloads://progress <- ()
+library://changed <- ()
+library://playlists <- ()
+library://scan <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct ScanStatus{running:bool,seen:u64,read:u64,unchanged:u64,failed:u64,missing:u64,elapsed_ms:u64}
+lyrics://arrived <- i64
+match://progress <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Found{#[serde(flatten)]progress:Progress,track:Option<TrackMatch>}
+player://meter <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Meter{peak_db:[f32;2],clip:bool,limiting:bool,bands:Vec<u8>,peaks:Vec<u8>,centroid_hz:f32}
+player://position <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Position{index:usize,seconds:f64}
+player://queue <- ()
+player://sleep <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Status{armed:bool,seconds_left:Option<f64>,tracks_left:Option<u32>,plan:Option<Plan>,fading:bool}
+player://state <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Snapshot{state:&'static str,current:Option<usize>,current_id:Option<u64>,queue_length:usize,track:Option<TrackDto>,position:f64,duration:Option<f64>,volume_db:f32,shuffle:bool,repeat:RepeatKind,signal:SignalPath,output_error:bool,failed_track:Option<String>}
+window://mode <- bool

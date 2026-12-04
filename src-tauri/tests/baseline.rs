@@ -9,7 +9,11 @@
 //!   decides its JSON (fields, variants, types, `serde` and `cfg`
 //!   attributes). Comments, other derives, visibility, formatting and module
 //!   paths are left out, so a type can move between files and crates freely;
-//! - `events.txt`: the name of every event the backend sends.
+//! - `events.txt`: the name of every event the backend sends;
+//! - `event-payloads.txt`: which type each event carries, read from every
+//!   `emit` and written with its JSON shape;
+//! - `cover-address.txt`: the `onsa://` address of a cover, as the window
+//!   writes it and as the backend reads it.
 //!
 //! The tests read the source rather than running the application: a command
 //! or type is part of the contract wherever it lives. When a change to the
@@ -381,9 +385,19 @@ fn normalize(s: &[char]) -> String {
 
 /// Every type that derives `Serialize` or `Deserialize`.
 fn ipc_types() -> Vec<String> {
+    let mut lines: Vec<String> = all_sources()
+        .iter()
+        .flat_map(|path| serde_items(path))
+        .collect();
+    lines.sort();
+    lines
+}
+
+/// The serde types of one file, each reduced to one line.
+fn serde_items(path: &Path) -> Vec<String> {
     let mut lines = Vec::new();
-    for path in all_sources() {
-        let s = code_of(&path);
+    {
+        let s = code_of(path);
         let mut from = 0;
         while let Some(at) = find(&s, from, "#[derive(") {
             let attr_end = close_of(&s, at + 1);
@@ -442,7 +456,6 @@ fn ipc_types() -> Vec<String> {
             from = end;
         }
     }
-    lines.sort();
     lines
 }
 
@@ -709,4 +722,551 @@ fn the_reader_understands_what_it_reads() {
     assert_eq!(literal_end(&chars, 0), Some(3));
     assert_eq!(literal_end(&chars, 4), Some(8));
     assert_eq!(literal_end(&chars, 9), None);
+}
+
+// ---------------------------------------------------------------------------
+// Which type each event carries
+
+/// `*_EVENT` constant name → the event it names.
+fn event_constants() -> BTreeMap<String, String> {
+    let mut found = BTreeMap::new();
+    for path in all_sources() {
+        let s = code_of(&path);
+        let mut from = 0;
+        while let Some(at) = find(&s, from, "const ") {
+            from = at + 6;
+            let name_start = skip_space(&s, from);
+            let name = word_at(&s, name_start);
+            if !name.ends_with("_EVENT") {
+                continue;
+            }
+            let mut quote = name_start + name.len();
+            while s[quote] != '"' {
+                quote += 1;
+            }
+            let end = literal_end(&s, quote).unwrap();
+            found.insert(name, s[quote + 1..end - 1].iter().collect());
+        }
+    }
+    found
+}
+
+/// The identifier starting at `i` (empty if none).
+fn word_at(s: &[char], i: usize) -> String {
+    let mut j = i;
+    while j < s.len() && is_ident(s[j]) {
+        j += 1;
+    }
+    s[i..j].iter().collect()
+}
+
+/// The pieces of an argument list `(a, b, c)` whose `(` is at `open`.
+fn arguments(s: &[char], open: usize) -> Vec<(usize, usize)> {
+    let close = close_of(s, open) - 1;
+    let mut pieces = Vec::new();
+    let mut start = open + 1;
+    let mut i = start;
+    while i < close {
+        if let Some(end) = literal_end(s, i) {
+            i = end;
+            continue;
+        }
+        match s[i] {
+            '(' | '[' | '{' => i = close_of(s, i),
+            '|' => {
+                // A closure's parameters may hold commas of their own.
+                i += 1;
+                while s[i] != '|' {
+                    i += 1;
+                }
+                i += 1;
+            }
+            ',' => {
+                pieces.push((start, i));
+                i += 1;
+                start = i;
+            }
+            _ => i += 1,
+        }
+    }
+    if s[start..close].iter().any(|c| !c.is_whitespace()) {
+        pieces.push((start, close));
+    }
+    pieces
+}
+
+fn squeeze(s: &[char]) -> String {
+    s.iter()
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// The innermost `fn` whose body holds `pos`: where `fn` starts, and where
+/// its body opens.
+fn enclosing_fn(s: &[char], pos: usize) -> (usize, usize) {
+    let mut best = None;
+    let mut from = 0;
+    while let Some(at) = find(s, from, "fn ") {
+        from = at + 3;
+        if at >= pos {
+            break;
+        }
+        if at > 0 && is_ident(s[at - 1]) {
+            continue;
+        }
+        let Some(open) = find(s, at, "{") else { break };
+        if find(s, at, ";").is_some_and(|semi| semi < open) || open > pos {
+            continue;
+        }
+        if close_of(s, open) > pos {
+            best = Some((at, open));
+        }
+    }
+    best.expect("an emit outside any function")
+}
+
+/// The type a function at `fn_at` returns, with `Self` read as the type of
+/// the `impl` around it.
+fn returned_type(s: &[char], fn_at: usize) -> String {
+    let open = find(s, fn_at, "(").unwrap();
+    let after = close_of(s, open);
+    let body = find(s, after, "{").unwrap();
+    let ret = normalize(&s[after..body]);
+    let ret = ret.trim_start_matches("->").to_string();
+    if ret != "Self" {
+        return ret;
+    }
+    let mut from = 0;
+    let mut owner = None;
+    while let Some(at) = find(s, from, "impl") {
+        from = at + 4;
+        if at >= fn_at {
+            break;
+        }
+        let open = find(s, at, "{").unwrap();
+        if open < fn_at && close_of(s, open) > fn_at {
+            let head = normalize(&s[at + 4..open]);
+            let head = head.rsplit(" for ").next().unwrap_or(&head).to_string();
+            owner = Some(head.split('<').next().unwrap_or("").trim().to_string());
+        }
+    }
+    owner.expect("Self outside an impl")
+}
+
+/// What `fn name` returns, looked for in `s` first and then everywhere. All
+/// the candidates must agree.
+fn method_type(s: &[char], name: &str) -> String {
+    let look = |s: &[char]| -> BTreeSet<String> {
+        let mut types = BTreeSet::new();
+        let mut from = 0;
+        while let Some(at) = find(s, from, &format!("fn {name}")) {
+            from = at + 3;
+            let after = at + 3 + name.len();
+            if (at > 0 && is_ident(s[at - 1])) || s.get(after).is_some_and(|c| is_ident(*c)) {
+                continue;
+            }
+            types.insert(returned_type(s, at));
+        }
+        types
+    };
+    let mut types = look(s);
+    if types.is_empty() {
+        for path in all_sources() {
+            types.extend(look(&code_of(&path)));
+        }
+    }
+    assert!(
+        types.len() == 1,
+        "cannot tell what `{name}()` returns: {types:?}"
+    );
+    types.into_iter().next().unwrap()
+}
+
+/// `Arc<Mutex<T>>`, `&T` and the like reduced to `T`.
+fn unwrapped(ty: &str) -> String {
+    let mut ty = ty.trim().trim_start_matches('&').to_string();
+    for wrapper in ["Arc<", "Mutex<", "RwLock<", "MutexGuard<"] {
+        if let Some(inner) = ty.strip_prefix(wrapper) {
+            ty = unwrapped(&inner[..inner.len() - 1]);
+        }
+    }
+    ty
+}
+
+/// The type of the expression `s[start..end]`; the names in it are looked
+/// up as they stand just before `at`.
+fn type_of(s: &[char], start: usize, end: usize, at: usize) -> String {
+    let text = squeeze(&s[start..end]);
+    let start = skip_space(s, start);
+    if text == "()" {
+        return "()".into();
+    }
+    if text.starts_with('*') {
+        return type_of(s, start + 1, end, at);
+    }
+    if text.ends_with(".clone()") {
+        let cut = (start..end).rev().find(|&j| s[j] == '.').unwrap();
+        return type_of(s, start, cut, at);
+    }
+    let whole_call = |open: usize| s[close_of(s, open)..end].iter().all(|c| c.is_whitespace());
+    if text.starts_with("lock(") && whole_call(find(s, start, "(").unwrap()) {
+        let open = find(s, start, "(").unwrap();
+        let (a, b) = arguments(s, open)[0];
+        let a = skip_space(s, a);
+        let a = if s[a] == '&' { a + 1 } else { a };
+        return unwrapped(&type_of(s, a, b, at));
+    }
+    // A path: `a::b::Name`.
+    let mut i = start;
+    let mut segments = Vec::new();
+    loop {
+        let word = word_at(s, i);
+        if word.is_empty() {
+            break;
+        }
+        i += word.len();
+        segments.push(word);
+        let k = skip_space(s, i);
+        if starts_with(s, k, "::") {
+            i = skip_space(s, k + 2);
+        } else {
+            i = k;
+            break;
+        }
+    }
+    let last = segments.last().cloned().unwrap_or_default();
+    let upper = |w: &str| w.chars().next().is_some_and(char::is_uppercase);
+    if i >= end || s[i..end].iter().all(|c| c.is_whitespace()) {
+        if segments.len() == 1 && !upper(&last) {
+            return local_type(s, at, &last);
+        }
+    } else if s[i] == '{' && upper(&last) {
+        return last;
+    } else if s[i] == '(' && segments.len() >= 2 && upper(&segments[segments.len() - 2]) {
+        let owner = &segments[segments.len() - 2];
+        let ret = method_type(s, &last);
+        return if ret == *owner || ret == "Self" {
+            owner.clone()
+        } else {
+            ret
+        };
+    }
+    // A method call: `receiver.name(...)`.
+    if text.ends_with(')') {
+        let close = (start..end).rev().find(|&j| s[j] == ')').unwrap();
+        let mut depth = 0;
+        let mut j = close;
+        let open = loop {
+            match s[j] {
+                ')' => depth += 1,
+                '(' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        break j;
+                    }
+                }
+                _ => {}
+            }
+            j -= 1;
+        };
+        let mut k = open;
+        while k > start && is_ident(s[k - 1]) {
+            k -= 1;
+        }
+        if k > start && s[k - 1] == '.' {
+            return method_type(s, &word_at(s, k));
+        }
+    }
+    panic!("cannot tell the type of the event payload `{text}`")
+}
+
+/// The type of the local name `name` at `pos`: the nearest `let` before it,
+/// or a parameter of its function or closure.
+fn local_type(s: &[char], pos: usize, name: &str) -> String {
+    let (fn_at, body) = enclosing_fn(s, pos);
+    let mut j = pos;
+    while j > fn_at {
+        j -= 1;
+        if !(starts_with(s, j, name)
+            && !is_ident(s[j - 1])
+            && !s.get(j + name.len()).is_some_and(|c| is_ident(*c)))
+        {
+            continue;
+        }
+        let before: String = s[fn_at..j].iter().collect();
+        let before = before.trim_end();
+        let after = skip_space(s, j + name.len());
+        let is_let = before.ends_with("let") || before.ends_with("let mut");
+        if is_let {
+            if s[after] == ':' && s[after + 1] != ':' {
+                let eq = find(s, after, "=").unwrap();
+                return normalize(&s[after + 1..eq]);
+            }
+            if s[after] == '=' {
+                let mut k = after + 1;
+                while s[k] != ';' {
+                    if let Some(end) = literal_end(s, k) {
+                        k = end;
+                    } else if matches!(s[k], '(' | '[' | '{') {
+                        k = close_of(s, k);
+                    } else {
+                        k += 1;
+                    }
+                }
+                return type_of(s, after + 1, k, j);
+            }
+        }
+        let is_param =
+            (j < body && (before.ends_with('(') || before.ends_with(','))) || before.ends_with('|');
+        if is_param && s[after] == ':' && s[after + 1] != ':' {
+            let mut k = after + 1;
+            while !matches!(s[k], ',' | ')' | '|') {
+                k = if s[k] == '<' { close_of(s, k) } else { k + 1 };
+            }
+            return normalize(&s[after + 1..k]);
+        }
+    }
+    panic!("cannot find where `{name}` comes from")
+}
+
+/// A type named in `path`, with its JSON shape: the serde type of that name
+/// in the same file, else the only one in the application. Anything else
+/// (`()`, numbers, `bool`) is its name alone.
+fn shape_of(path: &Path, ty: &str) -> String {
+    let defines = |line: &str| {
+        let chars: Vec<char> = line.chars().collect();
+        let mut i = 0;
+        while starts_with(&chars, i, "#[") {
+            i = close_of(&chars, i + 1);
+        }
+        let rest: String = chars[i..].iter().collect();
+        [format!("struct {ty}"), format!("enum {ty}")]
+            .iter()
+            .any(|head| {
+                rest.starts_with(head.as_str()) && !rest[head.len()..].starts_with(is_ident)
+            })
+    };
+    let here: Vec<String> = serde_items(path)
+        .into_iter()
+        .filter(|line| defines(line))
+        .collect();
+    let among = |files: Vec<PathBuf>| -> Vec<String> {
+        files
+            .iter()
+            .flat_map(|path| serde_items(path))
+            .filter(|line| defines(line))
+            .collect()
+    };
+    let mut found = here;
+    if found.is_empty() {
+        found = among(rust_files(&manifest_dir().join("src")));
+    }
+    if found.is_empty() {
+        found = among(all_sources());
+    }
+    match found.as_slice() {
+        [] => ty.to_string(),
+        [one] => one.clone(),
+        many => panic!("`{ty}` is defined {} times", many.len()),
+    }
+}
+
+/// One line per event and the type it is sent with, from every `emit`.
+fn event_payloads() -> Vec<String> {
+    let constants = event_constants();
+    let mut lines = BTreeSet::new();
+    // Only the application talks to the window; the crates' own `emit`s are
+    // something else.
+    for path in rust_files(&manifest_dir().join("src")) {
+        let s = code_of(&path);
+        for call in [".emit(", ".emit_to("] {
+            let mut from = 0;
+            while let Some(at) = find(&s, from, call) {
+                from = at + call.len();
+                let open = at + call.len() - 1;
+                let args = arguments(&s, open);
+                let (name, payload) = match (call, args.as_slice()) {
+                    (".emit(", [name, payload]) => (*name, *payload),
+                    (".emit_to(", [_, name, payload]) => (*name, *payload),
+                    _ => panic!("{}: an emit that is not (event, payload)", path.display()),
+                };
+                let name_start = skip_space(&s, name.0);
+                let event = if s[name_start] == '"' {
+                    s[name_start + 1..literal_end(&s, name_start).unwrap() - 1]
+                        .iter()
+                        .collect()
+                } else {
+                    let constant = squeeze(&s[name.0..name.1]);
+                    let constant = constant.rsplit("::").next().unwrap().to_string();
+                    constants
+                        .get(&constant)
+                        .unwrap_or_else(|| panic!("`{constant}` is not an event constant"))
+                        .clone()
+                };
+                let ty = type_of(&s, payload.0, payload.1, payload.0);
+                lines.insert(format!("{event} <- {}", shape_of(&path, &ty)));
+            }
+        }
+    }
+    lines.into_iter().collect()
+}
+
+#[test]
+fn each_event_carries_the_recorded_type() {
+    let lines = event_payloads();
+    let named: BTreeSet<String> = lines
+        .iter()
+        .map(|line| line.split(" <- ").next().unwrap().to_string())
+        .collect();
+    let all: BTreeSet<String> = event_names().into_iter().collect();
+    assert_eq!(named, all, "every event is sent somewhere");
+    check(
+        "event-payloads.txt",
+        "Every event and the type of what it carries, read from each `emit`\n\
+         (the types' JSON is in ipc-types.txt). RENCANA-INTI I1, step 0.",
+        &lines,
+    );
+}
+
+// ---------------------------------------------------------------------------
+// The cover address
+
+/// The function `name` in `s`, from `fn` to its closing brace.
+fn function_text(s: &[char], keyword: &str, name: &str) -> Option<(usize, usize)> {
+    let mut from = 0;
+    while let Some(at) = find(s, from, &format!("{keyword} {name}")) {
+        from = at + 1;
+        let after = at + keyword.len() + 1 + name.len();
+        if (at > 0 && is_ident(s[at - 1])) || s.get(after).is_some_and(|c| is_ident(*c)) {
+            continue;
+        }
+        let open = find(s, at, "{").unwrap();
+        return Some((at, close_of(s, open)));
+    }
+    None
+}
+
+/// What decides an address's shape in a Rust function: its string and char
+/// literals, its `parse::<T>`s, its numeric defaults, its constants and the
+/// address checks it calls, in order. Logging is left out.
+fn address_tokens(s: &[char]) -> String {
+    let mut tokens = Vec::new();
+    let mut i = 0;
+    while i < s.len() {
+        if let Some(end) = literal_end(s, i) {
+            tokens.push(s[i..end].iter().collect::<String>());
+            i = end;
+            continue;
+        }
+        if starts_with(s, i, "tracing") && !(i > 0 && is_ident(s[i - 1])) {
+            let open = find(s, i, "(").unwrap();
+            i = close_of(s, open);
+            continue;
+        }
+        if starts_with(s, i, "parse::<") {
+            let end = close_of(s, i + 7);
+            tokens.push(s[i..end].iter().collect());
+            i = end;
+            continue;
+        }
+        if starts_with(s, i, "unwrap_or(") && s[i + 10].is_ascii_digit() {
+            let end = close_of(s, i + 9);
+            tokens.push(s[i..end].iter().collect());
+            i = end;
+            continue;
+        }
+        if is_ident(s[i]) && !(i > 0 && is_ident(s[i - 1])) {
+            let word = word_at(s, i);
+            let constant = word.len() > 1
+                && word
+                    .chars()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
+            if constant || word == "is_a_hash" {
+                tokens.push(word.clone());
+            }
+            i += word.len();
+            continue;
+        }
+        i += 1;
+    }
+    tokens.join(" ")
+}
+
+/// How the window asks for a cover and how the backend reads the request.
+fn cover_address() -> Vec<String> {
+    let src = manifest_dir().join("src");
+    let mut lines = Vec::new();
+
+    let lib = code_of(&src.join("lib.rs"));
+    let at = find(&lib, 0, "register_uri_scheme_protocol").expect("lib.rs registers a scheme");
+    let open = find(&lib, at, "(").unwrap();
+    lines.push(format!(
+        "scheme: register_uri_scheme_protocol{}",
+        normalize(&lib[open..close_of(&lib, open)])
+    ));
+
+    // The handler and its helper are read from the handler's own file
+    // (another file has a `proposed_cover` of its own); the hash check from
+    // wherever it is.
+    let handler_file = rust_files(&src)
+        .into_iter()
+        .find(|path| function_text(&code_of(path), "fn", "cover_protocol").is_some())
+        .expect("a cover_protocol function");
+    let server_fns = ["cover_protocol", "proposed_cover", "is_a_hash"];
+    let mut seen = BTreeSet::new();
+    for path in rust_files(&src) {
+        let s = code_of(&path);
+        for name in server_fns {
+            if name == "proposed_cover" && path != handler_file {
+                continue;
+            }
+            if let Some((a, b)) = function_text(&s, "fn", name) {
+                let body = find(&s, a, "{").unwrap();
+                let text = if name == "is_a_hash" {
+                    normalize(&s[a..b])
+                } else {
+                    format!("{name}: {}", address_tokens(&s[body..b]))
+                };
+                lines.push(format!("server {text}"));
+                seen.insert(name);
+            }
+        }
+    }
+    assert_eq!(seen.len(), server_fns.len(), "found only {seen:?}");
+
+    for path in all_sources() {
+        let s = code_of(&path);
+        let mut from = 0;
+        while let Some(at) = find(&s, from, "const THUMB_SIZES") {
+            from = at + 1;
+            let semi = find(&s, find(&s, at, "=").unwrap(), ";").unwrap();
+            lines.push(format!("server {}", normalize(&s[at..=semi])));
+        }
+    }
+
+    let backend = workspace_dir().join("ui/src/lib/backend.ts");
+    let ts: Vec<char> = std::fs::read_to_string(&backend)
+        .unwrap()
+        .replace('\r', "")
+        .chars()
+        .collect();
+    for name in ["coverUrl", "proposedCoverUrl", "protocolUrl"] {
+        let (a, b) = function_text(&ts, "function", name)
+            .unwrap_or_else(|| panic!("backend.ts has no function {name}"));
+        lines.push(format!("ui {}", squeeze(&ts[a..b])));
+    }
+    lines
+}
+
+#[test]
+fn the_cover_address_is_the_recorded_one() {
+    check(
+        "cover-address.txt",
+        "The onsa:// address of a cover: the scheme lib.rs registers, what the\n\
+         backend reads from the path (literals, parse types, defaults, constants,\n\
+         in order) and how the window writes it. RENCANA-INTI I1, step 0.",
+        &cover_address(),
+    );
 }
