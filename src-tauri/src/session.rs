@@ -10,11 +10,8 @@ use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewWi
 use crate::library::LibraryService;
 use crate::settings;
 
-/// The queue and where it was.
-pub const QUEUE_KEY: &str = "queue";
-/// Seconds into the track that was playing. Kept apart from the queue so
-/// the playhead can be stored often without rewriting the whole queue.
-pub const POSITION_KEY: &str = "position";
+pub use onsa_core::session::{QueueState, POSITION_KEY, QUEUE_KEY};
+
 /// The window's size, place and mode.
 pub const WINDOW_KEY: &str = "window";
 
@@ -32,18 +29,6 @@ pub const MINI_SIZE: (f64, f64) = (660.0, 146.0);
 /// Smallest full window the interface still lays out properly, matching
 /// `tauri.conf.json`. Below this the panels have nowhere left to go.
 pub const FULL_MIN_SIZE: (f64, f64) = (820.0, 600.0);
-
-/// The queue as it was left.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct QueueState {
-    /// Track ids in queue order.
-    pub ids: Vec<i64>,
-    /// Which entry was playing.
-    pub current: usize,
-    /// Whether the queue was shuffled.
-    pub shuffle: bool,
-}
 
 /// Where a window is and how big it is.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]

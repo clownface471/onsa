@@ -19,5 +19,6 @@ pub mod net;
 pub mod paths;
 pub mod proposal;
 pub mod queue;
+pub mod session;
 pub mod settings;
 pub mod theme;
