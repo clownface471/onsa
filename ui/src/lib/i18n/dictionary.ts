@@ -149,6 +149,24 @@ const id = {
 		'Yang dikirim hanya nama artis, judul, album, dan durasi lagu. Mematikannya juga menghentikan pencarian yang sedang berjalan.',
 	'lyrics.writeBesideLabel': 'Simpan lirik dari internet sebagai .lrc di sebelah lagu',
 	'lyrics.writeBesideHint': 'Dengan begitu liriknya jadi milikmu, dan tetap ada walau tanpa internet.',
+	'lyricsEdit.open': 'Ubah lirik',
+	'lyricsEdit.title': 'Lirik: {title}',
+	'lyricsEdit.words': 'Lirik',
+	'lyricsEdit.pasteHint': 'Ketik atau tempel lirik di sini. "Rapikan" membuang label bagian seperti [Chorus], nomor baris, spasi aneh, baris kosong berlebih, dan teks iklan dari situs lirik.',
+	'lyricsEdit.tidy': 'Rapikan',
+	'lyricsEdit.toTap': 'Sinkronkan dengan ketukan',
+	'lyricsEdit.tapHint': 'Putar lagunya, lalu tekan Ketuk tepat saat tiap baris mulai dinyanyikan. Selama tombol Ketuk terpilih, Spasi dan Enter juga mengetuk.',
+	'lyricsEdit.tap': 'Ketuk',
+	'lyricsEdit.playPause': 'Putar / jeda',
+	'lyricsEdit.undoTap': 'Batalkan ketukan',
+	'lyricsEdit.startOver': 'Ulang dari awal',
+	'lyricsEdit.tapped': '{n} dari {total} baris',
+	'lyricsEdit.toText': 'Kembali ke teks',
+	'lyricsEdit.save': 'Simpan',
+	'lyricsEdit.note': 'Lirik sendiri',
+	'lyricsEdit.replaceTitle': 'Ganti lirik yang ada?',
+	'lyricsEdit.replaceHint': 'Lagu ini sudah punya lirik ({source}). Lirik baru akan dipakai sebagai gantinya. Berkas .lrc dan tag lagu tidak diubah, dan penggantian ini bisa dibatalkan lewat Riwayat di halaman Rapikan.',
+	'lyricsEdit.replace': 'Ganti',
 	'lyricsBatch.title': 'Cari lirik semua',
 	'lyricsBatch.hint':
 		'Onsa memeriksa lagu satu per satu dengan urutan yang sama seperti untuk satu lagu: .lrc di sebelah lagu, lirik di dalam berkasnya, lalu LRCLIB. Lagu yang sudah punya lirik — termasuk yang kamu ketik atau tempel sendiri — dilewati dan tidak pernah ditimpa. LRCLIB ditanya paling sering sekali tiap satu setengah detik.',
@@ -777,6 +795,7 @@ const id = {
 	'error.no_output': 'Tidak ada output audio yang bisa dibuka.',
 	'error.dialog': 'Jendela pemilih file tidak bisa dibuka.',
 	'error.not_that_program': 'Berkas itu bukan program yang dimaksud. Pilihannya tidak disimpan.',
+	'error.would_replace': 'Lagu ini sudah punya lirik. Menggantinya perlu persetujuanmu.',
 	'error.io': 'File tidak bisa dibaca atau ditulis.',
 	'error.auto_eq_empty': 'File itu tidak berisi filter EQ yang bisa dipakai.',
 
@@ -1179,6 +1198,7 @@ const id = {
 	'help.says.lyricsReset': 'Mengembalikan geseran lagu itu ke nol.',
 	'help.says.lyricsSave':
 		'Menyimpan lirik yang sedang terlihat sebagai berkas teks kecil di sebelah berkas lagunya, supaya jadi milikmu sendiri dan tetap ada tanpa internet.',
+	'help.says.lyricsEdit': 'Membuka tempat untuk menempel, merapikan, dan menyinkronkan lirik lagu ini dengan ketukan.',
 	'help.says.lyricsAgain':
 		'Bertanya sekali lagi ke layanan lirik untuk lagu ini. Hanya bisa kalau pencarian lirik lewat internet kamu nyalakan.',
 	'help.name.contents': 'Daftar halaman',
@@ -1198,11 +1218,14 @@ const id = {
 	'help.lyrics.head': 'Lirik: dari mana datangnya',
 	'help.lyrics.body':
 		'Onsa mencari lirik di empat tempat, berurutan, dan yang ketemu lebih dulu yang dipakai. Pertama, lirik yang kamu sunting sendiri di dalam Onsa. Kedua, berkas teks kecil berakhiran .lrc yang ada di sebelah berkas lagunya, dengan nama yang sama. Ketiga, lirik yang tersimpan di dalam berkas lagunya sendiri. Keempat, layanan lirik LRCLIB di internet — dan itu hanya kalau kamu menyalakannya di Pengaturan → Lirik.',
+	'help.lyricsEdit.head': 'Menempel dan menyinkronkan lirik sendiri',
+	'help.lyricsEdit.body':
+		'Di panel lirik, "Ubah lirik" membuka tempat untuk mengetik atau menempel lirik lagu yang sedang diputar. "Rapikan" membuang yang biasa ikut tertempel dari situs lirik: label bagian seperti [Chorus], nomor baris, spasi aneh, baris kosong berlebih, dan teks iklan. Supaya liriknya ikut bergerak, pilih "Sinkronkan dengan ketukan", putar lagunya, lalu ketuk tepat saat tiap baris mulai dinyanyikan; baris yang belum diketuk tetap disimpan tanpa waktu. Kalau lagunya sudah punya lirik, Onsa bertanya dulu sebelum menggantinya. Berkas .lrc dan tag lagu tidak pernah diubah, dan penggantiannya bisa dibatalkan lewat Riwayat di halaman Rapikan.',
 	'help.lyricsBatch.head': 'Mencari lirik banyak lagu sekaligus',
 	'help.lyricsBatch.body':
 		'Klik kanan lagu mana pun di sebuah daftar, lalu pilih "Cari lirik semua lagu di daftar ini" atau "di folder ini"; untuk seluruh library ada tombolnya di Pengaturan → Lirik. Onsa bekerja di belakang sambil kamu tetap mendengarkan, dan kemajuannya terlihat di halaman itu. Lagu yang sudah punya lirik tidak disentuh. Kamu bisa menghentikannya kapan saja, bahkan menutup Onsa: lagu yang sudah selesai tetap tersimpan, dan "Lanjutkan" meneruskan sisanya tanpa mengulang yang sudah. Di akhir ada laporan: lirik sinkron, teks biasa, dan yang tidak ketemu, lengkap dengan daftar lagunya.',
 	'help.lyrics.offset':
-		'Kalau liriknya benar tapi waktunya meleset, dua tombol di panel lirik menggesernya seperempat detik lebih awal atau lebih lambat. Geseran itu disimpan untuk lagu itu sendiri, bukan untuk semua lagu, dan masih ada ketika lagunya kamu putar lagi besok. Mengganti atau melupakan liriknya tidak menghapus geseran itu.',
+		'Kalau liriknya benar tapi waktunya meleset, dua tombol di panel lirik menggesernya seperempat detik lebih awal atau lebih lambat. Geseran itu disimpan untuk lagu itu sendiri, bukan untuk semua lagu, dan masih ada ketika lagunya kamu putar lagi besok. Mengganti atau melupakan liriknya tidak menghapus geseran itu, kecuali lirik yang kamu sinkronkan sendiri dengan ketukan: waktunya sudah pas dengan lagunya, jadi geserannya kembali ke nol.',
 	'help.theme.head': 'Tema buatan sendiri',
 	'help.theme.body':
 		'Tema adalah satu berkas teks berakhiran .json di folder tema Onsa. Cara paling mudah membuatnya: buka Pengaturan → Tampilan, tekan "Salin tema yang dipakai sekarang", lalu buka berkas hasilnya dengan editor teks apa pun dan ganti warnanya. Buka Onsa lagi dan temamu muncul di daftar. Warna ditulis sebagai kode enam angka seperti #3fb950. Bagian "role" adalah warna menurut artinya: label untuk tulisan tetap, adjustable untuk nilai yang bisa kamu atur, active untuk yang sedang aktif, position untuk posisi putar, caution untuk yang mendekati batas, clip untuk yang melewati batas. Nilai yang salah atau hilang diganti nilai bawaan, jadi tema yang keliru tidak merusak apa pun; berkas yang sama sekali tidak terbaca disebutkan di halaman Tampilan beserta alasannya.',
@@ -1452,6 +1475,24 @@ const en: Record<MessageKey, string> = {
 		'What is sent is the artist, the title, the album and the length of the song. Turning it off also stops the lookups already under way.',
 	'lyrics.writeBesideLabel': 'Keep words from the internet as a .lrc beside the song',
 	'lyrics.writeBesideHint': 'Then they are yours, and they are still there without the internet.',
+	'lyricsEdit.open': 'Edit lyrics',
+	'lyricsEdit.title': 'Lyrics: {title}',
+	'lyricsEdit.words': 'Lyrics',
+	'lyricsEdit.pasteHint': 'Type or paste the lyrics here. "Tidy up" takes out section labels such as [Chorus], line numbers, odd spaces, extra blank lines, and the advert text lyrics sites add.',
+	'lyricsEdit.tidy': 'Tidy up',
+	'lyricsEdit.toTap': 'Sync by tapping',
+	'lyricsEdit.tapHint': 'Play the song, then press Tap just as each line starts being sung. While the Tap button is selected, Space and Enter tap too.',
+	'lyricsEdit.tap': 'Tap',
+	'lyricsEdit.playPause': 'Play / pause',
+	'lyricsEdit.undoTap': 'Undo tap',
+	'lyricsEdit.startOver': 'Start over',
+	'lyricsEdit.tapped': '{n} of {total} lines',
+	'lyricsEdit.toText': 'Back to the text',
+	'lyricsEdit.save': 'Save',
+	'lyricsEdit.note': 'Own lyrics',
+	'lyricsEdit.replaceTitle': 'Replace the lyrics?',
+	'lyricsEdit.replaceHint': 'This song already has lyrics ({source}). The new ones will be used instead. The .lrc file and the song’s tags are not changed, and the replacement can be undone from History on the Tidy page.',
+	'lyricsEdit.replace': 'Replace',
 	'lyricsBatch.title': 'Find lyrics for all',
 	'lyricsBatch.hint':
 		'Onsa goes through the songs one by one, in the same order as for a single song: a .lrc beside the song, the words inside the file, then LRCLIB. Songs that already have words — including ones you typed or pasted yourself — are skipped and never overwritten. LRCLIB is asked at most once every second and a half.',
@@ -2080,6 +2121,7 @@ const en: Record<MessageKey, string> = {
 	'error.no_output': 'No audio output can be opened.',
 	'error.dialog': 'The file dialog cannot be opened.',
 	'error.not_that_program': 'That file is not the program it was picked for. The choice was not kept.',
+	'error.would_replace': 'This song already has lyrics. Replacing them needs your agreement.',
 	'error.io': 'The file cannot be read or written.',
 	'error.auto_eq_empty': 'That file holds no usable EQ filter.',
 
@@ -2475,6 +2517,7 @@ const en: Record<MessageKey, string> = {
 	'help.says.lyricsReset': "Puts that song's shift back to nothing.",
 	'help.says.lyricsSave':
 		'Keeps the words you can see as a small text file beside the song file, so they are yours and stay there without the internet.',
+	'help.says.lyricsEdit': 'Opens a place to paste, tidy and tap-sync the lyrics of this song.',
 	'help.says.lyricsAgain':
 		'Asks the lyrics service about this song once more. Only possible if you switched the internet search for lyrics on.',
 	'help.name.contents': 'The list of pages',
@@ -2493,11 +2536,14 @@ const en: Record<MessageKey, string> = {
 	'help.lyrics.head': 'Words: where they come from',
 	'help.lyrics.body':
 		'Onsa looks for words in four places, in order, and the first one that has them wins. First, words you edited yourself inside Onsa. Second, a small text file ending in .lrc sitting beside the song file, with the same name. Third, words stored inside the song file itself. Fourth, the LRCLIB lyrics service on the internet — and only if you switched that on in Settings → Lyrics.',
+	'help.lyricsEdit.head': 'Pasting and syncing lyrics yourself',
+	'help.lyricsEdit.body':
+		'In the lyrics panel, "Edit lyrics" opens a place to type or paste the lyrics of the song playing. "Tidy up" takes out what usually comes along from lyrics sites: section labels such as [Chorus], line numbers, odd spaces, extra blank lines, and advert text. To make the lyrics move with the song, choose "Sync by tapping", play the song, and tap just as each line starts being sung; lines you have not tapped are kept without a time. If the song already has lyrics, Onsa asks before replacing them. The .lrc file and the song’s tags are never changed, and the replacement can be undone from History on the Tidy page.',
 	'help.lyricsBatch.head': 'Finding lyrics for many songs at once',
 	'help.lyricsBatch.body':
 		'Right-click any song in a list, then choose "Find lyrics for every song in this list" or "in this folder"; for the whole library there is a button in Settings → Lyrics. Onsa works in the background while you keep listening, and how far it got shows on that page. Songs that already have words are not touched. You can stop it at any time, even close Onsa: the songs already done stay saved, and "Carry on" goes through the rest without doing any twice. At the end there is a report: synced lyrics, plain text, and not found, each with its list of songs.',
 	'help.lyrics.offset':
-		'If the words are right but the timing is off, two buttons in the lyrics panel shift them a quarter of a second earlier or later. That shift is kept for that one song, not for all of them, and it is still there when you play the song again tomorrow. Changing or forgetting the words does not clear it.',
+		'If the words are right but the timing is off, two buttons in the lyrics panel shift them a quarter of a second earlier or later. That shift is kept for that one song, not for all of them, and it is still there when you play the song again tomorrow. Changing or forgetting the words does not clear it, except for words you sync yourself by tapping: their timing already fits the song, so the shift goes back to zero.',
 	'help.theme.head': 'Making your own theme',
 	'help.theme.body':
 		"A theme is one text file ending in .json in Onsa's theme folder. The easiest way to make one: open Settings → Appearance, press \"Copy the theme in use\", then open the resulting file in any text editor and change the colours. Open Onsa again and your theme is in the list. Colours are written as six-figure codes like #3fb950. The \"role\" part is colour by meaning: label for fixed wording, adjustable for values you can set, active for what is switched on, position for the playing position, caution for nearing a limit, clip for going over it. A wrong or missing value is replaced by the default, so a mistaken theme breaks nothing; a file that cannot be read at all is named on the Appearance page, with the reason.",

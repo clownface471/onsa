@@ -441,7 +441,8 @@ const ERROR_KEYS: Record<string, MessageKey> = {
 	busy: 'error.busy',
 	download: 'error.download',
 	no_folder: 'error.no_folder',
-	not_that_program: 'error.not_that_program'
+	not_that_program: 'error.not_that_program',
+	would_replace: 'error.would_replace'
 };
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -1092,6 +1093,14 @@ export const lyricsOffset = (trackId: number, offsetMs: number) =>
 	call<Lyrics>('lyrics_offset', { trackId, offsetMs });
 export const lyricsWriteBeside = (trackId: number) =>
 	call<Lyrics>('lyrics_write_beside', { trackId });
+/** Pasted words with labels, numbering and site furniture taken out. */
+export const lyricsTidy = (text: string) => call<string>('lyrics_tidy', { text });
+/** Plain lines and the times tapped for them (ms, or null), as timed text. */
+export const lyricsFromTaps = (lines: string[], times: (number | null)[]) =>
+	call<string>('lyrics_from_taps', { lines, times });
+/** Keeps the listener's own words; fails with `would_replace` unless agreed. */
+export const lyricsSave = (trackId: number, note: string, text: string, replace: boolean) =>
+	call<Lyrics>('lyrics_save', { trackId, note, text, replace });
 export const lyricsSettings = () => call<LyricsPrefs>('lyrics_settings');
 export const setLyricsSettings = (online: boolean, writeBeside: boolean) =>
 	call<LyricsPrefs>('lyrics_set_settings', { online, writeBeside });

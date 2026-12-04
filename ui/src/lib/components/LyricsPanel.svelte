@@ -17,6 +17,7 @@
 	} from '$lib/lyrics.svelte';
 	import { player } from '$lib/player.svelte';
 	import type { MessageKey } from '$lib/i18n/dictionary';
+	import LyricsEditor from './LyricsEditor.svelte';
 
 	interface Props {
 		/** Whether this is the big one on the Now Playing screen. */
@@ -37,6 +38,7 @@
 	const THEIRS_MS = 6000;
 
 	const words = $derived(lyrics.words);
+	let editing = $state(false);
 	const playing = $derived(player.snapshot?.track != null);
 	const active = $derived(lineAt(words, player.position));
 
@@ -132,6 +134,11 @@
 			{/if}
 		{/if}
 		<span class="grow"></span>
+		{#if playing}
+			<button type="button" class="chip" onclick={() => (editing = true)}>
+				{t('lyricsEdit.open')}
+			</button>
+		{/if}
 		{#if words?.online && words.canAsk}
 			<button type="button" class="chip" disabled={lyrics.busy} onclick={() => lookAgain()}>
 				{t('lyrics.lookAgain')}
@@ -143,6 +150,14 @@
 			</button>
 		{/if}
 	</div>
+
+	{#if editing}
+		<LyricsEditor
+			{words}
+			sourceName={(source) => (SOURCE[source] ? t(SOURCE[source]) : source)}
+			onclose={() => (editing = false)}
+		/>
+	{/if}
 
 	<!-- The role is here because the words answer the wheel: the listener
 	     scrolling holds them still for a moment rather than being fought. -->

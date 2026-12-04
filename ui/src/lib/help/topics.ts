@@ -407,7 +407,8 @@ export const TOPICS: HelpTopic[] = [
 			control('lyrics.later', 'help.says.lyricsLater'),
 			control('lyrics.resetOffset', 'help.says.lyricsReset'),
 			control('lyrics.saveBeside', 'help.says.lyricsSave'),
-			control('lyrics.lookAgain', 'help.says.lyricsAgain')
+			control('lyrics.lookAgain', 'help.says.lyricsAgain'),
+			control('lyricsEdit.open', 'help.says.lyricsEdit')
 		],
 		files: 'help.panel.files',
 		limits: []

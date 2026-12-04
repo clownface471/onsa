@@ -156,3 +156,10 @@ export async function saveBeside(): Promise<void> {
 		busy = false;
 	}
 }
+
+/** Shows words the backend has just kept, when they are for the track playing. */
+export function showWords(answer: Lyrics): void {
+	if (answer.trackId !== (player.snapshot?.track?.id ?? null)) return;
+	newest += 1;
+	words = answer;
+}
