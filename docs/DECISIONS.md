@@ -1460,3 +1460,23 @@ aplikasi.
     wajib ada.
 - **Alasan**: perubahan paling kecil yang membuat I3 bisa memindah kode pengirim event tanpa
   membawa Tauri, sementara JSON yang sampai ke jendela dijamin tidak berubah.
+
+## 2026-12-04 · Pemutar, timer, dan lirik lewat `Host` (I3)
+
+- **Konteks**: I3 memindah logika `player.rs`, `sleep.rs`, dan urutan sumber lirik ke
+  `onsa-core`, sementara command tetap di `src-tauri`.
+- **Keputusan**:
+  - Tiap modul punya trait `Host` sendiri berisi hanya yang ia butuhkan dari shell (di atas
+    `Events`). `src-tauri` mengisi ketiganya pada satu tipe, `Shell(AppHandle)`, di modul
+    masing-masing. Karena `Events` generik, `Host` juga dipakai sebagai parameter generik:
+    `Player<H>`, dan `src-tauri` menulis `type Player = Player<Shell>` supaya semua
+    `State<Player>` dan command tidak berubah.
+  - Yang masih bergantung pada kode yang baru pindah di I4/I5 (tampilan media sistem, penyimpanan
+    sesi, `LibraryService`) tetap di `src-tauri` di belakang metode `Host`, dengan isi yang sama
+    persis.
+  - `ErrorCode`, `TrackDto`/`QueueEntryDto`, dan `QueueState` dipindah dulu apa adanya, masing-
+    masing satu commit, karena pemutar dan lirik menjawab dengannya.
+  - `SleepTimer` kini `Clone` (isinya sudah `Arc`), supaya utas timer membersihkan dirinya lewat
+    salinannya sendiri, bukan mencari timer lagi di state aplikasi.
+- **Alasan**: perubahan paling kecil yang mengeluarkan Tauri dari ketiga modul tanpa mengubah
+  nama, argumen, jawaban, atau event apa pun.

@@ -2268,3 +2268,63 @@ test-harness` bersih; `cargo test --workspace` 443 lulus, 0 gagal; `npm run chec
 peringatan. Sisi Linux lewat CI.
 
 **Tertunda**: tidak ada. Berikutnya I3, sesudah pemilik proyek mengonfirmasi.
+
+## 2026-12-04 · Sebelum I3: apt di job paket Linux
+
+Langkah apt di job `linux packages` dicoba sampai tiga kali, masing-masing dengan batas 6 menit
+dan `Acquire::Retries=3`. Baru tiga kali gagal berturut-turut yang membuat job merah, dengan
+pesan bahwa penyebabnya apt (jaringan atau mirror), bukan kode. Skripnya dicoba di sini dengan
+`sudo` tiruan: lulus di percobaan ketiga, dan gagal dengan pesan itu bila ketiganya gagal.
+
+## 2026-12-04 · I3: pemutar, timer tidur, lirik (RENCANA-INTI)
+
+**Selesai** (satu modul per commit):
+
+1. Yang dibutuhkan pemutar pindah lebih dulu, apa adanya: `ErrorCode`, `TrackDto` dan
+   `QueueEntryDto`, serta bentuk antrean tersimpan (`QueueState`, `QUEUE_KEY`, `POSITION_KEY`).
+   `src-tauri` mengekspor ulang dari tempat lamanya.
+2. `onsa_core::player::Player<H>`: pemutar lama dengan `AppHandle` diganti `Host` kecil
+   (event, tampilan media sistem, menyimpan sesi, memberi tahu library bahwa berkas hilang).
+   Ketiga yang terakhir tetap di `src-tauri` di atas `Shell` (media sampai I5, sesi dan library
+   sampai I4). `src-tauri` menyimpan `Player` sebagai alias tipe.
+3. `onsa_core::sleep`: timer dengan `Host` yang memberi pemutar dan menutup Onsa. Tes baru untuk
+   memasang dan membatalkan, sampai JSON yang diterima jendela.
+4. `onsa_core::lyrics`: urutan sumber (sunting pengguna, `.lrc`, tag, jawaban LRCLIB yang
+   tersimpan, lalu LRCLIB), utas pencarian, dan jawaban ke jendela. Ketujuh command tetap di
+   `src-tauri`, masing-masing satu baris. Tes baru untuk tidak ada, `.lrc` kosong, dan `.lrc`
+   berisi (path beraksara Jepang dan spasi).
+
+Rekaman tes patokan (command, tipe IPC, event dan isinya) tidak berubah satu baris pun.
+
+**Cek pemutaran di build uji** (profil baru, enam sinus 20 detik, `.lrc` bersinkron di lagu 1):
+
+- putar: playhead maju; jeda: playhead diam;
+- seek ke 12 s: 12,6 s sesudah 0,7 s;
+- berikut/sebelumnya: 02 → 03 → 04; sebelumnya sesudah lewat 3 s kembali ke awal lagu, sekali
+  lagi ke lagu sebelumnya;
+- gapless: 19,65 s lagu 4 langsung disusul 0,30 s lagu 5, tanpa keadaan berhenti;
+- crossfade 3 s: lagu berikut mulai saat lagu lama di sekitar 17 s;
+- EQ: peaking −12 dB di 330 Hz menurunkan puncak dari −20,8 ke −32,8 dB, kembali saat dimatikan;
+- timer tidur "akhir lagu", fade 2 s, jeda: hitung mundur, volume turun sampai −60 dB, lalu jeda,
+  setelan volume kembali 0 dB, status timer bersih;
+- lirik sinkron: baris yang menyala di layar Now Playing mengikuti posisi (1; 3,5; 6,5; 9,5 s);
+- pemulihan antrean: dijeda di lagu 3 pada 7,42 s, proses dihentikan, dibuka lagi: 6 lagu,
+  lagu 3, 7,42 s, jeda; putar melanjutkan dari situ.
+
+Layout-check: 192 tampilan, 0 temuan. Jendela uji ditutup sesudahnya.
+
+**Pemeriksaan** (Windows): `cargo fmt --check` bersih; clippy workspace dan `--features
+test-harness` bersih; `cargo test --workspace` 445 lulus, 0 gagal; `npm run check` 0 galat dan 0
+peringatan. Sisi Linux lewat CI.
+
+**Tertunda / dicatat**:
+
+- Timer "akhir lagu" menjeda sekitar 0,4 s sesudah lagu berikut mulai (detak 0,5 s ditambah fade
+  yang dimulai saat sisa ≤ fade). Perilaku ini sudah ada sebelum I3; tidak diubah karena I3 tidak
+  boleh mengubah perilaku.
+- Pemulihan antrean dicek dengan menghentikan proses, bukan tombol tutup: menutup jendela hanya
+  menambah ukuran jendela ke sesi, sementara antrean dan posisi sudah ditulis setiap berubah.
+- Kasus "sunting pengguna menang atas `.lrc`" belum punya tes di core, karena override butuh lagu
+  hasil scan.
+
+Berikutnya M17, sesudah pemilik proyek mengonfirmasi.
