@@ -8,15 +8,15 @@
 //! playlists (M6), version 3 the record of what Onsa has changed so that it
 //! can be taken back again (M7), and version 4 lets that record hold a
 //! cover as well, version 5 holds the lyrics (M8), version 6 the
-//! subfolders left out of scanning (M13), and version 7 the download queue
-//! (v1.4.1). The scrobble queue arrives as a later migration with the
+//! subfolders left out of scanning (M13), version 7 the download queue
+//! (v1.4.1), and version 8 the songs a lyrics run is going through (M17). The scrobble queue arrives as a later migration with the
 //! milestone that uses it.
 //!
 //! The numbers follow the order the work was done in, not the milestone
 //! numbers (see `docs/DECISIONS.md`).
 
 /// The migrations, in order. Index 0 is version 1.
-pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7];
+pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7, V8];
 
 const V1: &str = r#"
 CREATE TABLE folders (
@@ -276,4 +276,18 @@ CREATE TABLE download_queue (
     folder    TEXT NOT NULL,
     added_at  INTEGER NOT NULL
 );
+"#;
+
+/// Version 8 (M17): the songs a lyrics run is going through, so a run
+/// outlives Onsa being closed. A row with no `kind` is still to do; the
+/// rest are what the run found, kept for its report until the next run.
+const V8: &str = r#"
+CREATE TABLE lyrics_batch (
+    track_id  INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE,
+    seq       INTEGER NOT NULL,
+    kind      TEXT,                     -- 'synced', 'plain' or 'none'; NULL to do
+    source    TEXT,                     -- where the words were, or why not
+    had       INTEGER NOT NULL DEFAULT 0 -- the song had words before the run
+);
+CREATE INDEX lyrics_batch_order ON lyrics_batch(seq);
 "#;
