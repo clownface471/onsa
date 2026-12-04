@@ -9,6 +9,8 @@
 //! in `src-tauri`.
 
 #![warn(missing_docs)]
+
+pub mod events;
 pub mod keys;
 pub mod musicbrainz;
 pub mod net;
