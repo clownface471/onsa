@@ -9,8 +9,17 @@
 
 use onsa_audio::{QueueId, QueueItem};
 use onsa_library::TrackRow;
+use serde::Deserialize;
 
-use crate::dto::QueuePlace;
+/// Where new entries join the queue (SPEC §6.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum QueuePlace {
+    /// Right after the playing track.
+    Next,
+    /// At the end of the queue.
+    End,
+}
 
 /// One entry: a track, and what tells this entry apart from another entry of
 /// the same track.

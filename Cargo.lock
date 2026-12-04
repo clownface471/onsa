@@ -3534,6 +3534,11 @@ dependencies = [
 [[package]]
 name = "onsa-core"
 version = "1.5.1"
+dependencies = [
+ "onsa-audio",
+ "onsa-library",
+ "serde",
+]
 
 [[package]]
 name = "onsa-downloader"

@@ -7,3 +7,6 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+onsa-audio.workspace = true
+onsa-library.workspace = true
+serde.workspace = true

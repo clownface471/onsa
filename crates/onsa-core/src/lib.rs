@@ -9,3 +9,4 @@
 //! in `src-tauri`.
 
 #![warn(missing_docs)]
+pub mod queue;

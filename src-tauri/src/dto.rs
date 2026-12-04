@@ -9,6 +9,8 @@ use onsa_library::{
 };
 use serde::{Deserialize, Serialize};
 
+pub use onsa_core::queue::QueuePlace;
+
 use crate::settings::BandPrefs;
 
 /// A track as listed.
@@ -306,16 +308,6 @@ pub struct ImportDto {
     pub found: usize,
     /// Entries the library has no track for, as the file wrote them.
     pub missing: Vec<String>,
-}
-
-/// Where new entries join the queue (SPEC §6.1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum QueuePlace {
-    /// Right after the playing track.
-    Next,
-    /// At the end of the queue.
-    End,
 }
 
 /// An output device.
