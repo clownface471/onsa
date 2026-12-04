@@ -567,8 +567,59 @@ mod tests {
         assert_eq!(source(), NOTHING);
         std::fs::write(dir.join("一曲 目.lrc"), "[00:01.00]la").unwrap();
         assert_eq!(source(), FILE);
-        // shortcut: the listener's own words (EDITED) come first, but an
-        // override needs a scanned track; add it when core tests can scan.
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_listener_s_own_words_beat_the_file_and_the_tags() {
+        use lofty::config::WriteOptions;
+        use lofty::prelude::{ItemKey, TagExt};
+        use lofty::tag::{ItemValue, Tag, TagItem, TagType};
+        use onsa_audio::wav::{write_wav, WavFormat};
+        use onsa_library::Scope;
+
+        let dir = std::env::temp_dir().join(format!("onsa lyrics 上書き {}", std::process::id()));
+        let music = dir.join("musik");
+        std::fs::create_dir_all(&music).unwrap();
+        let song = music.join("二曲 目.wav");
+        write_wav(&song, 44_100, 2, WavFormat::Int16, &vec![0.0; 44_100]).unwrap();
+        let mut tag = Tag::new(TagType::Id3v2);
+        tag.insert(TagItem::new(
+            ItemKey::UnsyncLyrics,
+            ItemValue::Text("[00:01.00]dari tag".into()),
+        ));
+        tag.save_to_path(&song, WriteOptions::default()).unwrap();
+        let lrc = music.join("二曲 目.lrc");
+        std::fs::write(&lrc, "[00:01.00]dari berkas").unwrap();
+
+        let mut library = Library::open_in_memory(&dir).unwrap();
+        library.add_folder(&music).unwrap();
+        library.scan(|_| {}).unwrap();
+        let track = library.tracks_in_scope(&Scope::default(), 10).unwrap()[0].id;
+        let shell = Shell(Arc::new(Mutex::new(library)), Arc::default());
+        let found = || look_nearby(&shell, track, &song).unwrap();
+
+        assert_eq!(found().source, FILE);
+        std::fs::remove_file(&lrc).unwrap();
+        assert_eq!(found().source, TAG);
+
+        // Typed or pasted by the listener: first, with the file back too.
+        std::fs::write(&lrc, "[00:01.00]dari berkas").unwrap();
+        shell
+            .write(|library| library.set_override(track, Field::Lyrics, Some("kata saya")))
+            .unwrap();
+        let mine = found();
+        assert_eq!(mine.source, EDITED);
+        assert_eq!(mine.text.as_deref(), Some("kata saya"));
+        let answer = assemble(&shell, track, false).unwrap();
+        assert_eq!(answer.source, EDITED);
+
+        // Blank words are no correction: the file speaks again.
+        shell
+            .write(|library| library.set_override(track, Field::Lyrics, Some("  ")))
+            .unwrap();
+        assert_eq!(found().source, FILE);
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

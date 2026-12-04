@@ -3534,6 +3534,7 @@ dependencies = [
 name = "onsa-core"
 version = "1.5.1"
 dependencies = [
+ "lofty",
  "onsa-audio",
  "onsa-library",
  "onsa-lyrics",
