@@ -2388,10 +2388,60 @@ Sisi Linux lewat CI.
 
 **Tertunda / dicatat**:
 
-- Masalah lama: `repeat_all_starts_the_queue_over` gagal sekali di commit sebelum perbaikan timer
-  dan sekali sesudahnya (mendapat `[0, 1, 0, 1]`, antrean berputar lebih jauh dari harapan tes
-  dalam satu render). Belum diperbaiki.
-- SPEC M17 juga menyebut pembersih tempelan dan editor tap-sync. Keduanya belum dikerjakan,
-  karena permintaan kali ini hanya batch.
 - Timer "akhir lagu" yang dinyalakan kurang dari 60 ms sebelum akhir lagu masih membiarkan awal
   lagu berikutnya terdengar memudar (`shortcut:` di `worker.rs`).
+
+## 2026-12-04 · M17 lengkap: tempel lirik dan editor ketuk
+
+**Selesai**:
+
+1. `repeat_all_starts_the_queue_over` goyah karena tesnya, bukan kodenya. Satu kali `drain` bisa
+   membawa dua awal lagu ketika thread mesin tertinggal di bawah beban, sehingga tes melihat
+   `[0, 1, 0, 1]`: urutannya benar, hanya lebih satu. Tes sekarang memeriksa tiga yang pertama.
+   Lulus 100 dari 100 run seluruh tes mesin.
+2. Pembersih teks tempelan dan pembuat LRC dari ketukan di `onsa_core::lyrics::paste`, dengan 3
+   tes.
+3. `save_words` menyimpan lirik sebagai suntingan, sehingga bisa dibatalkan di Riwayat. Lirik
+   yang sudah ada dari sumber mana pun tidak diganti tanpa persetujuan (kode `would_replace`).
+   `.lrc` dan tag lagu tidak ditulis. Lirik bersinkron baru mengembalikan geseran waktu ke 0.
+   Ada 1 tes, termasuk membatalkan lewat riwayat.
+4. Tiga command tipis: `lyrics_tidy`, `lyrics_from_taps`, `lyrics_save`. Tes patokan hanya
+   bertambah: 3 command dan kode galat `WouldReplace`.
+5. UI: tombol "Ubah lirik" di panel lirik membuka dialog tempel/rapikan/ketuk, dengan dialog
+   konfirmasi penggantian. Teks id/en dan artikel Bantuan ditambahkan.
+
+**Cek di build uji** (profil M17, lagu 02 yang punya `.lrc` teks biasa, dikendalikan lewat
+halaman Onsa sendiri):
+
+- Teks tempelan berisi:
+  - "3 Contributors", judul "… Lyrics", `[Intro]`, `[Chorus]`, "Reff:";
+  - nomor `1.` dan `2)`;
+  - spasi tak-putus, tab, dan karakter lebar-nol;
+  - tiga baris kosong berturut-turut, baris "7", "You might also like", dan "…12Embed".
+
+  "Rapikan" menyisakan empat baris bersih dengan satu baris kosong di antara bait.
+- Tiga baris diketuk pada 0,7 / 1,9 / 3,3 s dan tercatat 0,70 / 1,91 / 3,31 s. Spasi pada
+  tombol Ketuk tidak menjeda lagu. Baris keempat disimpan tanpa waktu.
+- Simpan memunculkan "Ganti lirik yang ada?" karena ada `.lrc`. Sesudah disetujui, sumbernya
+  "edited", bersinkron, geseran 0. Checksum `.lrc` sama sebelum dan sesudah.
+- Diputar ulang dari awal: baris yang menyala di Now Playing berganti pada 0,83 / 1,97 / 3,38 s
+  (diambil tiap 100 ms).
+- Dialog editor diperiksa di 820×600 dan 1280×800, mode teks dan mode ketuk: tidak ada yang
+  bergeser ke samping, tertutup, terpotong, atau bertumpuk.
+- Layout-check: 240 tampilan, 0 temuan.
+- Jendela uji ditutup.
+
+**Pemeriksaan** (Windows):
+- `cargo fmt --check` bersih;
+- clippy workspace dan `--features test-harness` bersih;
+- `cargo test --workspace` 462 lulus;
+- `npm run check` 0 galat dan 0 peringatan.
+
+Sisi Linux lewat CI.
+
+**Tertunda / dicatat**:
+
+- Pembersih memakai aturan tetap. Iklan atau label dengan bentuk lain dari yang tercantum di
+  DECISIONS tetap tertinggal dan bisa dihapus tangan sebelum menyimpan.
+- Editor ketuk hanya untuk lagu yang sedang diputar.
+- Belum ada tag rilis, sesuai permintaan.

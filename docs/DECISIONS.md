@@ -1535,3 +1535,34 @@ aplikasi.
     lagi di bawah kunci yang sama sebelum berakhir.
   - Layout-check mengabaikan apa yang menurut `checkVisibility()` tidak digambar. WebView2
     menyimpan kotak isi `<details>` yang tertutup, sehingga laporan run terbaca bertumpuk.
+
+## 2026-12-04 · Tempel lirik dan editor ketuk (sisa M17)
+
+- **Konteks**: SPEC M17 meminta teks lirik yang ditempel dirapikan otomatis (label bagian, baris
+  iklan, nama kontributor dibuang), dan editor ketuk-untuk-sinkron, tanpa membongkar halaman web.
+  Pemilik proyek menambahkan: lirik yang sudah ada tidak boleh hilang tanpa konfirmasi.
+- **Keputusan**:
+  - Pembersih (`onsa_core::lyrics::paste::tidy`) bekerja per baris dengan aturan tetap:
+    spasi aneh dan karakter lebar-nol dibuang; label dalam kurung siku atau kurawal dibuang;
+    label dalam kurung bulat atau tanpa kurung dibuang hanya bila menyebut bagian lagu (Verse,
+    Chorus, Reff, Bait, dan sejenisnya), supaya "(ooh, ooh)" dan "Hook me up" tetap ada; nomor
+    baris `1.` / `2)` / `03 -` di depan dibuang (angka tanpa tanda baca seperti "99 balon"
+    tetap); baris yang hanya angka, "N Contributors", "… Lyrics", "You might also like",
+    "See … Live", tautan, dan akhiran "12Embed" dibuang; baris kosong berturut-turut menjadi satu.
+    Baris berwaktu dan tag LRC (`[ar:…]`) dibiarkan.
+  - Pembersih tidak jalan sendiri saat menempel: pendengar menekan "Rapikan" dan melihat hasilnya
+    sebelum menyimpan.
+  - Lirik sendiri disimpan sebagai suntingan tag (sumber "edited", lewat `apply_edits`), sama
+    seperti lirik yang diketik di editor tag. Jadi penggantiannya tercatat di Riwayat dan bisa
+    dibatalkan. Berkas `.lrc` dan tag di dalam berkas lagu tidak pernah ditulis.
+  - Menyimpan saat lagu sudah punya lirik dari sumber mana pun (sunting, `.lrc`, tag, cache
+    LRCLIB) ditolak dengan kode `would_replace`, kecuali pendengar sudah setuju lewat dialog
+    "Ganti lirik yang ada?". Teks yang sama dengan yang sudah ada tidak dianggap penggantian.
+  - Editor ketuk bekerja pada lagu yang sedang diputar. Waktu ketukan diambil dari posisi
+    terakhir yang dilaporkan, ditambah jam sejak laporan itu selama lagu diputar, karena posisi
+    hanya dilaporkan 10 kali per detik. Ketukan tidak pernah lebih awal dari baris di atasnya.
+    Baris yang tidak diketuk disimpan tanpa waktu. Baris kosong tidak ikut.
+  - Lirik bersinkron yang disimpan pendengar mengembalikan geseran waktu lagu itu ke 0, karena
+    geseran lama dibuat untuk lirik lain.
+- **Alasan**: aturan tetap yang bisa diuji lebih mudah diperiksa daripada tebakan, dan menyimpan
+  lewat suntingan memakai riwayat yang sudah ada alih-alih membuat cadangan sendiri.
