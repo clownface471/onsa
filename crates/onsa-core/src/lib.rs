@@ -10,6 +10,7 @@
 
 #![warn(missing_docs)]
 
+pub mod error;
 pub mod events;
 pub mod keys;
 pub mod musicbrainz;
