@@ -1434,3 +1434,29 @@ aplikasi.
     dengan `-p onsa` perintah itu tidak menemukan tes dan lulus begitu saja.
 - **Alasan**: pilihan dengan perubahan paling sedikit di `src-tauri`. Diff tiap modul hampir
   seluruhnya `git mv` ditambah satu baris `use`.
+
+## 2026-12-04 · Event lewat trait, folder lewat parameter (I2)
+
+- **Konteks**: I2 meminta trait kecil di `onsa-core` untuk mengirim event, yang diisi `src-tauri`
+  dengan `AppHandle::emit`, dan folder aplikasi diberikan shell ke core.
+- **Keputusan**:
+  - `onsa_core::events::Events` punya satu metode generik
+    `emit<T: Serialize + Clone>(&self, event, payload)`. Payload diteruskan apa adanya ke
+    `tauri::Emitter::emit`, bukan diubah dulu ke `serde_json::Value`: `Value` akan mengubah
+    angka `f32` (`0.1` menjadi `0.10000000149011612`) di `player://meter`. Akibatnya trait ini
+    tidak bisa dipakai sebagai `dyn`; kode core di I3 memakainya sebagai parameter generik.
+  - Aturan orphan Rust melarang `impl Events for AppHandle` di `src-tauri`, jadi `src-tauri`
+    membungkusnya: `ToWindow(&app).emit(…)`. Yang dialihkan hanya modul yang akan pindah ke
+    core di I3/I4 (`player`, `sleep`, `lyrics`, `library`, `editor`, `matching`). `commands`,
+    `downloads`, dan mode jendela di `session` tetap memakai `Emitter`, karena tetap di shell.
+  - Nama metodenya sengaja `emit`, supaya pembaca tes patokan (yang mencari
+    `.emit(event, payload)`) tetap menemukan setiap pengiriman. Pembaca itu kini juga membaca
+    `crates/onsa-core/src`.
+  - `onsa_core::paths::Folders` memuat `data`, `cache`, `logs`, `config`. `setup` menentukannya
+    sekali (dari `ONSA_DATA_DIR` lewat `Folders::under`, atau dari Tauri) dan mendaftarkannya
+    sebelum library dibuka, supaya tema pengguna tetap terbaca bila library gagal dibuka.
+    Folder konfigurasi kini ditentukan saat mulai, bukan saat daftar tema diminta; di Windows
+    dan Linux folder itu berasal dari sumber yang sama dengan folder data, yang memang sudah
+    wajib ada.
+- **Alasan**: perubahan paling kecil yang membuat I3 bisa memindah kode pengirim event tanpa
+  membawa Tauri, sementara JSON yang sampai ke jendela dijamin tidak berubah.

@@ -2225,3 +2225,46 @@ gagal; `npm run check` 0 galat dan 0 peringatan; `scripts/layout-check.mjs` pada
 tampilan, 0 temuan. Jendela uji ditutup sesudahnya. Sisi Linux lewat CI.
 
 **Tertunda**: tidak ada. Berikutnya I2, sesudah pemilik proyek mengonfirmasi.
+
+## 2026-12-04 · Sebelum I2: CI, penjaga key, dan galat tema
+
+- **CI `be2174f`**: hijau (Windows, Linux, lisensi, paket Linux, `.deb` di mesin bersih). Run
+  untuk `f188dbd` (I0) merah, tetapi karena `apt` di job paket Linux habis waktu 10 menit, bukan
+  karena kode; I1 berjalan di atasnya dan lulus.
+- **Penjaga key di workflow rilis** kini menghitung tes yang jalan dan gagal bila 0, atau bila
+  `a_keyless_build_has_no_key_built_in` tidak ikut. Dicoba di sini: dengan `-p onsa-core` lulus
+  (6 tes), dengan `-p onsa` gagal dengan pesan yang jelas. Filter lain di CI dan rilis yang
+  menyebut crate hanya `clippy -p onsa --features test-harness`, yang memeriksa fitur milik
+  `onsa` dan tidak menjalankan tes.
+- **`theme/parse.rs`** memakai `thiserror` (`ThemeError`), bukan `anyhow`. Teks galatnya tampil
+  ke pengguna lewat `Trouble::said`, jadi ada tes baru yang mengunci teksnya; tes itu lulus dulu
+  pada versi `anyhow`, lalu pada versi baru. Pengecualian di DECISIONS dihapus. Commit ini juga
+  menyelaraskan `Cargo.lock`, yang tertinggal di commit pemindahan tema.
+
+## 2026-12-04 · I2: event lewat trait, folder lewat parameter (RENCANA-INTI)
+
+**Selesai** (satu langkah per commit):
+
+1. `onsa_core::events::Events`, trait satu metode untuk mengirim event, dengan tes bahwa payload
+   sampai apa adanya.
+2. Tes patokan event juga membaca `crates/onsa-core/src`, dan mengenali payload literal
+   (`true`, `"teks"`, `1u8`). Bukti: event percobaan di core memunculkan
+   `+ player://probe` dan `+ player://probe <- u8`, lalu dikembalikan.
+3. `src-tauri` mengisi trait dengan `ToWindow(&AppHandle)` di atas `AppHandle::emit`. Event dari
+   `player`, `sleep`, `lyrics`, `library`, `editor`, dan `matching` kini lewat trait. Rekaman
+   event dan isinya tidak perlu diperbarui.
+4. `onsa_core::paths::Folders` (data, cache, log, konfigurasi). Tauri ditanya sekali di `setup`.
+   Perintah daftar tema tidak lagi bertanya ke Tauri sendiri.
+
+**Verifikasi di build uji** (profil baru dengan enam sinus sintetis, ditambah satu tema pengguna
+di `config/themes`): tema pengguna muncul di `theme_list`, jadi folder konfigurasi yang
+diberikan memang dipakai. Event yang diterima jendela dalam 3 detik pemutaran:
+`player://meter`, `player://position`, `player://state`, dan `player://sleep` (dari
+`sleep_arm`), dengan JSON camelCase seperti sebelumnya. Layout-check: 224 tampilan (tujuh tema,
+termasuk tema uji), 0 temuan. Log tanpa galat. Jendela uji ditutup sesudahnya.
+
+**Pemeriksaan** (Windows): `cargo fmt --check` bersih; clippy workspace dan `--features
+test-harness` bersih; `cargo test --workspace` 443 lulus, 0 gagal; `npm run check` 0 galat dan 0
+peringatan. Sisi Linux lewat CI.
+
+**Tertunda**: tidak ada. Berikutnya I3, sesudah pemilik proyek mengonfirmasi.
