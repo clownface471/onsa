@@ -48,25 +48,28 @@ pub fn current_choice(stored: Option<String>) -> Option<String> {
 const BUILTIN_SOURCES: [(&str, &str); 6] = [
     (
         "kokpit-tua",
-        include_str!("../../../themes/kokpit-tua.json"),
+        include_str!("../../../../themes/kokpit-tua.json"),
     ),
     (
         "laut-dalam",
-        include_str!("../../../themes/laut-dalam.json"),
+        include_str!("../../../../themes/laut-dalam.json"),
     ),
     (
         "jendela-biru",
-        include_str!("../../../themes/jendela-biru.json"),
+        include_str!("../../../../themes/jendela-biru.json"),
     ),
     (
         "lorong-kuning",
-        include_str!("../../../themes/lorong-kuning.json"),
+        include_str!("../../../../themes/lorong-kuning.json"),
     ),
     (
         "siang-mimpi",
-        include_str!("../../../themes/siang-mimpi.json"),
+        include_str!("../../../../themes/siang-mimpi.json"),
     ),
-    ("krom-saku", include_str!("../../../themes/krom-saku.json")),
+    (
+        "krom-saku",
+        include_str!("../../../../themes/krom-saku.json"),
+    ),
 ];
 
 /// Reads every built-in theme.
@@ -729,8 +732,8 @@ mod tests {
     /// declares is left out of the list.
     #[test]
     fn every_font_a_theme_may_name_is_bundled_with_its_licence() {
-        let css = include_str!("../../../ui/src/fonts.css");
-        let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ui/static/fonts");
+        let css = include_str!("../../../../ui/src/fonts.css");
+        let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/static/fonts");
         let declared: Vec<String> = css
             .split("font-family: '")
             .skip(1)

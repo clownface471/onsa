@@ -26,13 +26,13 @@ mod session;
 mod sleep;
 mod sources;
 mod startup;
-pub mod theme;
 mod tidy;
 mod tray;
 mod ytdlp;
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
+pub use onsa_core::theme;
 use onsa_core::{keys, musicbrainz, net, proposal, queue, settings};
 
 use anyhow::{Context, Result};

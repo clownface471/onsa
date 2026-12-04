@@ -15,3 +15,4 @@ pub mod net;
 pub mod proposal;
 pub mod queue;
 pub mod settings;
+pub mod theme;

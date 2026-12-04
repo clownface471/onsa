@@ -1,7 +1,7 @@
 /**
  * The theme as the backend hands it over (SPEC section 9.3).
  *
- * Mirrors the model in `src-tauri/src/theme/model.rs`. The backend has
+ * Mirrors the model in `crates/onsa-core/src/theme/model.rs`. The backend has
  * already filled in defaults for anything a theme file left out, so every
  * field here is present.
  */

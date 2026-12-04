@@ -3,7 +3,8 @@
  *
  * The interface is a remote control: everything it knows comes from here, and
  * every failure arrives as a stable code that the dictionaries translate.
- * The shapes mirror `src-tauri/src/dto.rs`, `player.rs` and `settings.rs`.
+ * The shapes mirror `src-tauri/src/dto.rs`, `player.rs` and
+ * `crates/onsa-core/src/settings.rs`.
  */
 
 import { invoke, isTauri } from '@tauri-apps/api/core';
