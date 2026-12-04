@@ -2328,3 +2328,70 @@ peringatan. Sisi Linux lewat CI.
   hasil scan.
 
 Berikutnya M17, sesudah pemilik proyek mengonfirmasi.
+
+## 2026-12-04 · M17: batch lirik, dan dua perbaikan sebelumnya
+
+**Selesai**:
+
+1. Timer tidur "akhir lagu" menjeda di mesin, tepat di akhir lagu (`Engine::end_after`), juga
+   saat gapless dan crossfade. Ada 4 tes mesin baru. Sesudah audit: timer tidak menjeda lagi
+   apa yang sudah dijeda mesin.
+2. Tes core: lirik ketikan pengguna menang atas `.lrc` dan lirik tertanam, pada lagu hasil scan.
+3. Batch lirik:
+   - skema v8 berisi tabel `lyrics_batch` dan indeks parsial `lyrics_batch_todo`;
+   - modul `onsa_core::lyrics::batch` dengan 5 tes;
+   - 6 command dan event `lyrics://batch`;
+   - di UI: kartu di setelan Lirik, menu klik kanan "lirik untuk daftar/folder ini", teks id/en,
+     dan artikel di Bantuan.
+4. Perbaikan dari audit:
+   - status batch dihitung dengan satu query tanpa join;
+   - resume yang datang saat utas berakhir tidak hilang (2 tes yang gagal pada kode lama).
+5. Tes patokan diperbarui sekali: command, event, tipe IPC, skema. Isinya hanya tambahan.
+
+**Cek di build uji** (profil baru, 10 lagu WAV 6 detik di folder `lirik campur テスト`):
+
+- Isi library uji:
+  - 01 punya `.lrc` sinkron, 02 punya `.lrc` teks biasa, 03 punya lirik tertanam;
+  - 04 diberi lirik ketikan;
+  - 05, 06, 08 tidak dikenal LRCLIB, 07 dan 09 dikenal;
+  - 10 tidak punya artis.
+- Internet dan simpan `.lrc` dinyalakan. Batch seluruh library dihentikan pada 6/10. Onsa ditutup
+  lewat permintaan tutup biasa, lalu dibuka lagi: status 6/10, tidak berjalan. Batch dilanjutkan
+  sampai 10/10.
+- Laporan:
+  - sinkron: 3 (01 berkas; 07 dan 09 dari LRCLIB);
+  - teks biasa: 3 (02 berkas, 03 tag, 04 ketikan);
+  - tidak ketemu: 4 (05, 06, 08 "LRCLIB tidak punya"; 10 "kurang info").
+- 10 lagu, masing-masing sekali. Lirik ketikan 04 utuh. Checksum `.lrc` 01 dan 02 tidak berubah.
+  `.lrc` baru hanya untuk 07 dan 09.
+- Timer "akhir lagu", jeda, fade 0, dua putaran masing-masing:
+  - crossfade 3 s: terjeda di lagu berikut pada 0,000 s, lagu berikut tidak pernah berbunyi;
+  - gapless: hasil yang sama;
+  - 1,5 s kemudian pemutaran masih terjeda dan timer sudah mati;
+  - putar yang ditekan langsung sesudah jeda tetap berjalan.
+- Layout-check: 240 tampilan (halaman setelan Lirik ditambahkan), 0 temuan. Satu putaran
+  sebelumnya mencatat satu tampilan Now Playing 820×600 bertumpuk sesaat, kemungkinan karena
+  lirik datang di tengah pengukuran. Tampilan itu tidak muncul lagi dalam 3 putaran tema itu dan
+  1 putaran penuh.
+- Jendela uji ditutup sesudahnya.
+
+**Tes seek berulang** (seluruh tes mesin, 110 kali per commit, sebelum dan sesudah perbaikan
+timer, bergantian): `seek_is_smooth_and_sample_accurate` lulus semuanya.
+
+**Pemeriksaan** (Windows):
+- `cargo fmt --check` bersih;
+- clippy workspace dan `--features test-harness` bersih;
+- `cargo test --workspace` 458 lulus, 0 gagal;
+- `npm run check` 0 galat dan 0 peringatan.
+
+Sisi Linux lewat CI.
+
+**Tertunda / dicatat**:
+
+- Masalah lama: `repeat_all_starts_the_queue_over` gagal sekali di commit sebelum perbaikan timer
+  dan sekali sesudahnya (mendapat `[0, 1, 0, 1]`, antrean berputar lebih jauh dari harapan tes
+  dalam satu render). Belum diperbaiki.
+- SPEC M17 juga menyebut pembersih tempelan dan editor tap-sync. Keduanya belum dikerjakan,
+  karena permintaan kali ini hanya batch.
+- Timer "akhir lagu" yang dinyalakan kurang dari 60 ms sebelum akhir lagu masih membiarkan awal
+  lagu berikutnya terdengar memudar (`shortcut:` di `worker.rs`).

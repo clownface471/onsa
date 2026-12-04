@@ -1480,3 +1480,58 @@ aplikasi.
     salinannya sendiri, bukan mencari timer lagi di state aplikasi.
 - **Alasan**: perubahan paling kecil yang mengeluarkan Tauri dari ketiga modul tanpa mengubah
   nama, argumen, jawaban, atau event apa pun.
+
+## 2026-12-04 · Timer "akhir lagu" berhenti di mesin, bukan di timer
+
+- **Konteks**: timer tidur mode "akhir lagu" melihat pemutar tiap 0,5 detik, jadi lagu berikutnya
+  sudah mulai (atau sudah masuk crossfade) sekitar 0,4 detik sebelum timer menjeda.
+- **Keputusan**: mesin audio mendapat tanda "berhenti sesudah entri ini" (`Engine::end_after`,
+  memakai `QueueId` supaya tahan suntingan antrean). Dengan tanda itu mesin tidak membuka lagu
+  berikutnya (tidak ada gapless dan tidak ada crossfade ke sana), lalu tepat setelah sampel
+  terakhir terdengar ia menjeda di awal lagu berikutnya dan mengirim `Event::EndedAfter`. Timer
+  memasang tanda itu begitu dinyalakan, memindahnya bila pendengar melompat lagu, dan baru
+  mengembalikan volume setelah mesin berhenti. Sama untuk lagu terakhir mode "sesudah N lagu".
+  Tanda dipasang dan dilepas di bawah kunci yang sama dengan pembatalan timer, supaya utas timer
+  lama tidak bisa memasangnya lagi sesudah dibatalkan.
+- **Batas**: bila tanda datang saat lagu berikutnya sudah ada di ring buffer, mesin mengulang dari
+  posisi pendengar dengan flush. Flush memudar selama 60 ms memakai audio yang tersangga, jadi
+  timer yang dinyalakan kurang dari 60 ms sebelum akhir lagu masih membiarkan awal lagu berikutnya
+  terdengar memudar (dicatat sebagai `shortcut:` di `worker.rs`).
+- **Tambahan (audit)**: bila mesin sudah menjeda sendiri, timer tidak memanggil jeda lagi; ia
+  baru tahu paling lambat satu detak (0,5 s) kemudian, dan jeda kedua itu menjeda lagu yang
+  pendengar putar di sela waktu itu. Aksi "berhenti" dan "tutup" tetap dijalankan.
+- **Alasan**: hanya mesin yang tahu batas lagu sampai ke sampelnya.
+
+## 2026-12-04 · Batch lirik (M17)
+
+- **Konteks**: SPEC M17 meminta "Cari lirik semua" untuk banyak lagu, satu folder, atau seluruh
+  library, di background, bisa dihentikan dan dilanjutkan, tanpa menimpa lirik yang sudah ada.
+- **Keputusan**:
+  - Daftar lagu sebuah run disimpan di tabel baru `lyrics_batch` (skema v8): satu baris per lagu
+    (`track_id` kunci utama, jadi tidak bisa dobel), dengan `kind` kosong selama belum dikerjakan.
+    Menambah lagu ke run yang belum selesai menambah daftarnya; run yang sudah selesai dihapus
+    dulu. Run tidak dilanjutkan otomatis saat Onsa dibuka; pendengar menekan "Lanjutkan".
+  - "Sudah punya lirik" berarti ada lirik dari mana pun: ketikan/tempelan pendengar, `.lrc`,
+    lirik tertanam, atau cache LRCLIB. Lagu seperti itu tidak disentuh dan masuk laporan dengan
+    tanda "sudah ada". Lagu yang sebelumnya dijawab LRCLIB "tidak ada" tidak ditanyakan lagi.
+  - Hanya hasil LRCLIB yang ditulis, dengan cara yang sama seperti pencarian satu lagu (cache DB,
+    ditambah `.lrc` bila pengaturannya menyala).
+  - LRCLIB ditanya paling sering sekali tiap 1,5 detik. Bila dua kali berturut-turut tidak bisa
+    dihubungi, run berhenti sendiri dan lagu itu tetap menunggu, alih-alih menandai sisa library
+    sebagai gagal.
+  - Pilihan "banyak lagu" memakai daftar yang sedang dilihat (album, playlist, hasil cari), karena
+    daftar lagu belum punya pilihan banyak baris. Folder diambil dari lagu yang diklik kanan, jadi
+    tidak perlu dialog folder.
+- **Alasan**: penyimpanan di library sudah menjamin "aman bila ditutup" dan "tanpa dobel" sekaligus,
+  tanpa berkas status terpisah.
+- **Tambahan (audit, sebelum dirilis)**:
+  - Status run dikirim sekali per lagu, jadi dihitung dengan satu query hitung atas tabel
+    `lyrics_batch` saja, tanpa join ke `track_view`. Daftar lengkap hanya dibaca untuk laporan.
+    Indeks run diganti menjadi indeks parsial atas lagu yang belum dikerjakan
+    (`lyrics_batch_todo`), supaya mencari lagu berikutnya tidak melewati semua lagu yang sudah
+    selesai. Skema v8 diubah di tempat karena belum pernah dirilis.
+  - "Lanjutkan" atau "Cari" yang datang saat utas run sedang berakhir tidak lagi hilang: resume
+    membatalkan permintaan berhenti pada utas yang masih hidup, dan utas memeriksa daftar sekali
+    lagi di bawah kunci yang sama sebelum berakhir.
+  - Layout-check mengabaikan apa yang menurut `checkVisibility()` tidak digambar. WebView2
+    menyimpan kotak isi `<details>` yang tertutup, sehingga laporan run terbaca bertumpuk.
