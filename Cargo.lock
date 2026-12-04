@@ -3537,6 +3537,7 @@ version = "1.5.1"
 dependencies = [
  "onsa-audio",
  "onsa-library",
+ "reqwest",
  "serde",
  "serde_json",
  "tracing",

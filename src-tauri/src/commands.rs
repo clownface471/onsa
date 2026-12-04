@@ -23,7 +23,7 @@ pub use crate::error::ErrorCode;
 use crate::keys::{self, KeyStatus};
 use crate::library::{LibraryService, ScanStatus, PLAYLISTS_EVENT};
 use crate::logging::Logging;
-use crate::net;
+use crate::net::{self, KeyTest};
 use crate::player::{Player, Snapshot, Watching};
 use crate::session::{self, WindowMode};
 use crate::settings::{
@@ -1289,22 +1289,6 @@ pub fn settings_set_metadata(
         "metadata settings stored"
     );
     Ok(metadata_dto(&prefs))
-}
-
-/// What came of asking AcoustID whether it knows this key.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum KeyTest {
-    /// AcoustID accepted the key.
-    Works,
-    /// AcoustID has no such key.
-    Refused,
-    /// There is no key to try.
-    Missing,
-    /// Looking things up on the internet is switched off.
-    Offline,
-    /// AcoustID could not be reached.
-    Unreachable,
 }
 
 /// Asks AcoustID whether it knows the key Onsa would use (SPEC §14).

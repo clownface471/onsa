@@ -15,6 +15,8 @@
 use std::io::Read;
 use std::time::Duration;
 
+use serde::Serialize;
+
 /// How long to wait for the far end to answer at all.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long one whole request may take, connection included.
@@ -48,7 +50,9 @@ pub enum NetError {
 /// becomes the whole account of an afternoon.
 #[derive(Debug)]
 pub struct FetchTrouble {
+    /// What kind of trouble, for the window to translate.
     pub kind: NetError,
+    /// What the far end or the system said, for the log.
     pub said: Option<String>,
 }
 
@@ -486,6 +490,22 @@ pub fn fetch(
 /// answers a key it knows with an empty result, which is all this asks.
 const NOWHERE_TRACK: &str = "00000000-0000-4000-8000-000000000000";
 
+/// What came of asking AcoustID whether it knows this key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum KeyTest {
+    /// AcoustID accepted the key.
+    Works,
+    /// AcoustID has no such key.
+    Refused,
+    /// There is no key to try.
+    Missing,
+    /// Looking things up on the internet is switched off.
+    Offline,
+    /// AcoustID could not be reached.
+    Unreachable,
+}
+
 /// Whether AcoustID accepts this key, without reading any audio.
 ///
 /// A lookup by track id needs no fingerprint, so the only thing the request
@@ -494,8 +514,7 @@ const NOWHERE_TRACK: &str = "00000000-0000-4000-8000-000000000000";
 /// and an error that names the key means it did not. An error about anything
 /// else still means the key was accepted — it got far enough to complain
 /// about the rest of the request.
-pub fn acoustid_accepts(key: &str) -> crate::commands::KeyTest {
-    use crate::commands::KeyTest;
+pub fn acoustid_accepts(key: &str) -> KeyTest {
     let Some(client) = client() else {
         return KeyTest::Unreachable;
     };
@@ -530,8 +549,7 @@ pub fn acoustid_accepts(key: &str) -> crate::commands::KeyTest {
 /// everybody, has said nothing about the key at all, and telling somebody
 /// their key works on the strength of a 503 would send them looking for the
 /// fault everywhere except where it is.
-fn read_key_answer(status: u16, body: &[u8]) -> crate::commands::KeyTest {
-    use crate::commands::KeyTest;
+fn read_key_answer(status: u16, body: &[u8]) -> KeyTest {
     // 400 is how AcoustID says the request was wrong, and a key it does not
     // know is one of the ways a request can be wrong; anything else outside
     // the 200s is the service, not the key.
@@ -585,7 +603,6 @@ mod tests {
 
     #[test]
     fn a_service_that_cannot_answer_says_nothing_about_the_key() {
-        use crate::commands::KeyTest;
         // The shape AcoustID answers with when the key went through.
         let ok = br#"{"status":"ok","results":[]}"#;
         assert!(matches!(read_key_answer(200, ok), KeyTest::Works));
