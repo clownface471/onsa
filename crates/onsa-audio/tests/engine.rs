@@ -456,7 +456,9 @@ fn repeat_all_starts_the_queue_over() {
             }
         }
     }
-    assert_eq!(started, vec![0, 1, 0], "the queue did not start over");
+    // One drain can bring more than one start when the engine thread runs
+    // behind the sink under load; what matters is the order they came in.
+    assert_eq!(started[..3], [0, 1, 0], "the queue did not start over");
 }
 
 #[test]
