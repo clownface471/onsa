@@ -178,7 +178,9 @@ const id = {
 	'lyricsBatch.current': 'Sedang dicari: {title}',
 	'lyricsBatch.paused': 'Terhenti. {n} lagu belum dicari; tekan Lanjutkan untuk meneruskan.',
 	'lyricsBatch.unreachable':
-		'Berhenti sendiri karena LRCLIB tidak bisa dihubungi. Lagu yang tersisa tetap menunggu; lanjutkan nanti.',
+		'LRCLIB tidak bisa dihubungi, jadi pencarian berhenti sendiri. Coba lanjutkan nanti: Lanjutkan meneruskan dari lagu yang gagal, dan tidak ada lagu yang dicatat "tidak ketemu" karena ini.',
+	'lyricsBatch.retrying': 'LRCLIB belum bisa dihubungi. Lagu ini dicoba lagi dalam {n} detik.',
+	'lyricsBatch.retryPassed': 'Coba lagi yang terlewat ({n})',
 	'lyricsBatch.stop': 'Hentikan',
 	'lyricsBatch.resume': 'Lanjutkan',
 	'lyricsBatch.wholeLibrary': 'Seluruh library',
@@ -194,6 +196,7 @@ const id = {
 	'lyricsBatch.why.offline': 'internet mati',
 	'lyricsBatch.why.unknown': 'judul atau artis kosong',
 	'lyricsBatch.why.gone': 'lagu sudah tidak ada',
+	'lyricsBatch.why.refused': 'LRCLIB menolak pertanyaannya',
 	'nowPlaying.open': 'Sedang diputar',
 	'nowPlaying.close': 'Kembali ke library',
 	'nowPlaying.dialUnit': 'Menit',
@@ -1223,7 +1226,7 @@ const id = {
 		'Di panel lirik, "Ubah lirik" membuka tempat untuk mengetik atau menempel lirik lagu yang sedang diputar. "Rapikan" membuang yang biasa ikut tertempel dari situs lirik: label bagian seperti [Chorus], nomor baris, spasi aneh, baris kosong berlebih, dan teks iklan. Supaya liriknya ikut bergerak, pilih "Sinkronkan dengan ketukan", putar lagunya, lalu ketuk tepat saat tiap baris mulai dinyanyikan; baris yang belum diketuk tetap disimpan tanpa waktu. Kalau lagunya sudah punya lirik, Onsa bertanya dulu sebelum menggantinya. Berkas .lrc dan tag lagu tidak pernah diubah, dan penggantiannya bisa dibatalkan lewat Riwayat di halaman Rapikan.',
 	'help.lyricsBatch.head': 'Mencari lirik banyak lagu sekaligus',
 	'help.lyricsBatch.body':
-		'Klik kanan lagu mana pun di sebuah daftar, lalu pilih "Cari lirik semua lagu di daftar ini" atau "di folder ini"; untuk seluruh library ada tombolnya di Pengaturan → Lirik. Onsa bekerja di belakang sambil kamu tetap mendengarkan, dan kemajuannya terlihat di halaman itu. Lagu yang sudah punya lirik tidak disentuh. Kamu bisa menghentikannya kapan saja, bahkan menutup Onsa: lagu yang sudah selesai tetap tersimpan, dan "Lanjutkan" meneruskan sisanya tanpa mengulang yang sudah. Di akhir ada laporan: lirik sinkron, teks biasa, dan yang tidak ketemu, lengkap dengan daftar lagunya.',
+		'Klik kanan lagu mana pun di sebuah daftar, lalu pilih "Cari lirik semua lagu di daftar ini" atau "di folder ini"; untuk seluruh library ada tombolnya di Pengaturan → Lirik. Onsa bekerja di belakang sambil kamu tetap mendengarkan, dan kemajuannya terlihat di halaman itu. Lagu yang sudah punya lirik tidak disentuh. Kalau LRCLIB sedang tidak bisa dihubungi atau minta ditunggu, Onsa menunggu lalu mencoba lagu yang sama lagi, makin lama tiap kali (sampai sekitar enam menit); kalau tetap gagal, pencarian berhenti sendiri dan bisa dilanjutkan nanti dari lagu itu. Lagu yang terlewat karena internet mati dicari lagi saat kamu melanjutkan. Kamu bisa menghentikannya kapan saja, bahkan menutup Onsa: lagu yang sudah selesai tetap tersimpan, dan "Lanjutkan" meneruskan sisanya tanpa mengulang yang sudah. Di akhir ada laporan: lirik sinkron, teks biasa, dan yang tidak ketemu, lengkap dengan daftar lagunya.',
 	'help.lyrics.offset':
 		'Kalau liriknya benar tapi waktunya meleset, dua tombol di panel lirik menggesernya seperempat detik lebih awal atau lebih lambat. Geseran itu disimpan untuk lagu itu sendiri, bukan untuk semua lagu, dan masih ada ketika lagunya kamu putar lagi besok. Mengganti atau melupakan liriknya tidak menghapus geseran itu, kecuali lirik yang kamu sinkronkan sendiri dengan ketukan: waktunya sudah pas dengan lagunya, jadi geserannya kembali ke nol.',
 	'help.theme.head': 'Tema buatan sendiri',
@@ -1504,7 +1507,9 @@ const en: Record<MessageKey, string> = {
 	'lyricsBatch.current': 'Looking up: {title}',
 	'lyricsBatch.paused': 'Stopped. {n} songs not looked up yet; press Carry on to go on.',
 	'lyricsBatch.unreachable':
-		'Stopped by itself because LRCLIB could not be reached. The songs left are still waiting; carry on later.',
+		'LRCLIB could not be reached, so the search stopped by itself. Try carrying on later: Carry on goes on from the song that failed, and no song is marked "not found" because of this.',
+	'lyricsBatch.retrying': 'LRCLIB cannot be reached yet. This song is tried again in {n} seconds.',
+	'lyricsBatch.retryPassed': 'Try the skipped ones again ({n})',
 	'lyricsBatch.stop': 'Stop',
 	'lyricsBatch.resume': 'Carry on',
 	'lyricsBatch.wholeLibrary': 'Whole library',
@@ -1520,6 +1525,7 @@ const en: Record<MessageKey, string> = {
 	'lyricsBatch.why.offline': 'internet off',
 	'lyricsBatch.why.unknown': 'no title or artist',
 	'lyricsBatch.why.gone': 'song no longer there',
+	'lyricsBatch.why.refused': 'LRCLIB turned the question down',
 	'nowPlaying.open': 'Now Playing',
 	'nowPlaying.close': 'Back to the library',
 	'nowPlaying.dialUnit': 'Minutes',
@@ -2541,7 +2547,7 @@ const en: Record<MessageKey, string> = {
 		'In the lyrics panel, "Edit lyrics" opens a place to type or paste the lyrics of the song playing. "Tidy up" takes out what usually comes along from lyrics sites: section labels such as [Chorus], line numbers, odd spaces, extra blank lines, and advert text. To make the lyrics move with the song, choose "Sync by tapping", play the song, and tap just as each line starts being sung; lines you have not tapped are kept without a time. If the song already has lyrics, Onsa asks before replacing them. The .lrc file and the song’s tags are never changed, and the replacement can be undone from History on the Tidy page.',
 	'help.lyricsBatch.head': 'Finding lyrics for many songs at once',
 	'help.lyricsBatch.body':
-		'Right-click any song in a list, then choose "Find lyrics for every song in this list" or "in this folder"; for the whole library there is a button in Settings → Lyrics. Onsa works in the background while you keep listening, and how far it got shows on that page. Songs that already have words are not touched. You can stop it at any time, even close Onsa: the songs already done stay saved, and "Carry on" goes through the rest without doing any twice. At the end there is a report: synced lyrics, plain text, and not found, each with its list of songs.',
+		'Right-click any song in a list, then choose "Find lyrics for every song in this list" or "in this folder"; for the whole library there is a button in Settings → Lyrics. Onsa works in the background while you keep listening, and how far it got shows on that page. Songs that already have words are not touched. If LRCLIB cannot be reached or asks to be left alone for a while, Onsa waits and tries the same song again, longer each time (up to about six minutes); if it still fails, the search stops by itself and can be carried on later from that song. Songs skipped because the internet was off are looked up again when you carry on. You can stop it at any time, even close Onsa: the songs already done stay saved, and "Carry on" goes through the rest without doing any twice. At the end there is a report: synced lyrics, plain text, and not found, each with its list of songs.',
 	'help.lyrics.offset':
 		'If the words are right but the timing is off, two buttons in the lyrics panel shift them a quarter of a second earlier or later. That shift is kept for that one song, not for all of them, and it is still there when you play the song again tomorrow. Changing or forgetting the words does not clear it, except for words you sync yourself by tapping: their timing already fits the song, so the shift goes back to zero.',
 	'help.theme.head': 'Making your own theme',

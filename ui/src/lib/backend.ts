@@ -1123,10 +1123,12 @@ export interface LyricsBatchStatus {
 	current: string | null;
 	/** Why the run stopped by itself: `unreachable` when LRCLIB was down. */
 	halted: string | null;
+	/** While LRCLIB cannot be asked: in how many seconds it is asked again. */
+	retryIn: number | null;
 }
 
 /** Why a song has no words after a run, or where its words were. */
-export type LyricsBatchSource = LyricsSource | 'offline' | 'unknown' | 'gone';
+export type LyricsBatchSource = LyricsSource | 'offline' | 'unknown' | 'gone' | 'refused';
 
 /** One song in a run's report. */
 export interface LyricsBatchItem {

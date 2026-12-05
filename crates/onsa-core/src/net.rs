@@ -338,6 +338,21 @@ pub struct Answered {
     pub status: u16,
     /// What came back, parsed.
     pub body: serde_json::Value,
+    /// How long the service asked to be left alone, when it said.
+    pub retry_after: Option<Duration>,
+}
+
+/// What a service's answer means for asking it again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    /// It answered: found, or "there is no such thing here".
+    Answer,
+    /// It cannot answer now — too busy, asked too often, fallen over.
+    /// The same question later may well get an answer.
+    NotNow,
+    /// It turned the question itself down. Asking it again the same way
+    /// gets the same refusal.
+    BadQuestion,
 }
 
 impl Answered {
@@ -346,8 +361,28 @@ impl Answered {
     /// A 404 counts: "there is no such thing here" is an answer, and the
     /// one several of these services give most often.
     pub fn is_an_answer(&self) -> bool {
-        (200..300).contains(&self.status) || self.status == 404
+        self.verdict() == Verdict::Answer
     }
+
+    /// What the status says about asking again.
+    pub fn verdict(&self) -> Verdict {
+        match self.status {
+            200..=299 | 404 => Verdict::Answer,
+            // Timed out waiting for the question, or asked too often.
+            408 | 429 => Verdict::NotNow,
+            400..=499 => Verdict::BadQuestion,
+            _ => Verdict::NotNow,
+        }
+    }
+}
+
+/// Reads a `Retry-After` given in seconds.
+///
+/// shortcut: the HTTP-date form is not read (the caller then waits its own
+/// schedule); read it if a service Onsa asks starts sending one.
+fn retry_after(headers: &reqwest::header::HeaderMap) -> Option<Duration> {
+    let value = headers.get(reqwest::header::RETRY_AFTER)?.to_str().ok()?;
+    value.trim().parse::<u64>().ok().map(Duration::from_secs)
 }
 
 /// Asks a service for JSON, keeping to its rate limit.
@@ -360,35 +395,63 @@ pub fn ask_json(
     path: &str,
     query: &[(&str, &str)],
 ) -> Result<Answered, NetError> {
+    let url = format!("{}{path}", service.base());
+    exchange(service, &url, query, false)
+}
+
+/// [`ask_json`], except that a refusal whose body is not JSON still comes
+/// back as an answer, with its status and any `Retry-After`, and a null
+/// body. A "too many requests" page from the network in front of a
+/// service is how a caller learns to slow down, not a network failure.
+pub fn ask_json_or_refusal(
+    service: Service,
+    path: &str,
+    query: &[(&str, &str)],
+) -> Result<Answered, NetError> {
+    let url = format!("{}{path}", service.base());
+    exchange(service, &url, query, true)
+}
+
+fn exchange(
+    service: Service,
+    url: &str,
+    query: &[(&str, &str)],
+    refusal_may_be_anything: bool,
+) -> Result<Answered, NetError> {
     let client = client().ok_or(NetError::Unreachable)?;
     service.limit().wait();
-    let url = format!("{}{path}", service.base());
     let sent = client
-        .get(&url)
+        .get(url)
         .header(reqwest::header::ACCEPT, "application/json")
         .query(query)
         .send();
     let response = match sent {
         Ok(response) => response,
         Err(error) => {
-            tracing::debug!(service = ?service, "could not be asked: {}", tidy(&error));
+            tracing::info!(service = ?service, "could not be asked: {}", tidy(&error));
             return Err(NetError::Unreachable);
         }
     };
     let status = response.status();
+    let wait = retry_after(response.headers());
     let body = read_capped(response, MAX_ANSWER)?;
     if !status.is_success() {
         tracing::debug!(service = ?service, status = status.as_u16(), "answered with a refusal");
         // A refusal still carries JSON often enough to be worth reading; the
         // caller decides what an answer without results means.
     }
-    let body = serde_json::from_slice(&body).map_err(|error| {
-        tracing::debug!(service = ?service, "answered something that is not JSON: {error}");
-        NetError::Unreachable
-    })?;
+    let body = match serde_json::from_slice(&body) {
+        Ok(body) => body,
+        Err(_) if refusal_may_be_anything && !status.is_success() => serde_json::Value::Null,
+        Err(error) => {
+            tracing::debug!(service = ?service, "answered something that is not JSON: {error}");
+            return Err(NetError::Unreachable);
+        }
+    };
     Ok(Answered {
         status: status.as_u16(),
         body,
+        retry_after: wait,
     })
 }
 
@@ -643,6 +706,58 @@ mod tests {
         for error in [NetError::Unreachable, NetError::TooLarge, NetError::Stopped] {
             assert!(!error.to_string().is_empty());
         }
+    }
+
+    /// A one-shot HTTP server on this machine that answers with `reply`.
+    fn answering(reply: &'static str) -> String {
+        use std::io::Write;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut asked = [0u8; 4096];
+            let _ = std::io::Read::read(&mut stream, &mut asked);
+            stream.write_all(reply.as_bytes()).unwrap();
+        });
+        format!("http://{address}/get")
+    }
+
+    #[test]
+    fn too_many_requests_is_read_even_from_a_page_that_is_not_json() {
+        let url = answering(
+            "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 7\r\nContent-Type: text/html\r\n\
+             Content-Length: 9\r\nConnection: close\r\n\r\n<b>no</b>",
+        );
+        let answer = exchange(Service::LrcLib, &url, &[], true).unwrap();
+        assert_eq!(answer.status, 429);
+        assert_eq!(answer.retry_after, Some(Duration::from_secs(7)));
+        assert_eq!(answer.verdict(), Verdict::NotNow);
+
+        // The strict form keeps calling that a failure, as its callers expect.
+        let url =
+            answering("HTTP/1.1 503 Busy\r\nContent-Length: 4\r\nConnection: close\r\n\r\nbusy");
+        assert_eq!(
+            exchange(Service::LrcLib, &url, &[], false).err(),
+            Some(NetError::Unreachable)
+        );
+    }
+
+    #[test]
+    fn a_question_turned_down_is_told_from_a_service_that_is_down() {
+        let verdict = |status| {
+            Answered {
+                status,
+                body: serde_json::Value::Null,
+                retry_after: None,
+            }
+            .verdict()
+        };
+        assert_eq!(verdict(200), Verdict::Answer);
+        assert_eq!(verdict(404), Verdict::Answer);
+        assert_eq!(verdict(400), Verdict::BadQuestion);
+        assert_eq!(verdict(429), Verdict::NotNow);
+        assert_eq!(verdict(408), Verdict::NotNow);
+        assert_eq!(verdict(503), Verdict::NotNow);
     }
 
     #[test]

@@ -60,7 +60,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct AutoEqDto{bands:Vec<BandPrefs>,preamp_db:Option<f64>,skipped:usize}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct BatchDto{id:i64,note:String,scope:Option<String>,created_at:i64,undone_at:Option<i64>,steps:usize}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct BatchItem{track_id:i64,title:String,artist:Option<String>,kind:String,source:String,had:bool}
-#[derive(Serialize)]#[serde(rename_all="camelCase")]struct BatchStatus{running:bool,total:usize,done:usize,synced:usize,plain:usize,missing:usize,current:Option<String>,halted:Option<String>}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct BatchStatus{running:bool,total:usize,done:usize,synced:usize,plain:usize,missing:usize,current:Option<String>,halted:Option<String>,retry_in:Option<u64>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct BinariesDto{programs:Vec<BinaryDto>,use_system:bool,can_convert:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct BinaryDto{key:String,present:bool,from:Option<String>,path:Option<String>,version:Option<String>,installable:bool,url:Option<String>,about_bytes:Option<u64>,page:String,system_package:Option<String>,required:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct ChromeColors{outer:String,frame:String,title:Vec<String>,title_text:String,pane:Vec<String>,pane_box:String,pane_text:String,taskbar:Vec<String>,taskbar_text:String,start:Vec<String>,tray:Vec<String>}

@@ -111,6 +111,16 @@ impl Library {
         Ok(())
     }
 
+    /// Puts the songs done for this reason back on the list, in their old
+    /// places, and says how many.
+    pub fn reopen_in_lyrics_batch(&mut self, source: &str) -> Result<usize> {
+        Ok(self.conn.execute(
+            "UPDATE lyrics_batch SET kind = NULL, source = NULL, had = 0
+             WHERE kind = 'none' AND source = ?1",
+            params![source],
+        )?)
+    }
+
     /// How far the run has come.
     pub fn lyrics_batch_counts(&self) -> Result<BatchCounts> {
         let count = |n: i64| usize::try_from(n).unwrap_or(0);

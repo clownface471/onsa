@@ -32,6 +32,8 @@
 
 	const status = $derived(lyricsBatch.status);
 	const left = $derived(status ? status.total - status.done : 0);
+	/** Songs passed over while the internet was off; carrying on asks again. */
+	const passed = $derived(lyricsBatch.report.filter((item) => item.source === 'offline').length);
 	const percent = $derived(
 		status && status.total > 0 ? Math.round((status.done / status.total) * 100) : 0
 	);
@@ -66,6 +68,8 @@
 				return t('lyricsBatch.why.unknown');
 			case 'gone':
 				return t('lyricsBatch.why.gone');
+			case 'refused':
+				return t('lyricsBatch.why.refused');
 			default:
 				return t('lyricsBatch.why.none');
 		}
@@ -87,6 +91,9 @@
 				{t('lyricsBatch.current', { title: status.current })}
 			</p>
 		{/if}
+		{#if status.running && status.retryIn !== null}
+			<p class="note caution-text">{t('lyricsBatch.retrying', { n: status.retryIn })}</p>
+		{/if}
 		{#if !status.running && left > 0}
 			<p class="note">{t('lyricsBatch.paused', { n: left })}</p>
 		{/if}
@@ -106,6 +113,10 @@
 			{#if left > 0}
 				<button type="button" class="btn" onclick={() => act(resumeLyricsBatch)}
 					>{t('lyricsBatch.resume')}</button
+				>
+			{:else if online && passed > 0}
+				<button type="button" class="btn" onclick={() => act(resumeLyricsBatch)}
+					>{t('lyricsBatch.retryPassed', { n: passed })}</button
 				>
 			{/if}
 			<button

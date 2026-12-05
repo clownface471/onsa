@@ -13,8 +13,11 @@
 //! the same songs again does none of them twice.
 //!
 //! LRCLIB is a free service run by volunteers, so the run asks it at most
-//! once every [`GAP`], and stops at the first sign the service cannot be
-//! reached rather than going through the rest as failures.
+//! once every [`GAP`], longer once it says it is asked too often. When it
+//! cannot be asked, the run waits and asks the same song again, longer each
+//! time ([`BACKOFF`], or what the service's `Retry-After` says), and only
+//! then stops, leaving that song and the rest on the list. A song LRCLIB
+//! cannot be asked about is never written down as one it has no words for.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,7 +26,7 @@ use std::time::{Duration, Instant};
 
 use onsa_library::lyrics::NOTHING;
 use onsa_library::{BatchEntry, Scope};
-use onsa_lyrics::lrc;
+use onsa_lyrics::{lrc, lrclib};
 use serde::{Deserialize, Serialize};
 
 use super::{fetch, keep_beside, lock, look_nearby, prefs, song_of, Answer, Host, LRCLIB};
@@ -34,6 +37,21 @@ pub const BATCH_EVENT: &str = "lyrics://batch";
 
 /// The least time between two questions to LRCLIB.
 pub const GAP: Duration = Duration::from_millis(1500);
+
+/// The most the gap grows to once LRCLIB says it is asked too often.
+const SLOWEST: Duration = Duration::from_secs(12);
+
+/// How long to wait before asking again when LRCLIB could not be asked, one
+/// wait per try. After the last the run stops by itself.
+const BACKOFF: [Duration; 4] = [
+    Duration::from_secs(5),
+    Duration::from_secs(15),
+    Duration::from_secs(60),
+    Duration::from_secs(300),
+];
+
+/// The longest a `Retry-After` is waited out in one go.
+const LONGEST_WAIT: Duration = Duration::from_secs(15 * 60);
 
 /// How long a stop may take to be noticed while waiting out the gap.
 const STEP: Duration = Duration::from_millis(100);
@@ -47,6 +65,8 @@ const OFFLINE: &str = "offline";
 const UNKNOWN: &str = "unknown";
 /// The file is gone from the library.
 const GONE: &str = "gone";
+/// LRCLIB turned the question about this song down.
+const REFUSED: &str = "refused";
 
 /// Which songs to go through.
 #[derive(Debug, Clone, Deserialize)]
@@ -91,6 +111,8 @@ pub struct BatchStatus {
     /// Why the run stopped by itself: `unreachable` when LRCLIB could not
     /// be asked. The songs left stay on the run.
     pub halted: Option<String>,
+    /// While LRCLIB cannot be asked: in how many seconds it is asked again.
+    pub retry_in: Option<u64>,
 }
 
 /// One song in the report.
@@ -123,6 +145,36 @@ struct Inner {
     stop: Mutex<Option<Arc<AtomicBool>>>,
     current: Mutex<Option<String>>,
     halted: Mutex<Option<String>>,
+    retry_in: Mutex<Option<u64>>,
+    rules: Rules,
+}
+
+/// How the run asks LRCLIB, and how patient it is. Always the real thing
+/// outside tests.
+struct Rules {
+    ask: Arc<dyn Fn(&lrclib::Ask) -> Answer + Send + Sync>,
+    gap: Duration,
+    slowest: Duration,
+    backoff: Vec<Duration>,
+    longest_wait: Duration,
+}
+
+impl Default for Rules {
+    fn default() -> Self {
+        Self {
+            ask: Arc::new(fetch),
+            gap: GAP,
+            slowest: SLOWEST,
+            backoff: BACKOFF.to_vec(),
+            longest_wait: LONGEST_WAIT,
+        }
+    }
+}
+
+/// When LRCLIB was last asked, and how far apart questions are now.
+struct Pace {
+    last_ask: Option<Instant>,
+    gap: Duration,
 }
 
 impl LyricsBatch {
@@ -143,6 +195,17 @@ impl LyricsBatch {
     /// more before it ends, under the same lock, so songs added or a stop
     /// taken back at the last moment are never left waiting.
     pub fn resume<H: Host>(&self, host: &H) -> Result<BatchStatus, ErrorCode> {
+        // Songs passed over because the internet was off are asked about
+        // now that it is on.
+        if prefs(host).map(|prefs| prefs.online).unwrap_or(false) {
+            let reopened = host.write(|library| library.reopen_in_lyrics_batch(OFFLINE))?;
+            if reopened > 0 {
+                tracing::info!(
+                    reopened,
+                    "songs passed over offline are back on the lyrics run"
+                );
+            }
+        }
         {
             let mut stop = lock(&self.inner.stop);
             *lock(&self.inner.halted) = None;
@@ -174,6 +237,27 @@ impl LyricsBatch {
         }
     }
 
+    /// A run that asks LRCLIB through `ask`, with these waits.
+    #[cfg(test)]
+    fn with_rules(
+        ask: impl Fn(&lrclib::Ask) -> Answer + Send + Sync + 'static,
+        gap: Duration,
+        backoff: &[Duration],
+    ) -> Self {
+        Self {
+            inner: Arc::new(Inner {
+                rules: Rules {
+                    ask: Arc::new(ask),
+                    gap,
+                    slowest: gap * 4,
+                    backoff: backoff.to_vec(),
+                    longest_wait: Duration::from_secs(5),
+                },
+                ..Inner::default()
+            }),
+        }
+    }
+
     /// Forgets a run that is not going, and its report.
     pub fn clear<H: Host>(&self, host: &H) -> Result<BatchStatus, ErrorCode> {
         if lock(&self.inner.stop).is_some() {
@@ -197,6 +281,7 @@ impl LyricsBatch {
             missing: counts.missing,
             current: lock(&self.inner.current).clone(),
             halted: lock(&self.inner.halted).clone(),
+            retry_in: *lock(&self.inner.retry_in),
         })
     }
 
@@ -224,9 +309,12 @@ impl LyricsBatch {
     /// [`resume`](Self::resume) takes, so a resume that found it still
     /// going is never lost.
     fn go<H: Host>(&self, host: H, stop: Arc<AtomicBool>) {
-        let mut last_ask: Option<Instant> = None;
+        let mut pace = Pace {
+            last_ask: None,
+            gap: self.inner.rules.gap,
+        };
         loop {
-            let ended = self.songs(&host, &stop, &mut last_ask);
+            let ended = self.songs(&host, &stop, &mut pace);
             let mut slot = lock(&self.inner.stop);
             let more = ended == Ended::Asked
                 && !stop.load(Ordering::Relaxed)
@@ -246,7 +334,7 @@ impl LyricsBatch {
 
     /// Goes through the songs left until there are none, or the run is
     /// stopped or cannot go on.
-    fn songs<H: Host>(&self, host: &H, stop: &AtomicBool, last_ask: &mut Option<Instant>) -> Ended {
+    fn songs<H: Host>(&self, host: &H, stop: &AtomicBool, pace: &mut Pace) -> Ended {
         loop {
             if stop.load(Ordering::Relaxed) {
                 return Ended::Asked;
@@ -263,7 +351,7 @@ impl LyricsBatch {
             };
             *lock(&self.inner.current) = title_of(host, track_id);
             self.publish(host);
-            match one(host, track_id, last_ask, stop) {
+            match self.one(host, track_id, pace, stop) {
                 Done::Found(kind, source, had) => {
                     if let Err(code) = host
                         .write(|library| library.mark_in_lyrics_batch(track_id, kind, &source, had))
@@ -274,7 +362,6 @@ impl LyricsBatch {
                 }
                 Done::Stopped => return Ended::Asked,
                 Done::Unreachable => {
-                    tracing::info!("the lyrics run stopped: LRCLIB cannot be reached");
                     *lock(&self.inner.halted) = Some("unreachable".to_string());
                     return Ended::Failed;
                 }
@@ -300,7 +387,7 @@ enum Done {
     Found(&'static str, String, bool),
     /// The run was asked to stop before the song was done.
     Stopped,
-    /// LRCLIB could not be asked, twice.
+    /// LRCLIB could not be asked, however long the run waited.
     Unreachable,
 }
 
@@ -313,89 +400,129 @@ fn kind_of(text: &str) -> &'static str {
     }
 }
 
-/// Goes through the sources for one song, nearest first.
-fn one<H: Host>(
-    host: &H,
-    track_id: i64,
-    last_ask: &mut Option<Instant>,
-    stop: &AtomicBool,
-) -> Done {
-    let song = match song_of(host, track_id) {
-        Ok(Some(song)) => song,
-        Ok(None) | Err(_) => return Done::Found("none", GONE.to_string(), false),
-    };
-    // Words already here, from anywhere: the run leaves them alone.
-    if let Ok(found) = look_nearby(host, track_id, &song.path) {
-        if let Some(text) = found.text {
-            return Done::Found(kind_of(&text), found.source, true);
+impl LyricsBatch {
+    /// Goes through the sources for one song, nearest first.
+    fn one<H: Host>(&self, host: &H, track_id: i64, pace: &mut Pace, stop: &AtomicBool) -> Done {
+        let song = match song_of(host, track_id) {
+            Ok(Some(song)) => song,
+            Ok(None) | Err(_) => return Done::Found("none", GONE.to_string(), false),
+        };
+        // Words already here, from anywhere: the run leaves them alone.
+        if let Ok(found) = look_nearby(host, track_id, &song.path) {
+            if let Some(text) = found.text {
+                return Done::Found(kind_of(&text), found.source, true);
+            }
         }
-    }
-    let kept = host.read(|library| library.lyrics(track_id)).ok().flatten();
-    if let Some(kept) = &kept {
-        if let Some(words) = kept.words() {
-            let source = kept.source.clone().unwrap_or_else(|| LRCLIB.to_string());
-            return Done::Found(kind_of(words), source, true);
+        let kept = host.read(|library| library.lyrics(track_id)).ok().flatten();
+        if let Some(kept) = &kept {
+            if let Some(words) = kept.words() {
+                let source = kept.source.clone().unwrap_or_else(|| LRCLIB.to_string());
+                return Done::Found(kind_of(words), source, true);
+            }
+            if kept.was_asked() {
+                // LRCLIB already said it has none; asking again says the same.
+                return Done::Found("none", NOTHING.to_string(), false);
+            }
         }
-        if kept.was_asked() {
-            // LRCLIB already said it has none; asking again says the same.
-            return Done::Found("none", NOTHING.to_string(), false);
-        }
-    }
-    let online = prefs(host).map(|prefs| prefs.online).unwrap_or(false);
-    if !online {
-        return Done::Found("none", OFFLINE.to_string(), false);
-    }
-    if !song.ask.is_enough() {
-        return Done::Found("none", UNKNOWN.to_string(), false);
-    }
-
-    for attempt in 0..2 {
-        if !wait_turn(last_ask, attempt, stop) {
-            return Done::Stopped;
-        }
-        let answer = fetch(&song.ask);
-        *last_ask = Some(Instant::now());
-        // The internet turned off while the question was out: it never
-        // happened.
-        if !prefs(host).map(|prefs| prefs.online).unwrap_or(false) {
+        let online = |host: &H| prefs(host).map(|prefs| prefs.online).unwrap_or(false);
+        if !online(host) {
             return Done::Found("none", OFFLINE.to_string(), false);
         }
-        let said = match answer {
-            Answer::Said(said) => said,
-            Answer::Unreachable => continue,
-        };
-        let text = said
-            .as_ref()
-            .and_then(|found| found.best())
-            .map(str::to_string);
-        let synced = text.as_deref().map(kind_of) == Some("synced");
-        let source = if text.is_some() { LRCLIB } else { NOTHING };
-        if let Err(code) =
-            host.write(|library| library.remember_lyrics(track_id, source, text.as_deref(), synced))
-        {
-            tracing::warn!(track_id, "the words could not be kept: {code:?}");
+        if !song.ask.is_enough() {
+            return Done::Found("none", UNKNOWN.to_string(), false);
         }
-        return match text {
-            Some(words) => {
-                keep_beside(host, track_id, &words);
-                Done::Found(kind_of(&words), LRCLIB.to_string(), false)
+
+        let rules = &self.inner.rules;
+        let mut tries = 0;
+        loop {
+            let turn = pace.last_ask.map(|at| at + pace.gap);
+            if !wait_until(turn, stop) {
+                return Done::Stopped;
             }
-            None => Done::Found("none", NOTHING.to_string(), false),
-        };
+            let answer = (rules.ask)(&song.ask);
+            pace.last_ask = Some(Instant::now());
+            // The internet turned off while the question was out: it never
+            // happened.
+            if !online(host) {
+                return Done::Found("none", OFFLINE.to_string(), false);
+            }
+            let said = match answer {
+                Answer::Said(said) => said,
+                Answer::Refused => return Done::Found("none", REFUSED.to_string(), false),
+                Answer::Unreachable(busy) => {
+                    if busy.limited {
+                        let slower = (pace.gap * 2).min(rules.slowest);
+                        if slower > pace.gap {
+                            pace.gap = slower;
+                            tracing::info!(
+                                gap_ms = pace.gap.as_millis() as u64,
+                                "LRCLIB is asked too often; the lyrics run slows down"
+                            );
+                        }
+                    }
+                    let Some(&planned) = rules.backoff.get(tries) else {
+                        tracing::info!(
+                            why = %busy.why,
+                            tries,
+                            "the lyrics run stopped: LRCLIB cannot be reached"
+                        );
+                        return Done::Unreachable;
+                    };
+                    let wait = busy
+                        .retry_after
+                        .map_or(planned, |asked| asked.min(rules.longest_wait));
+                    tries += 1;
+                    tracing::info!(
+                        why = %busy.why,
+                        tries,
+                        wait_s = wait.as_secs(),
+                        "LRCLIB could not be asked; the same song is asked again"
+                    );
+                    *lock(&self.inner.retry_in) = Some(wait.as_secs());
+                    self.publish(host);
+                    let waited = wait_until(Some(Instant::now() + wait), stop);
+                    *lock(&self.inner.retry_in) = None;
+                    if !waited {
+                        return Done::Stopped;
+                    }
+                    continue;
+                }
+            };
+            let text = said
+                .as_ref()
+                .and_then(|found| found.best())
+                .map(str::to_string);
+            let synced = text.as_deref().map(kind_of) == Some("synced");
+            let source = if text.is_some() { LRCLIB } else { NOTHING };
+            if let Err(code) = host
+                .write(|library| library.remember_lyrics(track_id, source, text.as_deref(), synced))
+            {
+                tracing::warn!(track_id, "the words could not be kept: {code:?}");
+            }
+            return match text {
+                Some(words) => {
+                    keep_beside(host, track_id, &words);
+                    Done::Found(kind_of(&words), LRCLIB.to_string(), false)
+                }
+                None => Done::Found("none", NOTHING.to_string(), false),
+            };
+        }
     }
-    Done::Unreachable
 }
 
-/// Waits until LRCLIB may be asked again: [`GAP`] after the last question,
-/// twice that before a second try. False when the run was stopped meanwhile.
-fn wait_turn(last_ask: &Option<Instant>, attempt: u32, stop: &AtomicBool) -> bool {
-    let gap = GAP * (attempt + 1);
-    if let Some(at) = last_ask {
-        while at.elapsed() < gap {
+/// Waits until a moment, if there is one. False when the run was stopped
+/// meanwhile.
+fn wait_until(moment: Option<Instant>, stop: &AtomicBool) -> bool {
+    if let Some(moment) = moment {
+        loop {
+            let now = Instant::now();
+            if now >= moment {
+                break;
+            }
             if stop.load(Ordering::Relaxed) {
                 return false;
             }
-            std::thread::sleep(STEP.min(gap.saturating_sub(at.elapsed())));
+            std::thread::sleep(STEP.min(moment - now));
         }
     }
     !stop.load(Ordering::Relaxed)
@@ -457,7 +584,8 @@ mod tests {
 
     use super::*;
     use crate::events::{EmitError, Events};
-    use crate::lyrics::Lookups;
+    use crate::lyrics::{Busy, Lookups};
+    use crate::settings::{self, LyricsPrefs};
 
     /// A shell with nothing but a library, and a gate that can hold the
     /// run's thread at a chosen moment.
@@ -772,17 +900,229 @@ mod tests {
     #[test]
     fn lrclib_is_given_its_gap_and_a_stop_cuts_the_wait_short() {
         let stop = AtomicBool::new(false);
-        assert!(
-            wait_turn(&None, 0, &stop),
-            "the first question goes at once"
-        );
+        assert!(wait_until(None, &stop), "the first question goes at once");
         let started = Instant::now();
-        assert!(wait_turn(&Some(Instant::now()), 0, &stop));
+        assert!(wait_until(Some(started + GAP), &stop));
         assert!(started.elapsed() >= GAP);
 
         stop.store(true, Ordering::Relaxed);
         let started = Instant::now();
-        assert!(!wait_turn(&Some(Instant::now()), 1, &stop));
+        assert!(!wait_until(Some(started + GAP), &stop));
         assert!(started.elapsed() < GAP);
+    }
+
+    /// Songs by an artist with a title each, and the internet allowed.
+    fn named(dir: &Path, titles: &[&str]) -> (Shell, Vec<i64>) {
+        let music = dir.join("musik");
+        std::fs::create_dir_all(&music).unwrap();
+        for title in titles {
+            let path = music.join(format!("{title}.wav"));
+            write_wav(&path, 44_100, 2, WavFormat::Int16, &vec![0.0; 8_820]).unwrap();
+            let mut tag = Tag::new(TagType::Id3v2);
+            tag.insert_text(ItemKey::TrackArtist, "Mili".into());
+            tag.insert_text(ItemKey::TrackTitle, (*title).into());
+            tag.save_to_path(&path, WriteOptions::default()).unwrap();
+        }
+        let mut library = Library::open_in_memory(dir).unwrap();
+        library.add_folder(&music).unwrap();
+        library.scan(|_| {}).unwrap();
+        let prefs = LyricsPrefs {
+            online: true,
+            write_beside: false,
+        };
+        settings::save(&library, settings::LYRICS_KEY, &prefs).unwrap();
+        let ids = library
+            .tracks_in_scope(&Scope::default(), 10)
+            .unwrap()
+            .iter()
+            .map(|row| row.id)
+            .collect();
+        (shell(library), ids)
+    }
+
+    fn words() -> Answer {
+        Answer::Said(Some(lrclib::Found {
+            synced: Some("[00:01.00]kata".to_string()),
+            ..lrclib::Found::default()
+        }))
+    }
+
+    fn busy(limited: bool, retry_after: Option<Duration>) -> Answer {
+        Answer::Unreachable(Busy {
+            limited,
+            retry_after,
+            why: if limited {
+                "LRCLIB answered 429"
+            } else {
+                "timed out"
+            }
+            .to_string(),
+        })
+    }
+
+    /// When each question was asked, and about which song.
+    type Asked = Arc<Mutex<Vec<(Instant, String)>>>;
+
+    /// An LRCLIB that gives these answers in turn, then `after` for ever.
+    fn scripted(
+        answers: Vec<Answer>,
+        after: impl Fn() -> Answer + Send + Sync + 'static,
+    ) -> (
+        impl Fn(&lrclib::Ask) -> Answer + Send + Sync + 'static,
+        Asked,
+    ) {
+        let asked: Asked = Arc::default();
+        let log = asked.clone();
+        let answers = Mutex::new(std::collections::VecDeque::from(answers));
+        let ask = move |song: &lrclib::Ask| {
+            lock(&log).push((Instant::now(), song.title.clone()));
+            lock(&answers).pop_front().unwrap_or_else(&after)
+        };
+        (ask, asked)
+    }
+
+    fn between(asked: &Asked, from: usize) -> Duration {
+        let asked = lock(asked);
+        asked[from + 1].0 - asked[from].0
+    }
+
+    fn seen(batch: &LyricsBatch, shell: &Shell) -> Vec<(String, String)> {
+        batch
+            .report(shell)
+            .unwrap()
+            .into_iter()
+            .map(|item| (item.kind, item.source))
+            .collect()
+    }
+
+    #[test]
+    fn too_many_requests_waits_as_asked_and_slows_the_run_down() {
+        let dir = std::env::temp_dir().join(format!("onsa batch 429 {}", std::process::id()));
+        let (shell, ids) = named(&dir, &["a", "b"]);
+        let (ask, asked) = scripted(
+            vec![busy(true, Some(Duration::from_millis(150))), words()],
+            || Answer::Said(None),
+        );
+        let gap = Duration::from_millis(30);
+        // A backoff far longer than the test: only Retry-After can be it.
+        let batch = LyricsBatch::with_rules(ask, gap, &[Duration::from_secs(60)]);
+
+        batch.start(&shell, BatchScope::Tracks { ids }).unwrap();
+        let status = finish(&batch, &shell);
+        assert_eq!((status.done, status.halted), (2, None));
+        assert_eq!(
+            seen(&batch, &shell),
+            [
+                ("synced".to_string(), "lrclib".to_string()),
+                ("none".to_string(), "none".to_string())
+            ]
+        );
+        assert_eq!(lock(&asked).len(), 3, "a asked twice, b once");
+        assert!(
+            between(&asked, 0) >= Duration::from_millis(150),
+            "Retry-After kept"
+        );
+        assert!(between(&asked, 0) < Duration::from_secs(5));
+        // After the 429 the questions stand further apart than before.
+        assert!(between(&asked, 1) >= gap * 2, "{:?}", between(&asked, 1));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_timeout_is_asked_again_after_a_longer_wait_each_time() {
+        let dir = std::env::temp_dir().join(format!("onsa batch timeout {}", std::process::id()));
+        let (shell, ids) = named(&dir, &["a"]);
+        let (ask, asked) = scripted(vec![busy(false, None), busy(false, None)], words);
+        let backoff = [Duration::from_millis(60), Duration::from_millis(180)];
+        let batch = LyricsBatch::with_rules(ask, Duration::from_millis(1), &backoff);
+
+        batch.start(&shell, BatchScope::Tracks { ids }).unwrap();
+        let status = finish(&batch, &shell);
+        assert_eq!((status.done, status.synced, status.halted), (1, 1, None));
+        assert_eq!(lock(&asked).len(), 3);
+        assert!(between(&asked, 0) >= backoff[0]);
+        assert!(between(&asked, 1) >= backoff[1]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_service_that_stays_down_stops_the_run_and_carry_on_starts_at_that_song() {
+        let dir = std::env::temp_dir().join(format!("onsa batch mati {}", std::process::id()));
+        let (shell, ids) = named(&dir, &["a", "b"]);
+        let up = Arc::new(AtomicBool::new(false));
+        let is_up = up.clone();
+        let (ask, asked) = scripted(Vec::new(), move || {
+            if is_up.load(Ordering::Relaxed) {
+                words()
+            } else {
+                busy(false, None)
+            }
+        });
+        let backoff = [Duration::from_millis(5), Duration::from_millis(10)];
+        let batch = LyricsBatch::with_rules(ask, Duration::from_millis(1), &backoff);
+
+        batch
+            .start(&shell, BatchScope::Tracks { ids: ids.clone() })
+            .unwrap();
+        let status = finish(&batch, &shell);
+        // Asked once and twice more, then it said so, and wrote nothing down.
+        assert_eq!(status.halted.as_deref(), Some("unreachable"));
+        assert_eq!((status.done, status.missing, status.retry_in), (0, 0, None));
+        assert_eq!(lock(&asked).len(), 3);
+        assert!(lock(&asked).iter().all(|(_, title)| title == "a"));
+        assert!(seen(&batch, &shell).is_empty(), "nothing is \"not found\"");
+        assert_eq!(shell.read(|library| library.lyrics(ids[0])).unwrap(), None);
+
+        // The service is back: carrying on starts with the song that failed.
+        up.store(true, Ordering::Relaxed);
+        let resumed = batch.resume(&shell).unwrap();
+        assert_eq!(resumed.halted, None);
+        let status = finish(&batch, &shell);
+        assert_eq!((status.done, status.synced), (2, 2));
+        assert_eq!(lock(&asked)[3].1, "a");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_question_turned_down_is_noted_and_the_run_goes_on() {
+        let dir = std::env::temp_dir().join(format!("onsa batch tolak {}", std::process::id()));
+        let (shell, ids) = named(&dir, &["a", "b"]);
+        let (ask, _) = scripted(vec![Answer::Refused], words);
+        let batch = LyricsBatch::with_rules(ask, Duration::from_millis(1), &[]);
+
+        batch
+            .start(&shell, BatchScope::Tracks { ids: ids.clone() })
+            .unwrap();
+        let status = finish(&batch, &shell);
+        assert_eq!((status.done, status.halted), (2, None));
+        assert_eq!(
+            seen(&batch, &shell)[0],
+            ("none".to_string(), "refused".to_string())
+        );
+        // Not remembered as a song LRCLIB has nothing for.
+        assert_eq!(shell.read(|library| library.lyrics(ids[0])).unwrap(), None);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn songs_passed_over_offline_are_asked_about_on_carrying_on() {
+        let dir = std::env::temp_dir().join(format!("onsa batch luring {}", std::process::id()));
+        let (shell, ids) = named(&dir, &["a", "b"]);
+        shell
+            .write(|library| {
+                library.add_to_lyrics_batch(&ids)?;
+                library.mark_in_lyrics_batch(ids[0], "none", OFFLINE, false)?;
+                library.mark_in_lyrics_batch(ids[1], "none", NOTHING, false)
+            })
+            .unwrap();
+        let (ask, asked) = scripted(Vec::new(), words);
+        let batch = LyricsBatch::with_rules(ask, Duration::from_millis(1), &[]);
+
+        batch.resume(&shell).unwrap();
+        let status = finish(&batch, &shell);
+        assert_eq!((status.done, status.synced, status.missing), (2, 1, 1));
+        // Only the one passed over was asked; LRCLIB's own "none" stands.
+        assert_eq!(lock(&asked).len(), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

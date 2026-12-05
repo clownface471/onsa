@@ -30,7 +30,7 @@ use serde::Serialize;
 
 use crate::error::ErrorCode;
 use crate::events::Events;
-use crate::net::{self, Service};
+use crate::net::{self, Service, Verdict};
 use crate::settings::{self, LyricsPrefs};
 
 pub mod batch;
@@ -330,8 +330,36 @@ pub fn assemble<H: Host>(
 enum Answer {
     /// It answered: these words, or none it knows of.
     Said(Option<lrclib::Found>),
-    /// It could not be asked at all.
-    Unreachable,
+    /// It turned the question down as asked. Asking the same way again
+    /// gets the same, so this is about the question, not the weather.
+    Refused,
+    /// It could not be asked now.
+    Unreachable(Busy),
+}
+
+/// A question that got no answer about the song.
+enum NoAnswer {
+    Refused,
+    Busy(Busy),
+}
+
+impl From<NoAnswer> for Answer {
+    fn from(no: NoAnswer) -> Self {
+        match no {
+            NoAnswer::Refused => Answer::Refused,
+            NoAnswer::Busy(busy) => Answer::Unreachable(busy),
+        }
+    }
+}
+
+/// Why LRCLIB could not be asked, for whoever decides when to try again.
+struct Busy {
+    /// It said it was asked too often.
+    limited: bool,
+    /// How long it asked to be left alone, when it said.
+    retry_after: Option<std::time::Duration>,
+    /// What happened, for the log.
+    why: String,
 }
 
 /// Asks LRCLIB, on a thread of its own.
@@ -362,12 +390,20 @@ fn ask_away<H: Host>(app: H, track_id: i64, ask: lrclib::Ask) {
             }
             let said = match answer {
                 Answer::Said(said) => said,
-                Answer::Unreachable => {
+                Answer::Refused => {
+                    // Nothing to remember: the song was never really asked
+                    // about. The window shows what it has, which is none.
+                    tracing::info!(track_id, "LRCLIB turned the question down");
+                    giving_back.heard_back(track_id);
+                    let _ = app.emit(LYRICS_EVENT, track_id);
+                    return;
+                }
+                Answer::Unreachable(busy) => {
                     // Nothing is written down about the song itself, so it
                     // can be asked about again once the service is back —
                     // but the window is told, so it does not say the song
                     // has no words.
-                    tracing::info!(track_id, "a lyrics service could not be reached");
+                    tracing::info!(track_id, why = %busy.why, "a lyrics service could not be reached");
                     giving_back.note_unreachable(track_id);
                     let _ = app.emit(LYRICS_EVENT, track_id);
                     return;
@@ -398,44 +434,51 @@ fn ask_away<H: Host>(app: H, track_id: i64, ask: lrclib::Ask) {
 
 /// Asks the service, the exact question first and the broad one after.
 fn fetch(ask: &lrclib::Ask) -> Answer {
-    let exact: Vec<(String, String)> = ask.get_query();
-    let query: Vec<(&str, &str)> = exact
-        .iter()
-        .map(|(key, value)| (key.as_str(), value.as_str()))
-        .collect();
-    match net::ask_json(Service::LrcLib, lrclib::GET, &query) {
-        // A service that refuses — too busy, fallen over, asked too often —
-        // has said nothing about the song. Remembering that as "this one
-        // has no words" would be remembering the weather.
-        Ok(answer) if !answer.is_an_answer() => {
-            tracing::debug!(status = answer.status, "lrclib refused to answer");
-            return Answer::Unreachable;
-        }
-        Ok(answer) => {
-            if let Some(found) = lrclib::read_get(&answer.body) {
+    match ask_lrclib(lrclib::GET, &ask.get_query()) {
+        Ok(body) => {
+            if let Some(found) = lrclib::read_get(&body) {
                 return Answer::Said(Some(found));
             }
         }
-        Err(error) => {
-            tracing::debug!("lrclib could not be asked: {error}");
-            return Answer::Unreachable;
-        }
+        Err(no) => return no.into(),
     }
-    let broad: Vec<(String, String)> = ask.search_query();
-    let query: Vec<(&str, &str)> = broad
+    match ask_lrclib(lrclib::SEARCH, &ask.search_query()) {
+        Ok(body) => Answer::Said(lrclib::read_search(&body, ask)),
+        Err(no) => no.into(),
+    }
+}
+
+/// One question to LRCLIB: its answer, or what kept it from answering.
+fn ask_lrclib(path: &str, query: &[(String, String)]) -> Result<serde_json::Value, NoAnswer> {
+    let query: Vec<(&str, &str)> = query
         .iter()
         .map(|(key, value)| (key.as_str(), value.as_str()))
         .collect();
-    match net::ask_json(Service::LrcLib, lrclib::SEARCH, &query) {
-        Ok(answer) if !answer.is_an_answer() => {
-            tracing::debug!(status = answer.status, "lrclib refused to search");
-            Answer::Unreachable
-        }
-        Ok(answer) => Answer::Said(lrclib::read_search(&answer.body, ask)),
-        Err(error) => {
-            tracing::debug!("lrclib could not be searched: {error}");
-            Answer::Unreachable
-        }
+    match net::ask_json_or_refusal(Service::LrcLib, path, &query) {
+        Ok(answer) => match answer.verdict() {
+            Verdict::Answer => Ok(answer.body),
+            // A service that refuses — too busy, fallen over, asked too
+            // often — has said nothing about the song. Remembering that as
+            // "this one has no words" would be remembering the weather.
+            Verdict::NotNow => Err(NoAnswer::Busy(Busy {
+                limited: answer.status == 429,
+                retry_after: answer.retry_after,
+                why: format!("LRCLIB answered {}", answer.status),
+            })),
+            Verdict::BadQuestion => {
+                tracing::info!(
+                    status = answer.status,
+                    said = %answer.body,
+                    "LRCLIB turned a question down"
+                );
+                Err(NoAnswer::Refused)
+            }
+        },
+        Err(error) => Err(NoAnswer::Busy(Busy {
+            limited: false,
+            retry_after: None,
+            why: error.to_string(),
+        })),
     }
 }
 
