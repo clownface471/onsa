@@ -11,6 +11,7 @@
 #![warn(missing_docs)]
 
 pub mod dto;
+pub mod editor;
 pub mod error;
 pub mod events;
 pub mod keys;
