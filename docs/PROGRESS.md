@@ -2501,6 +2501,25 @@ ditolak; lagu offline dibuka lagi; klasifikasi status; 429 berbadan HTML lewat s
 **Pemeriksaan** (Windows): fmt bersih, clippy workspace dan `--features test-harness` bersih,
 `cargo test --workspace` 470 lulus, `npm run check` 0/0.
 
-**Tidak dicek**: build uji tidak dijalankan terhadap LRCLIB palsu, karena Onsa pemilik proyek
-sedang terbuka dan single-instance akan memunculkan jendela itu. Halaman Lirik dengan pesan
-"dicoba lagi" belum dilihat di layar.
+**Cek di build uji** (sesudah pemilik proyek menutup Onsa-nya; LRCLIB palsu di loopback lewat
+`ONSA_LRCLIB_URL`, profil baru per skenario, 10 lagu M17, dikendalikan lewat halaman Onsa sendiri):
+
+- **429 + `Retry-After: 3` berbadan HTML**, dua kali: lagu yang sama ditanya lagi sesudah 3 s,
+  lalu 6 s (jeda dasar sudah dilipatgandakan). Sesudahnya jeda antarlagu 6 s, dan batch selesai
+  10/10 tanpa berhenti.
+- **Server memutus koneksi terus**: lagu yang sama ditanya lagi pada +5, +15, +60, dan +300 s,
+  lalu batch berhenti sendiri (383,9 s). Halaman Lirik menampilkan pesan berhenti dan tombol
+  Lanjutkan. Laporan hanya berisi 3 lagu yang sudah selesai, tanpa "tidak ketemu" palsu.
+- **Server hidup lagi**: Lanjutkan diklik, dan batch mulai dari lagu yang gagal ("Nada Empat")
+  sampai 10/10.
+- **Hitungan mundur**: tangkapan layar 4 s setelah tunggu 60 s dimulai menampilkan "tried again
+  in 55 seconds". Ini dua perbaikan dari cek ini: pesan semula statis, dan angka yang dilaporkan
+  bisa lebih pendek dari tunggu sebenarnya (Retry-After 3 s, padahal jedanya 6 s).
+- **Offline lalu online**: 5 lagu tercatat `offline`. Dengan internet menyala muncul "Coba lagi
+  yang terlewat (5)". Sesudah diklik, keempat lagu yang bisa ditanyakan dapat lirik, dan lagu
+  tanpa artis tercatat "kurang info".
+- **Log** kini menyertakan sebab dasar kegagalan koneksi, bukan hanya "error sending request"
+  (perbaikan ketiga dari cek ini, dengan 1 tes).
+- Layout-check: 240 tampilan, 0 temuan. Jendela uji dan server palsu ditutup.
+- Pemeriksaan sesudah perbaikan: fmt, clippy (juga `test-harness`), `cargo test --workspace` 471
+  lulus, `npm run check` 0/0.

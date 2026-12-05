@@ -1593,7 +1593,10 @@ aplikasi.
   - Lanjutkan, bila internet menyala, membuka lagi lagu yang terlewat karena internet mati
     (alasan `offline`). Bila tidak ada lagu tersisa, tombolnya "Coba lagi yang terlewat".
   - Kegagalan mengirim permintaan (timeout, DNS, koneksi ditolak) dicatat di log pada level
-    info, beserta alasannya.
+    info, beserta rantai sebabnya.
+  - Waktu tunggu tidak pernah lebih pendek dari jeda dasar saat itu, supaya angka yang
+    ditampilkan sama dengan tunggu sebenarnya. Backend mengirim lamanya sekali saat mulai
+    menunggu, dan halaman Lirik menghitung mundur sendiri tiap detik.
 - **Alasan**: satu lagu yang tidak bisa ditanyakan tidak boleh menghentikan sisa library.
   Gangguan sesaat ditunggu, bukan dicatat sebagai "tidak ketemu". Waktu tunggu total sekitar 6
   menit sebelum berhenti: cukup untuk gangguan singkat, tanpa membuat batch diam sepanjang
