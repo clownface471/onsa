@@ -2461,3 +2461,46 @@ Sisi Linux lewat CI.
 - GitHub Release `v1.6.0` dibuat sebagai **draf** dengan installer Windows, `.deb`, AppImage,
   dan kedua berkas sha256 dari run itu. Tag belum ada; tag dibuat GitHub saat draf diterbitkan.
 - Isi v1.6.0 hanya M17. M7b (sampul) belum masuk.
+
+## 2026-12-05 · v1.6.0: batch lirik berhenti di ±130 lagu (laporan pemilik proyek)
+
+**Penyebab** (dari log dan library di laptop pemilik proyek, dibaca tanpa diubah):
+
+- Log hanya berisi "the lyrics run stopped: LRCLIB cannot be reached" pada 00:48:42, lalu tiga
+  kali lagi sesudah Lanjutkan. Detail galatnya tidak tercatat karena di level debug.
+- Di `lyrics_batch`, 130 lagu selesai dan 347 masih menunggu. Lagu pertama yang menunggu (urutan
+  131) adalah satu album penuh dalam satu berkas, 8088 detik.
+- Selisih dari lagu 130 (00:48:36) ke henti (00:48:42) pas untuk dua permintaan cepat plus jeda
+  1,5 s dan 3 s. Jadi permintaannya ditolak cepat, bukan timeout.
+- Permintaan yang sama ke LRCLIB menghasilkan **HTTP 400** `{"message":"duration: must be
+  between 1 and 3600","name":"ValidationError"}`. Tanpa durasi: 404 biasa.
+- Kesimpulan: bukan 429, bukan timeout, bukan DNS. Onsa menganggap 400 sebagai "tidak bisa
+  dihubungi", jadi batch selalu berhenti di lagu itu.
+- **Tidak ada lagu yang salah dicatat "tidak ketemu"**: lagu yang gagal tetap menunggu (`kind`
+  NULL). Ke-74 lagu "none/none" adalah jawaban 404 dari LRCLIB.
+
+**Diubah** (keputusan di DECISIONS 2026-12-05):
+
+1. Durasi di atas 3600 s tidak dikirim (`onsa-lyrics`, 1 tes).
+2. Jawaban LRCLIB dibagi tiga: menjawab, "belum bisa" (408/429/5xx/koneksi), dan pertanyaan
+   ditolak (4xx lain). Yang ditolak dicatat "LRCLIB menolak pertanyaannya" dan batch jalan terus.
+3. "Belum bisa": coba lagi lagu yang sama sesudah 5 s, 15 s, 60 s, 5 menit, atau sesuai
+   `Retry-After` (maksimum 15 menit). Sesudah itu batch berhenti dengan pesan, dan Lanjutkan
+   mulai dari lagu itu. Selama menunggu, halaman Lirik menyebut kapan dicoba lagi (`retryIn`).
+4. Sesudah 429 jeda dasar dilipatgandakan (1,5 s sampai 12 s). Halaman 429 yang bukan JSON
+   tetap terbaca status dan `Retry-After`-nya.
+5. Lanjutkan membuka lagi lagu yang terlewat karena internet mati. Bila tak ada yang tersisa,
+   tombolnya "Coba lagi yang terlewat (n)".
+6. Kegagalan koneksi dicatat di log level info beserta alasannya.
+7. Tes patokan: hanya bertambah field `retryIn` di `BatchStatus`.
+
+**Tes baru**: 429 dengan Retry-After dan jeda yang melebar; timeout dua kali lalu berhasil;
+server mati sampai batch berhenti lalu hidup lagi dan Lanjutkan mulai dari lagu itu; pertanyaan
+ditolak; lagu offline dibuka lagi; klasifikasi status; 429 berbadan HTML lewat server loopback.
+
+**Pemeriksaan** (Windows): fmt bersih, clippy workspace dan `--features test-harness` bersih,
+`cargo test --workspace` 470 lulus, `npm run check` 0/0.
+
+**Tidak dicek**: build uji tidak dijalankan terhadap LRCLIB palsu, karena Onsa pemilik proyek
+sedang terbuka dan single-instance akan memunculkan jendela itu. Halaman Lirik dengan pesan
+"dicoba lagi" belum dilihat di layar.

@@ -1566,3 +1566,35 @@ aplikasi.
     geseran lama dibuat untuk lirik lain.
 - **Alasan**: aturan tetap yang bisa diuji lebih mudah diperiksa daripada tebakan, dan menyimpan
   lewat suntingan memakai riwayat yang sudah ada alih-alih membuat cadangan sendiri.
+
+## 2026-12-05 · Batch lirik saat LRCLIB menolak, membatasi, atau mati
+
+- **Konteks**: di library pemilik proyek, batch berhenti di lagu ke-131 dari 477 dengan "LRCLIB
+  tidak bisa dihubungi", dan berhenti lagi setiap kali dilanjutkan. Lagu itu satu album penuh
+  dalam satu berkas (8088 detik). LRCLIB menjawab HTTP 400 `"duration: must be between 1 and
+  3600"`, dan Onsa menganggap semua jawaban selain 2xx/404 sebagai "tidak bisa dihubungi".
+  Bukan 429, bukan timeout, bukan DNS. Lognya tidak menyebut penyebabnya, karena detail galat
+  hanya dicatat di level debug.
+- **Keputusan**:
+  - Durasi di atas 3600 detik tidak dikirim ke LRCLIB.
+  - Jawaban LRCLIB dibagi tiga (`net::Verdict`): menjawab (2xx, 404); "belum bisa" (408, 429,
+    5xx, koneksi gagal, timeout); pertanyaannya ditolak (4xx lain). Yang ditolak dicatat di
+    laporan sebagai tidak ketemu dengan alasan "LRCLIB menolak pertanyaannya". Ini tidak disimpan
+    di cache lirik, dan batch berjalan terus.
+  - Saat "belum bisa", lagu yang sama ditanyakan lagi sesudah 5 s, 15 s, 60 s, lalu 5 menit.
+    Kalau ada `Retry-After` dalam detik, nilainya yang dipakai, paling lama 15 menit. Sesudah
+    percobaan terakhir batch berhenti sendiri dengan pesan, dan lagu itu tetap di daftar.
+    Lanjutkan meneruskan dari lagu itu.
+  - Sesudah 429, jeda dasar antarpertanyaan dalam batch itu dilipatgandakan, dari 1,5 s sampai
+    paling lama 12 s.
+  - Penolakan yang badannya bukan JSON (halaman 429 dari Cloudflare) tetap dibaca status dan
+    `Retry-After`-nya. Ini lewat `ask_json_or_refusal`, khusus LRCLIB. `ask_json` untuk
+    MusicBrainz dan AcoustID tidak berubah.
+  - Lanjutkan, bila internet menyala, membuka lagi lagu yang terlewat karena internet mati
+    (alasan `offline`). Bila tidak ada lagu tersisa, tombolnya "Coba lagi yang terlewat".
+  - Kegagalan mengirim permintaan (timeout, DNS, koneksi ditolak) dicatat di log pada level
+    info, beserta alasannya.
+- **Alasan**: satu lagu yang tidak bisa ditanyakan tidak boleh menghentikan sisa library.
+  Gangguan sesaat ditunggu, bukan dicatat sebagai "tidak ketemu". Waktu tunggu total sekitar 6
+  menit sebelum berhenti: cukup untuk gangguan singkat, tanpa membuat batch diam sepanjang
+  malam.
