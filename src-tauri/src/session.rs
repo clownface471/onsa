@@ -8,9 +8,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewWindow};
 
 use crate::library::LibraryService;
-use crate::settings;
 
-pub use onsa_core::session::{QueueState, POSITION_KEY, QUEUE_KEY};
+pub use onsa_core::session::load;
 
 /// The window's size, place and mode.
 pub const WINDOW_KEY: &str = "window";
@@ -224,21 +223,10 @@ impl WindowState {
     }
 }
 
-/// Reads a stored session value, or its default.
-pub fn load<T: serde::de::DeserializeOwned + Default>(library: &LibraryService, key: &str) -> T {
-    library
-        .read(|library| Ok(settings::load::<T>(library, key)))
-        .unwrap_or_default()
-}
-
-/// Stores a session value. A failure is logged, never fatal: losing the
-/// place in a queue must not stop anything.
+/// Stores a session value, once the library is open.
 pub fn save<T: Serialize>(app: &AppHandle, key: &str, value: &T) {
-    let Some(library) = app.try_state::<LibraryService>() else {
-        return;
-    };
-    if let Err(error) = library.read(|library| settings::save(library, key, value)) {
-        tracing::warn!(key, "session state not stored: {error:?}");
+    if let Some(library) = app.try_state::<LibraryService>() {
+        onsa_core::session::save(&library, key, value);
     }
 }
 

@@ -329,25 +329,7 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     let player = Player::start(events::Shell(app.handle().clone()), output, playback, dsp);
 
     // The queue and the window come back as they were left (SPEC §13).
-    let stored_queue: session::QueueState = session::load(&library, session::QUEUE_KEY);
-    let position: f64 = session::load(&library, session::POSITION_KEY);
-    if !stored_queue.ids.is_empty() {
-        match library.read(|library| {
-            let mut rows = Vec::with_capacity(stored_queue.ids.len());
-            for id in &stored_queue.ids {
-                if let Some(row) = library.track(*id)? {
-                    rows.push(row);
-                }
-            }
-            Ok(rows)
-        }) {
-            Ok(rows) => {
-                tracing::info!(tracks = rows.len(), "queue restored, paused");
-                let _ = player.restore(rows, stored_queue.current, position, stored_queue.shuffle);
-            }
-            Err(code) => tracing::warn!("the queue cannot be restored: {code:?}"),
-        }
-    }
+    onsa_core::session::restore_queue(&library, &player);
 
     let window_state: session::WindowState = session::load(&library, session::WINDOW_KEY);
 
@@ -437,7 +419,7 @@ pub(crate) fn window_visible(app: &AppHandle, visible: bool) {
 /// Whether closing the window should only hide it.
 fn close_to_tray(app: &AppHandle) -> bool {
     app.try_state::<LibraryService>()
-        .map(|library| session::load::<bool>(&library, settings::CLOSE_TO_TRAY_KEY))
+        .map(|library| session::load::<bool, _>(&library, settings::CLOSE_TO_TRAY_KEY))
         .unwrap_or(false)
 }
 

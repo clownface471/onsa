@@ -72,6 +72,30 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+impl<E> LibraryService<E> {
+    /// Runs a query on the reader connection.
+    pub fn read<T>(
+        &self,
+        query: impl FnOnce(&Library) -> onsa_library::Result<T>,
+    ) -> Result<T, ErrorCode> {
+        Ok(query(&lock(&self.reader))?)
+    }
+
+    /// Runs a change on the same connection the interface reads from.
+    ///
+    /// Playlist edits are the listener's own doing and must be visible the
+    /// moment the command returns, so they do not go through the library
+    /// thread. The database is in WAL mode with a busy timeout, so a scan
+    /// running at the same time keeps reading while this short transaction
+    /// commits.
+    pub fn write<T>(
+        &self,
+        change: impl FnOnce(&mut Library) -> onsa_library::Result<T>,
+    ) -> Result<T, ErrorCode> {
+        Ok(change(&mut lock(&self.reader))?)
+    }
+}
+
 impl<E: Events + Clone + Send + 'static> LibraryService<E> {
     /// Starts the library thread on two connections to the same database.
     pub fn start(events: E, reader: Library, writer: Library) -> std::io::Result<Self> {
@@ -93,28 +117,6 @@ impl<E: Events + Clone + Send + 'static> LibraryService<E> {
             jobs,
             status,
         })
-    }
-
-    /// Runs a query on the reader connection.
-    pub fn read<T>(
-        &self,
-        query: impl FnOnce(&Library) -> onsa_library::Result<T>,
-    ) -> Result<T, ErrorCode> {
-        Ok(query(&lock(&self.reader))?)
-    }
-
-    /// Runs a change on the same connection the interface reads from.
-    ///
-    /// Playlist edits are the listener's own doing and must be visible the
-    /// moment the command returns, so they do not go through the library
-    /// thread. The database is in WAL mode with a busy timeout, so a scan
-    /// running at the same time keeps reading while this short transaction
-    /// commits.
-    pub fn write<T>(
-        &self,
-        change: impl FnOnce(&mut Library) -> onsa_library::Result<T>,
-    ) -> Result<T, ErrorCode> {
-        Ok(change(&mut lock(&self.reader))?)
     }
 
     /// Adds a folder, then scans it.
