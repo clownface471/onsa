@@ -2450,3 +2450,14 @@ Sisi Linux lewat CI.
   lain. Lulus 100 dari 100 run, dua sekaligus. Kegagalan lama tidak muncul di Windows dengan
   beban yang sama, jadi buktinya penalaran atas kode sink, bukan reproduksi.
 - Belum ada tag rilis, sesuai permintaan.
+
+## 2026-12-05 · v1.6.0: draf rilis, belum diterbitkan
+
+- Versi 1.6.0 di `Cargo.toml`, `Cargo.lock`, `tauri.conf.json`, `ui/package.json`,
+  `ui/package-lock.json`, dan README. Catatan rilis id + en di `docs/rilis/v1.6.0.md`.
+- Workflow rilis dijalankan manual pada commit `9e1b9d7` (run 47356280430), tanpa key: ketiga
+  variabel key kosong, dan penjaga key menjalankan 6 tes di Windows dan di Ubuntu, termasuk
+  `a_keyless_build_has_no_key_built_in`. Pemeriksaan port debugging lulus di keduanya.
+- GitHub Release `v1.6.0` dibuat sebagai **draf** dengan installer Windows, `.deb`, AppImage,
+  dan kedua berkas sha256 dari run itu. Tag belum ada; tag dibuat GitHub saat draf diterbitkan.
+- Isi v1.6.0 hanya M17. M7b (sampul) belum masuk.
