@@ -135,8 +135,16 @@ pub fn read_capped(response: reqwest::blocking::Response, limit: u64) -> Result<
 }
 
 /// An error without its URL: a URL can carry an API key in its query.
+///
+/// The causes come along — "dns error", "operation timed out", "connection
+/// reset" — since the top line alone says only that sending failed.
 fn tidy(error: &reqwest::Error) -> String {
     let mut without = error.to_string();
+    let mut cause = std::error::Error::source(error);
+    while let Some(inner) = cause {
+        without.push_str(&format!(": {inner}"));
+        cause = inner.source();
+    }
     if let Some(url) = error.url() {
         without = without.replace(url.as_str(), "<url>");
     }
@@ -842,5 +850,21 @@ mod tests {
         let said = tidy(&error);
         assert!(!said.contains("SECRETKEY"), "{said}");
         assert!(said.contains("<url>"), "{said}");
+    }
+
+    #[test]
+    fn a_failed_request_says_why_it_failed() {
+        // A port on this machine nobody listens on: refused at once.
+        let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = free.local_addr().unwrap();
+        drop(free);
+        let error = client()
+            .expect("a client")
+            .get(format!("http://{address}/get?key=SECRETKEY"))
+            .send()
+            .expect_err("nobody is there");
+        let said = tidy(&error);
+        assert!(said.len() > error.to_string().len(), "{said}");
+        assert!(!said.contains("SECRETKEY"), "{said}");
     }
 }
