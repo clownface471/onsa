@@ -237,7 +237,7 @@ fn changes_of(changes: Vec<ChangeDto>) -> Result<Vec<Change>, ErrorCode> {
 }
 
 /// The stored scope, read back as the library's own type.
-fn scope_of(prefs: &TidyPrefs) -> Scope {
+pub(crate) fn scope_of(prefs: &TidyPrefs) -> Scope {
     Scope {
         folder: prefs.folder.as_ref().map(PathBuf::from),
         limit: prefs.limit,
@@ -245,7 +245,7 @@ fn scope_of(prefs: &TidyPrefs) -> Scope {
     .take(prefs.limit)
 }
 
-fn prefs<E>(library: &LibraryService<E>) -> Result<TidyPrefs, ErrorCode> {
+pub(crate) fn prefs<E>(library: &LibraryService<E>) -> Result<TidyPrefs, ErrorCode> {
     library.read(|library| Ok(settings::load::<TidyPrefs>(library, settings::TIDY_KEY)))
 }
 

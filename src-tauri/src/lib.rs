@@ -34,7 +34,7 @@ mod ytdlp;
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
 pub use onsa_core::theme;
-use onsa_core::{keys, musicbrainz, net, proposal, settings};
+use onsa_core::{keys, net, settings};
 
 use anyhow::{Context, Result};
 use tauri::{AppHandle, Manager, WebviewWindow, WindowEvent};

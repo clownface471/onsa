@@ -1234,7 +1234,7 @@ fn cover_address() -> Vec<String> {
         .expect("a cover_protocol function");
     let server_fns = ["cover_protocol", "proposed_cover", "is_a_hash"];
     let mut seen = BTreeSet::new();
-    for path in rust_files(&src) {
+    for path in all_sources() {
         let s = code_of(&path);
         for name in server_fns {
             if name == "proposed_cover" && path != handler_file {

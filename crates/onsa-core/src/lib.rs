@@ -10,6 +10,7 @@
 
 #![warn(missing_docs)]
 
+pub mod acoustid;
 pub mod dto;
 pub mod editor;
 pub mod error;
@@ -18,8 +19,10 @@ pub mod folders;
 pub mod keys;
 pub mod library;
 pub mod lyrics;
+pub mod matching;
 pub mod musicbrainz;
 pub mod net;
+pub mod online;
 pub mod paths;
 pub mod player;
 pub mod proposal;
