@@ -2538,3 +2538,49 @@ berkas yang diunduh dari rilis cocok dengan daftar hash-nya:
 - `Onsa_1.6.0_amd64.AppImage` `d85f882e50c19269c291bc325cf98c06d5dd5d45b3d4333c7ac14ba5edef5d46`
 
 Halaman Onsa di situs portofolio diperbarui ke v1.6.0 (repo myu-porto, `e8ec63e`).
+
+## 2026-12-05 · I4: library, sesi, editor, tidy, folder, pencocokan (RENCANA-INTI)
+
+**Selesai** (satu modul per commit):
+
+1. `onsa_core::library`: utas library, job, status scan, dan pengawas folder, generik atas
+   `Events`. Shell membuka kedua koneksi, memutuskan rescan pertama, dan tetap melayani sampul.
+2. `onsa_core::session`: membaca/menyimpan nilai sesi dan memulihkan antrean saat Onsa dibuka.
+   Ukuran, letak, dan mode jendela tetap di shell.
+3. `onsa_core::tidy`: scope, usulan, pratinjau, terapkan, tulis, ganti nama, pindah, riwayat,
+   urungkan. Pemilih folder tetap di shell.
+4. `onsa_core::editor`: field satu lagu, pratinjau, terapkan, tulis (memakai `tidy::field_of`).
+5. `onsa_core::folders`: lepas, ikuti, kecualikan/sertakan subfolder, buang ke Recycle Bin.
+6. `onsa_core::matching`, `onsa_core::acoustid` (pertanyaan ke AcoustID), `onsa_core::online`
+   (status, mulai, sampul). Menjalankan fpcalc tetap di shell lewat trait `Fingerprinter`,
+   begitu juga perintah program luar.
+
+Rekaman tes patokan tidak berubah; tes patokan kini mencari `is_a_hash` di semua crate.
+Tes core baru: library (tambah folder → scan → event), sesi (antrean dan posisi), tidy
+(edit → riwayat → urungkan), folder (kecualikan → sertakan → lepas), fpcalc dicek sekali per run.
+
+**Cek di build uji** (profil baru, 10 WAV di folder beraksara Jepang dan spasi, MusicBrainz palsu
+di loopback lewat `ONSA_MUSICBRAINZ_URL`):
+
+- folder ditambahkan lewat command `library_add_folder` (dialog OS tidak dikendalikan, lihat
+  di bawah); scan 10/10, 44 ms;
+- putar: `playing`, playhead 1,41 s;
+- edit tag judul lewat editor → tersimpan sebagai sunting; urungkan di Riwayat → judul kembali,
+  run tercatat sudah diurungkan;
+- tidy: pratinjau, terapkan, urungkan satu run; rencana ganti nama `{artist} - {title}` benar.
+  `tidy_auto` tidak punya usulan untuk berkas uji yang tagnya sudah rapi;
+- usulan metadata online: 10/10 lagu, tiap lagu punya usulan MusicBrainz (keyakinan 1,00, judul,
+  artis, album, tahun, nomor trek); tanpa fpcalc, `fingerprinter: false`;
+- event `library://scan`, `library://changed`, `match://progress` tetap sampai ke jendela.
+
+Layout-check: 240 tampilan, 0 temuan. Jendela uji dan server palsu ditutup sesudahnya.
+
+**Pemeriksaan** (Windows): `cargo fmt --check` bersih; clippy workspace dan `--features
+test-harness` bersih; `cargo test --workspace` 475 lulus, 0 gagal; `npm run check` 0 galat dan 0
+peringatan. Sisi Linux lewat CI.
+
+**Untuk pemilik proyek** (dialog OS tidak dikendalikan dari sini): di build biasa, Pengaturan →
+Library → tambah folder → pilih folder musik di dialog → pastikan scan berjalan dan lagu muncul;
+di halaman Rapikan, tombol pilih folder membuka dialog dan folder terpilih tampil sebagai scope.
+
+**Tertunda**: tidak ada untuk I4. Berikutnya I5, sesudah pemilik proyek mengonfirmasi.

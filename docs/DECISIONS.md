@@ -1601,3 +1601,25 @@ aplikasi.
   Gangguan sesaat ditunggu, bukan dicatat sebagai "tidak ketemu". Waktu tunggu total sekitar 6
   menit sebelum berhenti: cukup untuk gangguan singkat, tanpa membuat batch diam sepanjang
   malam.
+
+## 2026-12-05 · Library, sesi, editor, tidy, folder, dan pencocokan ke `onsa-core` (I4)
+
+- **Konteks**: I4 memindah logika `library.rs`, bagian antrean/posisi `session.rs`, `editor.rs`,
+  `tidy.rs`, `folders.rs`, dan `matching.rs`/`online.rs` ke `onsa-core`, kecuali bagian fpcalc.
+- **Keputusan**:
+  - `LibraryService<E>` generik atas `Events`; `src-tauri` menulis
+    `type LibraryService = LibraryService<Shell>`, jadi semua `State<LibraryService>` tetap.
+    Membuka database dan memutuskan rescan pertama tetap di shell, karena galat pembukaan
+    dibaca `startup.rs` sebagai `anyhow` (termasuk `UnsupportedSchema`).
+  - Fungsi core menerima `&LibraryService<E>` dan bersifat sinkron. Command yang menulis atau
+    memindah berkas tetap `async` di shell dan memanggil core di `spawn_blocking`, seperti dulu.
+  - Pemilih folder/berkas (dialog), perintah program luar (`program_*`), dan protokol `onsa://`
+    tetap di shell. Menjalankan fpcalc ada di balik trait kecil `acoustid::Fingerprinter`
+    (`present`, `check`, `read`); `src-tauri` mengisinya dengan `Fpcalc(Programs)`, karena
+    `onsa-core` tidak boleh memakai `onsa-downloader`. Pertanyaan ke AcoustID ikut pindah ke
+    `onsa_core::acoustid`.
+  - Nama field editor dan tidy sama persis, jadi editor memakai `tidy::field_of`.
+  - Tes patokan mencari pemeriksa hash sampul (`is_a_hash`) di semua crate, bukan hanya di
+    `src-tauri`; isi rekamannya tidak berubah.
+- **Alasan**: perubahan terkecil yang mengeluarkan Tauri dari logika ini tanpa mengubah nama,
+  argumen, jawaban, atau event apa pun.
