@@ -32,6 +32,21 @@
 
 	const status = $derived(lyricsBatch.status);
 	const left = $derived(status ? status.total - status.done : 0);
+	// The wait is told once, as it starts; the seconds are counted down here.
+	let waitFrom = $state(0);
+	let now = $state(0);
+	$effect(() => {
+		if (status?.retryIn == null) return;
+		waitFrom = performance.now();
+		now = waitFrom;
+		const tick = setInterval(() => (now = performance.now()), 1000);
+		return () => clearInterval(tick);
+	});
+	const retryLeft = $derived(
+		status?.retryIn == null
+			? null
+			: Math.max(0, Math.ceil(status.retryIn - (now - waitFrom) / 1000))
+	);
 	/** Songs passed over while the internet was off; carrying on asks again. */
 	const passed = $derived(lyricsBatch.report.filter((item) => item.source === 'offline').length);
 	const percent = $derived(
@@ -91,8 +106,8 @@
 				{t('lyricsBatch.current', { title: status.current })}
 			</p>
 		{/if}
-		{#if status.running && status.retryIn !== null}
-			<p class="note caution-text">{t('lyricsBatch.retrying', { n: status.retryIn })}</p>
+		{#if status.running && retryLeft !== null}
+			<p class="note caution-text numeric">{t('lyricsBatch.retrying', { n: retryLeft })}</p>
 		{/if}
 		{#if !status.running && left > 0}
 			<p class="note">{t('lyricsBatch.paused', { n: left })}</p>

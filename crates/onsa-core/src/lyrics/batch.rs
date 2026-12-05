@@ -468,9 +468,12 @@ impl LyricsBatch {
                         );
                         return Done::Unreachable;
                     };
+                    // Never shorter than the gap: that is when it is really asked,
+                    // and what the listener is told.
                     let wait = busy
                         .retry_after
-                        .map_or(planned, |asked| asked.min(rules.longest_wait));
+                        .map_or(planned, |asked| asked.min(rules.longest_wait))
+                        .max(pace.gap);
                     tries += 1;
                     tracing::info!(
                         why = %busy.why,
