@@ -20,6 +20,11 @@ pub const SEARCH: &str = "/search";
 /// before it is a different recording rather than the same one.
 const CLOSE_ENOUGH: i64 = 3;
 
+/// The longest length LRCLIB takes in a question, in seconds. Past it the
+/// question is refused outright (a 400), so a longer recording — a whole
+/// album in one file — is asked about without its length.
+const LONGEST: i64 = 3600;
+
 /// What Onsa knows about the song it wants the words for.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Ask {
@@ -56,7 +61,10 @@ impl Ask {
         {
             query.push(("album_name".to_string(), album.to_string()));
         }
-        if let Some(duration) = self.duration_s.filter(|seconds| *seconds > 0) {
+        if let Some(duration) = self
+            .duration_s
+            .filter(|seconds| (1..=LONGEST).contains(seconds))
+        {
             query.push(("duration".to_string(), duration.to_string()));
         }
         query
@@ -239,6 +247,22 @@ mod tests {
         );
         // The search asks for less, so more can come back.
         assert_eq!(ask().search_query().len(), 2);
+    }
+
+    #[test]
+    fn a_length_lrclib_refuses_is_left_out_of_the_question() {
+        let long = Ask {
+            duration_s: Some(8088),
+            ..ask()
+        };
+        assert!(long.get_query().iter().all(|(key, _)| key != "duration"));
+        let hour = Ask {
+            duration_s: Some(3600),
+            ..ask()
+        };
+        assert!(hour
+            .get_query()
+            .contains(&("duration".to_string(), "3600".to_string())));
     }
 
     #[test]
