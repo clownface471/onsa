@@ -296,7 +296,7 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     inspection::report();
 
     let database = data_dir.join("library.db");
-    let library = match LibraryService::start(app.handle().clone(), &database, &cache_dir)
+    let library = match library::start(app.handle().clone(), &database, &cache_dir)
         .context("the library cannot be opened")
     {
         Ok(library) => library,
