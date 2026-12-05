@@ -14,6 +14,7 @@ pub mod dto;
 pub mod editor;
 pub mod error;
 pub mod events;
+pub mod folders;
 pub mod keys;
 pub mod library;
 pub mod lyrics;
