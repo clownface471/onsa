@@ -19,6 +19,7 @@ Yang benar-benar ditandai:
 | `v1.4.1` | (lihat tagnya) | 2026-10-11 | **Sisa M10b**: antrean unduhan disimpan di DB, folder output bisa dipilih beserta pertanyaan §7.3, tombol halaman resmi sesudah pemasangan gagal, `windows-sha256.txt`. |
 | `v1.5.0` | (lihat tagnya) | 2026-10-23 | **v1.5 "Tampilan", selesai.** **M16**: skema tema yang diperdalam, tiga preset susunan, keenam tema baru dengan susunan khasnya (pilihan tema lama dipetakan), ukuran milik susunan, dan port debugging yang hanya terbuka di build uji (build sebelumnya membukanya bila diminta lewat variabel lingkungan). |
 | `v1.5.1` | (lihat tagnya) | 2026-10-24 | **Ikon final** dari sketsa pemilik proyek (16 dan 32 px digambar terpisah) dan perbaikan dokumen. Tanpa fitur baru. |
+| `v1.6.0` | `747234d` | 2026-12-05 | **M17** lirik lanjutan: batch lirik (dengan coba ulang saat LRCLIB terganggu), tempel dan rapikan lirik, editor ketuk; timer "akhir lagu" berhenti di mesin. M7b belum masuk. |
 
 Garis rilis yang diputuskan pada 2026-09-19 menempatkan M7b, M10b, M11, dan M12 di v1.1.
 Bukan itu yang terjadi: yang ditandai v1.1.0 adalah bantuan di dalam aplikasi, dan v1.2.0
@@ -33,7 +34,7 @@ Garis selanjutnya, keputusan pemilik proyek 2026-09-25:
 | ~~**v1.4 "Unduhan penuh"**~~ | **Selesai, ditandai `v1.4.0` pada 2026-10-09.** v1.4-a paket Linux yang dibangun CI (selesai, 2026-09-28) — sebagian M12; lalu **M10b** (Deno, ffmpeg, antrean paralel, dan unduhan otomatis fpcalc) dan **M15** daftar sumber unduhan di Bantuan |
 | ~~**v1.4.1**~~ | **Selesai, ditandai `v1.4.1` pada 2026-10-11.** **Sisa M10b**: antrean unduhan disimpan di DB, dan pertanyaan folder output di luar library. Dikerjakan sebelum M16 (keputusan pemilik proyek 2026-10-05) |
 | ~~**v1.5 "Tampilan"**~~ | **Selesai, ditandai `v1.5.0` pada 2026-10-23.** **M16**: skema tema baru, keenam tema dirombak, preset layout sebagai sumbu terpisah |
-| **v1.6 "Lirik & metadata"** | **M17** lirik lanjutan, lalu **M7b** (sisa pekerjaan sampul) |
+| **v1.6 "Lirik & metadata"** | **M17 ditandai `v1.6.0` pada 2026-12-05.** Sisa: **M7b** (pekerjaan sampul), sesudah I4–I6 |
 | **v1.7 "Video"** | **M11** (decoder Opus lebih dulu), lalu **M18** video |
 
 M9 (scrobble) tetap dilewati dan belum punya tanggal. Sisa M12 — ikon final, halaman Tentang
@@ -2523,3 +2524,17 @@ ditolak; lagu offline dibuka lagi; klasifikasi status; 429 berbadan HTML lewat s
 - Layout-check: 240 tampilan, 0 temuan. Jendela uji dan server palsu ditutup.
 - Pemeriksaan sesudah perbaikan: fmt, clippy (juga `test-harness`), `cargo test --workspace` 471
   lulus, `npm run check` 0/0.
+
+## 2026-12-05 · v1.6.0 diterbitkan
+
+Pemilik proyek menguji installer draf di library aslinya: batch selesai sampai 477, dan lagu 131
+lewat sebagai "tidak ketemu". Draf diterbitkan, dan tag `v1.6.0` dibuat GitHub di `747234d`. Tag itu
+menjalankan workflow rilis (run 47487349001, sukses; penjaga key 6 tes di kedua sistem), dan
+workflow mengganti kelima aset dengan hasil build-nya sendiri, 8–10 menit sesudah terbit. Ketiga
+berkas yang diunduh dari rilis cocok dengan daftar hash-nya:
+
+- `Onsa_1.6.0_x64-setup.exe` `3c424ba159b76ed5dfbfd27bd4eb0ca1db4677d7bf25709f1140de34887e456d`
+- `Onsa_1.6.0_amd64.deb` `62422ce0b75f1a7c3c83cd40332e7ea1efe0f150d12ff7067d57aabd675a39f9`
+- `Onsa_1.6.0_amd64.AppImage` `d85f882e50c19269c291bc325cf98c06d5dd5d45b3d4333c7ac14ba5edef5d46`
+
+Halaman Onsa di situs portofolio diperbarui ke v1.6.0 (repo myu-porto, `e8ec63e`).

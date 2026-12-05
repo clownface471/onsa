@@ -55,7 +55,7 @@ menggagalkan rilis yang membukanya. Diuji di Windows, dan sisi Linux di WSL.
 **v1.5.1** hanya membawa ikon final, yang digambar dari sketsa pemilik proyek, dan perbaikan
 dokumen. Tidak ada fitur baru.
 
-**v1.6.0 "Lirik"** berisi **M17**: mencari lirik banyak lagu sekaligus (seluruh library,
+**v1.6.0 "Lirik" (selesai)** berisi **M17**: mencari lirik banyak lagu sekaligus (seluruh library,
 satu daftar, atau satu folder), dengan laporan di akhir; menempel dan merapikan lirik sendiri;
 dan menyinkronkannya dengan mengetuk sambil lagunya diputar. Lirik yang sudah ada tidak diganti
 tanpa persetujuan. Timer tidur "di akhir lagu" kini berhenti tepat di akhir lagu.
