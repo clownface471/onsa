@@ -2584,3 +2584,36 @@ Library → tambah folder → pilih folder musik di dialog → pastikan scan ber
 di halaman Rapikan, tombol pilih folder membuka dialog dan folder terpilih tampil sebagai scope.
 
 **Tertunda**: tidak ada untuk I4. Berikutnya I5, sesudah pemilik proyek mengonfirmasi.
+
+## 2026-12-06 · I5: pagar desktop (RENCANA-INTI)
+
+**Selesai** (satu modul per commit):
+
+1. `inspection` → `src-tauri/src/desktop/inspection.rs`; rujukan path di CI, skrip, CLAUDE.md,
+   dan `Cargo.toml` ikut diperbarui.
+2. `tray`, beserta command `tray_setup` (pindah dari `commands.rs`).
+3. `media` (souvlaki); `Host::now_playing` memanggilnya hanya di `cfg(desktop)`.
+4. Bagian jendela dari `session` → `desktop/window.rs`: `WindowMode`, ukuran/letak, mini
+   player, `window_set_mini`, `remember_window`, `close_to_tray`. Di `session.rs` tinggal
+   `save`, `load`, dan `MAIN_WINDOW`. `app_state` membaca mode mini lewat `AppHandle`.
+5. `open`, beserta plugin single-instance.
+6. `acoustid` (`Fpcalc`), 7. `sources`, 8. `ytdlp`, 9. `downloads`.
+10. `onsa-library`: `trash` hanya dipasang di luar Android/iOS. Di sana setiap tempat dijawab
+    `NoTrashHere`, jadi tidak ada berkas yang dihapus.
+
+`src-tauri/src/desktop/` dipasang dengan `#[cfg(desktop)]` (diset `tauri-build`). `lib.rs`
+mengimpor ulang nama modulnya, jadi jalur `crate::tray` dan seterusnya tetap. Pemanggilan dari
+kode bersama (setup, daftar handler, `player.rs`, `app_state`) juga diberi `#[cfg(desktop)]`.
+Nama command dan event tidak berubah, tidak ada migrasi, tidak ada teks UI baru.
+
+**Pemeriksaan** (Windows): `cargo fmt --check` bersih; clippy workspace dan `-p onsa
+--features test-harness` bersih; `cargo test --workspace` 475 lulus, 0 gagal (rekaman tes
+patokan tidak berubah); `npm run check` 0 galat, 0 peringatan. Sisi Linux lewat CI.
+
+**Tidak dijalankan**: uji di build uji dan layout-check, atas permintaan pemilik proyek (akan
+dites sesudah semuanya stabil). Tidak ada berkas `ui/` yang berubah. `cargo check` untuk
+Android belum bisa di mesin ini (tidak ada NDK untuk `libsqlite3-sys`); itu tugas job CI I6.
+
+**Tertunda**: `src-tauri` belum bisa dikompilasi untuk Android. `online.rs` (command
+`program_*`, fpcalc) dan dependensi `onsa-downloader`/souvlaki/single-instance masih dipakai
+tanpa syarat. Itu bagian milestone aplikasi Android, bukan I6 (yang hanya mengecek crate inti).

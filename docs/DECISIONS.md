@@ -1623,3 +1623,26 @@ aplikasi.
     `src-tauri`; isi rekamannya tidak berubah.
 - **Alasan**: perubahan terkecil yang mengeluarkan Tauri dari logika ini tanpa mengubah nama,
   argumen, jawaban, atau event apa pun.
+
+## 2026-12-06 · Pagar desktop di `src-tauri/src/desktop/` (I5)
+
+- **Konteks**: I5 mengumpulkan yang khusus desktop di balik `cfg(desktop)` tanpa mengubah
+  perilaku desktop.
+- **Keputusan**:
+  - Modul dipindah apa adanya ke `src-tauri/src/desktop/`. `lib.rs` memasangnya dengan
+    `#[cfg(desktop)] mod desktop;` dan `#[cfg(desktop)] use desktop::{…};`, jadi semua jalur
+    `crate::tray`, `crate::downloads`, dan lainnya tetap berlaku.
+  - Command yang hanya untuk desktop (`tray_setup`, `window_set_mini`) pindah ke modulnya, dan
+    entri di `generate_handler!` diberi `#[cfg(desktop)]`. Tauri 2.11 menerima atribut itu, dan
+    tes patokan tetap membaca nama yang sama.
+  - `session.rs` dipecah: bagian jendela ke `desktop/window.rs`; `save`, `load`, dan
+    `MAIN_WINDOW` tetap bersama (dipakai pemutar dan layar galat saat mulai).
+  - `app_state` menerima `AppHandle` sebagai ganti `State<WindowMode>`. Keduanya diisi Tauri,
+    jadi argumen IPC-nya sama; di luar desktop `mini` selalu `false`.
+  - `delete.rs`: di Android/iOS crate `trash` tidak dipasang dan setiap tempat dijawab
+    `NoTrashHere`. Janji "tidak pernah menghapus permanen" tetap berlaku.
+  - `online.rs` tidak dipindah (tidak ada di daftar I5). Ia masih memakai `onsa-downloader` dan
+    `Fpcalc`, jadi `src-tauri` belum terkompilasi untuk Android. Ini dibereskan saat aplikasi
+    Android dibuat.
+- **Alasan**: perubahan terkecil yang memagari kode desktop sambil menjaga nama, argumen,
+  jawaban, dan event tetap sama.
