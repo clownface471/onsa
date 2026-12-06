@@ -2617,3 +2617,20 @@ Android belum bisa di mesin ini (tidak ada NDK untuk `libsqlite3-sys`); itu tuga
 **Tertunda**: `src-tauri` belum bisa dikompilasi untuk Android. `online.rs` (command
 `program_*`, fpcalc) dan dependensi `onsa-downloader`/souvlaki/single-instance masih dipakai
 tanpa syarat. Itu bagian milestone aplikasi Android, bukan I6 (yang hanya mengecek crate inti).
+
+CI run 47599331650 hijau untuk I5: check Windows dan Linux, licences, paket Linux, dan instal .deb.
+
+## 2026-12-06 · I6: cek kompilasi Android di CI (RENCANA-INTI)
+
+**Selesai**: job `android core (cargo check)` di `.github/workflows/ci.yml` menjalankan
+`cargo check --target aarch64-linux-android -p onsa-audio -p onsa-library -p onsa-lyrics
+-p onsa-core` dengan `RUSTFLAGS=-D warnings`. Compiler C diambil dari NDK yang ada di runner
+(API 29 = Android 10), untuk `libsqlite3-sys` dan `aws-lc-sys`. Job desktop tidak diubah.
+
+**Verifikasi**: sebelum masuk `main`, job dicoba sendirian di branch sementara
+(`i6-android-trial`, run 47599419117): hijau dalam 1 menit 4 detik. Di log, keempat crate Onsa
+tercantum sebagai "Checking", dan `trash` tidak ikut dikompilasi, jadi cabang `delete.rs` dari I5
+yang berlaku. Branch itu sudah dihapus. Hasil CI di `main` dicatat di bawah.
+
+**Tertunda**: rencana RENCANA-INTI selesai sampai I6. Berikutnya M7b (keputusan 2026-12-04 no.
+8), atau milestone aplikasi Android, tergantung keputusan pemilik proyek.

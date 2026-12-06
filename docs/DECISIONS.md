@@ -1646,3 +1646,14 @@ aplikasi.
     Android dibuat.
 - **Alasan**: perubahan terkecil yang memagari kode desktop sambil menjaga nama, argumen,
   jawaban, dan event tetap sama.
+
+## 2026-12-06 · Cek kompilasi Android memakai NDK di runner (I6)
+
+- **Konteks**: `rusqlite` (bundled) dan `aws-lc-sys` (TLS untuk `reqwest`) mengompilasi kode C,
+  jadi `cargo check` untuk Android butuh compiler C untuk target itu.
+- **Keputusan**: pakai NDK yang sudah terpasang di `ubuntu-latest` (`ANDROID_NDK_LATEST_HOME`),
+  lewat `CC_`/`CXX_`/`AR_aarch64_linux_android` dengan clang API 29, tanpa action atau unduhan
+  tambahan. Hanya `aarch64-linux-android`, dan dengan `-D warnings`, supaya kode mati di balik
+  `cfg` ikut ketahuan.
+- **Alasan**: tidak menambah dependensi CI, dan cukup untuk syarat I6. Target lain (armv7,
+  x86_64) ditambahkan bila aplikasi Android sungguhan dibuat.
