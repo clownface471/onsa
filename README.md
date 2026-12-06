@@ -60,8 +60,13 @@ satu daftar, atau satu folder), dengan laporan di akhir; menempel dan merapikan 
 dan menyinkronkannya dengan mengetuk sambil lagunya diputar. Lirik yang sudah ada tidak diganti
 tanpa persetujuan. Timer tidur "di akhir lagu" kini berhenti tepat di akhir lagu.
 
+**v1.6.1** menutup v1.6 "Lirik & metadata" dengan **M7b**: sampul bisa diekspor, dihapus, dan
+ditanam ke berkas saat ditulis (paling besar 1200 px, atau ukuran asli bila dipilih); total
+trek, total disk, dan komentar bisa diedit; dan edit massal menampilkan field yang isinya
+berbeda sebagai "(beragam)".
+
 Garis berikutnya ada di [`docs/SPEC.md`](docs/SPEC.md) §15 dan
-[`docs/PROGRESS.md`](docs/PROGRESS.md): sisa v1.6 (M7b, sampul), lalu v1.7 "Video".
+[`docs/PROGRESS.md`](docs/PROGRESS.md): v1.7 "Video".
 
 ## Memasang di Linux
 
@@ -73,15 +78,15 @@ belum dirilis bisa diambil dari artifact **onsa-linux-packages** di jalannya CI 
 **.deb** (Debian, Ubuntu, dan turunannya) — `apt` yang mengurus dependensinya:
 
 ```sh
-sudo apt install ./Onsa_1.6.0_amd64.deb
+sudo apt install ./Onsa_1.6.1_amd64.deb
 onsa
 ```
 
 **AppImage** — satu berkas, jalan di tempatnya diletakkan:
 
 ```sh
-chmod +x Onsa_1.6.0_amd64.AppImage
-./Onsa_1.6.0_amd64.AppImage
+chmod +x Onsa_1.6.1_amd64.AppImage
+./Onsa_1.6.1_amd64.AppImage
 ```
 
 AppImage butuh FUSE untuk memasang dirinya sendiri. Di sistem yang tidak punya (`libfuse2`
@@ -107,7 +112,7 @@ lalu di dalam Ubuntu-nya:
 
 ```sh
 sudo apt update
-sudo apt install ./Onsa_1.6.0_amd64.deb
+sudo apt install ./Onsa_1.6.1_amd64.deb
 onsa
 ```
 
