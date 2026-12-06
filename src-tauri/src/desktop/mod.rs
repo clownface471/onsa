@@ -3,3 +3,4 @@
 //! build of the shell leaves all of this out.
 
 pub mod inspection;
+pub mod tray;

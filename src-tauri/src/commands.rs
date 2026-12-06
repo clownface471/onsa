@@ -32,7 +32,6 @@ use crate::settings::{
 };
 use crate::sleep::{self, SleepTimer};
 use crate::theme::{self, Theme};
-use crate::tray::{self, TrayLabels};
 
 /// Points on an EQ response curve.
 const CURVE_POINTS: usize = 240;
@@ -852,16 +851,6 @@ pub fn sleep_cancel(app: AppHandle, timer: State<'_, SleepTimer>) -> Result<(), 
 #[tauri::command]
 pub fn sleep_status(timer: State<'_, SleepTimer>) -> sleep::Status {
     timer.status()
-}
-
-/// Builds the tray icon with the interface's own words, and again when the
-/// language changes (SPEC §13).
-#[tauri::command]
-pub fn tray_setup(app: AppHandle, labels: TrayLabels) -> Result<(), ErrorCode> {
-    tray::build(&app, &labels).map_err(|error| {
-        tracing::warn!("the tray icon cannot be built: {error}");
-        ErrorCode::Io
-    })
 }
 
 /// Chooses whether closing the window leaves Onsa in the tray.

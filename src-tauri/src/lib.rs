@@ -29,12 +29,11 @@ mod sleep;
 mod sources;
 mod startup;
 mod tidy;
-mod tray;
 mod ytdlp;
 
 // What only the desktop has, under the names it had before it moved there.
 #[cfg(desktop)]
-use desktop::inspection;
+use desktop::{inspection, tray};
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
@@ -136,7 +135,8 @@ pub fn run() -> Result<()> {
             commands::autoeq_import,
             commands::autoeq_export,
             commands::window_set_mini,
-            commands::tray_setup,
+            #[cfg(desktop)]
+            tray::tray_setup,
             commands::sleep_arm,
             commands::sleep_cancel,
             commands::sleep_status,

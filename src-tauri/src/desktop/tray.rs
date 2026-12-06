@@ -9,6 +9,8 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
+use crate::error::ErrorCode;
+
 use crate::player::Player;
 use crate::session::MAIN_WINDOW;
 
@@ -115,4 +117,14 @@ pub fn show_window(app: &AppHandle) {
     let _ = window.unminimize();
     let _ = window.set_focus();
     crate::window_visible(app, true);
+}
+
+/// Builds the tray icon with the interface's own words, and again when the
+/// language changes (SPEC §13).
+#[tauri::command]
+pub fn tray_setup(app: AppHandle, labels: TrayLabels) -> Result<(), ErrorCode> {
+    build(&app, &labels).map_err(|error| {
+        tracing::warn!("the tray icon cannot be built: {error}");
+        ErrorCode::Io
+    })
 }
