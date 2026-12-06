@@ -134,6 +134,39 @@ jobs:
         working-directory: src-tauri
         run: npx --prefix ../ui tauri build --debug --no-bundle
 
+  # The shared core still compiles for Android (RENCANA-INTI I6): the
+  # crates a phone build would share with the desktop, checked only. No
+  # Android application is built, and the desktop jobs are untouched. The
+  # runner's NDK supplies the C compiler that SQLite and the TLS library
+  # need; API 29 is Android 10, the oldest Onsa will support.
+  android:
+    name: android core (cargo check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUSTFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+      - name: Point the C compiler at the NDK
+        run: |
+          bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          {
+            echo "ANDROID_NDK_ROOT=$ANDROID_NDK_LATEST_HOME"
+            echo "CC_aarch64_linux_android=$bin/aarch64-linux-android29-clang"
+            echo "CXX_aarch64_linux_android=$bin/aarch64-linux-android29-clang++"
+            echo "AR_aarch64_linux_android=$bin/llvm-ar"
+          } >> "$GITHUB_ENV"
+      - name: cargo check
+        run: >
+          cargo check --target aarch64-linux-android
+          -p onsa-audio -p onsa-library -p onsa-lyrics -p onsa-core
+
   # The Linux packages themselves, on every push to main. A package that is
   # only ever built at a release is a package whose first test is a release,
   # so it is built here and left as something anybody can download and try.
