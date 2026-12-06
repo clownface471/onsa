@@ -21,7 +21,6 @@ mod logging;
 mod lyrics;
 mod matching;
 mod online;
-mod open;
 mod player;
 mod session;
 mod sleep;
@@ -32,7 +31,7 @@ mod ytdlp;
 
 // What only the desktop has, under the names it had before it moved there.
 #[cfg(desktop)]
-use desktop::{inspection, media, tray, window};
+use desktop::{inspection, media, open, tray, window};
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
@@ -54,15 +53,17 @@ pub fn run() -> Result<()> {
     // outside Onsa may open a debugging port into it (see `inspection`).
     #[cfg(desktop)]
     inspection::close();
-    tauri::Builder::default()
-        // A second Onsa hands its files to the one already running (SPEC §13).
-        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            tray::show_window(app);
-            let paths = open::from_arguments(argv);
-            if !paths.is_empty() {
-                open::accept(app, paths);
-            }
-        }))
+    let builder = tauri::Builder::default();
+    // A second Onsa hands its files to the one already running (SPEC §13).
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+        tray::show_window(app);
+        let paths = open::from_arguments(argv);
+        if !paths.is_empty() {
+            open::accept(app, paths);
+        }
+    }));
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .register_uri_scheme_protocol("onsa", library::cover_protocol)
@@ -366,9 +367,12 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     media::start(app.handle());
 
     // Files given on the command line, as "Open with Onsa" does.
-    let opened = open::from_arguments(std::env::args().collect::<Vec<_>>());
-    if !opened.is_empty() {
-        open::accept(app.handle(), opened);
+    #[cfg(desktop)]
+    {
+        let opened = open::from_arguments(std::env::args().collect::<Vec<_>>());
+        if !opened.is_empty() {
+            open::accept(app.handle(), opened);
+        }
     }
     Ok(())
 }

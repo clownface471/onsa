@@ -4,5 +4,6 @@
 
 pub mod inspection;
 pub mod media;
+pub mod open;
 pub mod tray;
 pub mod window;
