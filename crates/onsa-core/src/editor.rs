@@ -22,20 +22,19 @@ use crate::library::LibraryService;
 use crate::tidy::{field_of, ReportDto, SummaryDto};
 
 /// The fields this editor offers, in the order it shows them.
-///
-/// Track total, disc total and comment are missing because Onsa cannot hold
-/// an override for them yet; they arrive with the rest of §8 (see
-/// `docs/PROGRESS.md`).
 pub const FIELDS: &[&str] = &[
     "title",
     "artist",
     "album",
     "album_artist",
     "track_number",
+    "track_total",
     "disc_number",
+    "disc_total",
     "year",
     "genre",
     "composer",
+    "comment",
     "lyrics",
 ];
 
@@ -131,9 +130,10 @@ pub fn fields<E>(library: &LibraryService<E>, track_id: i64) -> Result<TrackFiel
         let edit = edits.iter().find(|edit| edit.field == *name);
         // The library's view already answers with the override where there
         // is one — but only for the fields every list query needs. The
-        // composer and the lyrics are not among them (a song's words in
-        // every row of a list would be absurd), so for those the editor
-        // reads the file itself, which is what it is editing anyway.
+        // totals, the composer, the comment and the lyrics are not among
+        // them (a song's words in every row of a list would be absurd), so
+        // for those the editor reads the file itself, which is what it is
+        // editing anyway.
         let shown = match *name {
             "title" => track.title.clone(),
             "artist" => track.artist.clone(),
@@ -143,7 +143,7 @@ pub fn fields<E>(library: &LibraryService<E>, track_id: i64) -> Result<TrackFiel
             "disc_number" => track.disc_number.map(|value| value.to_string()),
             "year" => track.year.map(|value| value.to_string()),
             "genre" => track.genre.clone(),
-            "composer" | "lyrics" => match edit {
+            "track_total" | "disc_total" | "composer" | "comment" | "lyrics" => match edit {
                 Some(edit) => edit.value.clone(),
                 None => onsa_library::write::read_field(std::path::Path::new(&track.path), name)
                     .unwrap_or_default(),
@@ -259,10 +259,5 @@ mod tests {
             field_of(name).unwrap_or_else(|_| panic!("{name} should be a field"));
         }
         assert!(field_of("nonsense").is_err());
-        // The three §8 has yet to reach are refused rather than silently
-        // doing nothing.
-        for later in ["track_total", "disc_total", "comment"] {
-            assert!(field_of(later).is_err(), "{later}");
-        }
     }
 }

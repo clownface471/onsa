@@ -214,10 +214,13 @@ pub fn field_of(name: &str) -> Result<Field, ErrorCode> {
         "album" => Field::Album,
         "album_artist" => Field::AlbumArtist,
         "track_number" => Field::TrackNumber,
+        "track_total" => Field::TrackTotal,
         "disc_number" => Field::DiscNumber,
+        "disc_total" => Field::DiscTotal,
         "year" => Field::Year,
         "genre" => Field::Genre,
         "composer" => Field::Composer,
+        "comment" => Field::Comment,
         "lyrics" => Field::Lyrics,
         _ => return Err(ErrorCode::Library),
     })

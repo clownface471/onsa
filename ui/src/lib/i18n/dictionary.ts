@@ -522,6 +522,9 @@ const id = {
 	'field.bitrate': 'Bitrate (kbit/s)',
 	'field.has_cover': 'Cover',
 	'field.lyrics': 'Lirik',
+	'field.track_total': 'Total trek',
+	'field.disc_total': 'Total disk',
+	'field.comment': 'Komentar',
 
 	'editor.open': 'Sunting tag…',
 	'editor.title': 'Sunting tag',
@@ -539,7 +542,6 @@ const id = {
 	'editor.gainTrack': 'Lagu',
 	'editor.gainAlbum': 'Album',
 	'editor.peak': 'puncak {value}',
-	'editor.laterFields': 'Total trek, total disk, dan komentar belum bisa diubah di versi ini.',
 	'field.has_artist': 'Tag artis',
 
 	'op.contains': 'mengandung',
@@ -1851,6 +1853,9 @@ const en: Record<MessageKey, string> = {
 	'field.bitrate': 'Bitrate (kbit/s)',
 	'field.has_cover': 'Cover',
 	'field.lyrics': 'Lyrics',
+	'field.track_total': 'Track total',
+	'field.disc_total': 'Disc total',
+	'field.comment': 'Comment',
 
 	'editor.open': 'Edit tags…',
 	'editor.title': 'Edit tags',
@@ -1868,7 +1873,6 @@ const en: Record<MessageKey, string> = {
 	'editor.gainTrack': 'Track',
 	'editor.gainAlbum': 'Album',
 	'editor.peak': 'peak {value}',
-	'editor.laterFields': 'Track total, disc total and comment cannot be changed in this version.',
 	'field.has_artist': 'Artist tag',
 
 	'op.contains': 'contains',

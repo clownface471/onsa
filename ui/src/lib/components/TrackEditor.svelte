@@ -31,7 +31,7 @@
 	const { trackId, onclose }: Props = $props();
 
 	/** The fields that are a line, not a paragraph. */
-	const SHORT = ['track_number', 'disc_number', 'year'];
+	const SHORT = ['track_number', 'track_total', 'disc_number', 'disc_total', 'year'];
 
 	let track = $state<TrackFields | null>(null);
 	let typed = $state<Record<string, string>>({});
@@ -162,8 +162,6 @@
 			{/each}
 		</div>
 
-		<p class="note muted later">{t('editor.laterFields')}</p>
-
 		<section class="gain">
 			<h3 class="label">{t('editor.gain')}</h3>
 			{#if gainShown}
@@ -276,10 +274,6 @@
 
 	.revert {
 		white-space: nowrap;
-	}
-
-	.later {
-		margin: 12px 0 0;
 	}
 
 	.gain {

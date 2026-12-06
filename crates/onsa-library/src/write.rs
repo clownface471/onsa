@@ -26,10 +26,13 @@ pub const WRITABLE: &[&str] = &[
     "album",
     "album_artist",
     "track_number",
+    "track_total",
     "disc_number",
+    "disc_total",
     "year",
     "genre",
     "composer",
+    "comment",
     "lyrics",
 ];
 
@@ -51,7 +54,10 @@ pub fn read_field(path: &Path, field: &str) -> Result<Option<String>> {
         "album" => tag.album().map(|value| value.to_string()),
         "album_artist" => tag.get_string(ItemKey::AlbumArtist).map(str::to_string),
         "track_number" => tag.track().map(|value| value.to_string()),
+        "track_total" => tag.track_total().map(|value| value.to_string()),
         "disc_number" => tag.disk().map(|value| value.to_string()),
+        "disc_total" => tag.disk_total().map(|value| value.to_string()),
+        "comment" => tag.comment().map(|value| value.to_string()),
         // A year can be stored as a date or on its own; both read back
         // as the year alone, which is what Onsa keeps.
         "year" => tag
@@ -108,6 +114,18 @@ fn set_field(tag: &mut Tag, field: &str, value: Option<&str>) -> Result<()> {
         "disc_number" => match number(value)? {
             Some(value) => tag.set_disk(value),
             None => tag.remove_disk(),
+        },
+        "track_total" => match number(value)? {
+            Some(value) => tag.set_track_total(value),
+            None => tag.remove_track_total(),
+        },
+        "disc_total" => match number(value)? {
+            Some(value) => tag.set_disk_total(value),
+            None => tag.remove_disk_total(),
+        },
+        "comment" => match value {
+            Some(value) => tag.set_comment(value.to_string()),
+            None => tag.remove_comment(),
         },
         "year" => {
             tag.remove_key(ItemKey::Year);
@@ -238,7 +256,10 @@ pub fn write_fields(path: &Path, fields: &[(String, Option<String>)]) -> Result<
 /// Numbers are compared as numbers: a tag that is given `05` hands back `5`,
 /// and that is the same track number, not a failed write.
 fn same_value(field: &str, wanted: Option<&str>, got: Option<&str>) -> bool {
-    let number = matches!(field, "track_number" | "disc_number" | "year");
+    let number = matches!(
+        field,
+        "track_number" | "track_total" | "disc_number" | "disc_total" | "year"
+    );
     match (wanted, got) {
         (None, None) => true,
         (Some(wanted), Some(got)) if number => {

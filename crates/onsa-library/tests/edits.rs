@@ -50,6 +50,21 @@ fn song_bare(path: &Path) {
     std::fs::write(path, bytes).unwrap();
 }
 
+/// A very short silent MP3: MPEG-1 Layer III frames at 128 kbit/s with
+/// nothing in them. ID3v2 is at home here, which it is not in a WAV (lofty
+/// loses a second ID3v2 write into one).
+fn mp3_bare(path: &Path) {
+    let mut bytes = Vec::new();
+    for _ in 0..20 {
+        bytes.extend_from_slice(&[0xFF, 0xFB, 0x90, 0x00]);
+        bytes.extend_from_slice(&[0u8; 413]);
+    }
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).unwrap();
+    }
+    std::fs::write(path, bytes).unwrap();
+}
+
 /// The same, with a title and an artist on it.
 fn song(path: &Path, title: &str, artist: &str) {
     song_bare(path);
@@ -422,6 +437,43 @@ fn what_was_written_is_read_back_before_the_original_is_replaced() {
     // Taking a field away is a change the check has to accept as well.
     write::write_fields(&file, &[("year".into(), None)]).unwrap();
     assert_eq!(write::read_field(&file, "year").unwrap(), None);
+}
+
+#[test]
+fn the_totals_and_the_comment_are_written_and_read_back() {
+    let dir = temp_dir("totals");
+    let file = dir.join("satu.mp3");
+    mp3_bare(&file);
+    let mut tag = Tag::new(TagType::Id3v2);
+    tag.set_title("Satu".into());
+    tag.save_to_path(&file, WriteOptions::default()).unwrap();
+
+    write::write_fields(
+        &file,
+        &[
+            ("track_number".into(), Some("3".into())),
+            ("track_total".into(), Some("12".into())),
+            ("disc_number".into(), Some("1".into())),
+            ("disc_total".into(), Some("2".into())),
+            ("comment".into(), Some("Rekaman rumah".into())),
+        ],
+    )
+    .unwrap();
+    for (field, wanted) in [
+        ("track_total", "12"),
+        ("disc_total", "2"),
+        ("comment", "Rekaman rumah"),
+        ("track_number", "3"),
+    ] {
+        assert_eq!(
+            write::read_field(&file, field).unwrap().as_deref(),
+            Some(wanted),
+            "{field}"
+        );
+    }
+
+    write::write_fields(&file, &[("comment".into(), None)]).unwrap();
+    assert_eq!(write::read_field(&file, "comment").unwrap(), None);
 }
 
 #[test]

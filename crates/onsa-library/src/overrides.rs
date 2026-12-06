@@ -47,14 +47,20 @@ pub enum Field {
     AlbumArtist,
     /// Track number.
     TrackNumber,
+    /// How many tracks the release has.
+    TrackTotal,
     /// Disc number.
     DiscNumber,
+    /// How many discs the release has.
+    DiscTotal,
     /// Year.
     Year,
     /// Genre.
     Genre,
     /// Composer.
     Composer,
+    /// A free comment.
+    Comment,
     /// The song's words, kept in the file's own lyrics tag (SPEC §8, §10).
     Lyrics,
 }
@@ -71,10 +77,13 @@ impl Field {
             Self::Album => "album",
             Self::AlbumArtist => "album_artist",
             Self::TrackNumber => "track_number",
+            Self::TrackTotal => "track_total",
             Self::DiscNumber => "disc_number",
+            Self::DiscTotal => "disc_total",
             Self::Year => "year",
             Self::Genre => "genre",
             Self::Composer => "composer",
+            Self::Comment => "comment",
             Self::Lyrics => "lyrics",
         }
     }
