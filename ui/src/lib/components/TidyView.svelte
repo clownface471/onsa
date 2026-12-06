@@ -15,7 +15,8 @@
 		type Suggestion,
 		type TidyChange,
 		type TidyReport,
-		type TidySummary
+		type TidySummary,
+		type Track
 	} from '$lib/backend';
 	import { fileName, relativeTo } from '$lib/format';
 	import { t } from '$lib/i18n/index.svelte';
@@ -90,8 +91,41 @@
 
 	/** The fields a bulk edit can set. */
 	const FIELDS = ['artist', 'album', 'album_artist', 'genre', 'year'] as const;
-	let field = $state<string>('artist');
-	let value = $state('');
+	type BulkField = (typeof FIELDS)[number];
+
+	function shownOf(track: Track, name: BulkField): string {
+		const value = {
+			artist: track.artist,
+			album: track.album,
+			album_artist: track.albumArtist,
+			genre: track.genre,
+			year: track.year
+		}[name];
+		return value === null ? '' : String(value);
+	}
+
+	/**
+	 * What the songs in scope share, field by field: the value they all
+	 * have, or null when they differ (SPEC section 8). A field that differs
+	 * is shown as "(varies)" and left alone unless something is typed.
+	 */
+	const shared = $derived(
+		Object.fromEntries(
+			FIELDS.map((name) => {
+				const values = new Set(scope.tracks.map((track) => shownOf(track, name)));
+				return [name, values.size <= 1 ? ([...values][0] ?? '') : null];
+			})
+		) as Record<BulkField, string | null>
+	);
+	let typed = $state<Record<string, string>>({});
+
+	// A new scope starts the form again from what its songs say.
+	$effect(() => {
+		typed = Object.fromEntries(FIELDS.map((name) => [name, shared[name] ?? '']));
+	});
+
+	/** The fields where something other than what is there was typed. */
+	const edited = $derived(FIELDS.filter((name) => (typed[name] ?? '') !== (shared[name] ?? '')));
 
 	let pattern = $state('{album_artist}/{album}/{track:02} {title}');
 	let root = $state('');
@@ -125,8 +159,7 @@
 	// a suggestion counts as changing what is being asked for.
 	$effect(() => {
 		void job;
-		void field;
-		void value;
+		void edited;
 		void pattern;
 		void root;
 		void asked;
@@ -146,12 +179,10 @@
 	const ids = $derived(scope.tracks.map((track) => track.id));
 
 	function changes(): TidyChange[] {
-		const wanted = value.trim();
-		return ids.map((trackId) => ({
-			trackId,
-			field,
-			value: wanted === '' ? null : wanted
-		}));
+		return edited.flatMap((field) => {
+			const wanted = (typed[field] ?? '').trim();
+			return ids.map((trackId) => ({ trackId, field, value: wanted === '' ? null : wanted }));
+		});
 	}
 
 	async function look(): Promise<void> {
@@ -217,7 +248,8 @@
 			return;
 		}
 		if (job === 'edit') {
-			report = await applyEdits(t('tidy.noteEdit', { field: t(`field.${field}` as never) }), changes());
+			const names = edited.map((field) => t(`field.${field}` as never)).join(', ');
+			report = await applyEdits(t('tidy.noteEdit', { field: names }), changes());
 		} else if (job === 'write') {
 			report = await writeToFiles(t('tidy.noteWrite'), ids);
 		} else if (job === 'move') {
@@ -277,20 +309,19 @@
 	<section class="job">
 		{#if job === 'edit'}
 			<p class="muted what">{t('tidy.editWhat')}</p>
-			<div class="row">
-				<label class="inline">
-					<span class="label">{t('rules.field')}</span>
-					<select class="field" bind:value={field}>
-						{#each FIELDS as name (name)}
-							<option value={name}>{t(`field.${name}` as never)}</option>
-						{/each}
-					</select>
-				</label>
-				<label class="inline grow">
-					<span class="label">{t('rules.value')}</span>
-					<input class="field grow" type="text" bind:value placeholder={t('tidy.valueEmpty')} />
-				</label>
-			</div>
+			{#each FIELDS as name (name)}
+				<div class="row">
+					<label class="inline grow">
+						<span class="label bulk-name">{t(`field.${name}` as never)}</span>
+						<input
+							class="field grow"
+							type="text"
+							bind:value={typed[name]}
+							placeholder={shared[name] === null ? t('tidy.varies') : t('tidy.valueEmpty')}
+						/>
+					</label>
+				</div>
+			{/each}
 		{:else if job === 'write'}
 			<p class="muted what">{t('tidy.writeWhat')}</p>
 		{:else if job === 'auto'}
@@ -553,6 +584,12 @@
 	.grow {
 		flex: 1 1 220px;
 		min-width: 0;
+	}
+
+	/* The bulk edit's field names line up, so the values do too. */
+	.bulk-name {
+		flex: none;
+		width: 110px;
 	}
 
 	.moves {

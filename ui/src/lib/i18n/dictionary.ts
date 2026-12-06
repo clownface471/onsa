@@ -631,7 +631,9 @@ const id = {
 	'tidy.moveInto': 'Pindahkan ke',
 	'tidy.moveChoose': 'Pilih folder…',
 	'tidy.moveDialog': 'Pindahkan berkasnya ke folder mana?',
-	'tidy.editWhat': 'Menyetel satu field untuk semua lagu di cakupan. Ini baru tersimpan di Onsa, belum menyentuh file.',
+	'tidy.editWhat':
+		'Menyetel field untuk semua lagu di cakupan. Field yang isinya berbeda-beda ditampilkan "(beragam)" dan dibiarkan kecuali kamu mengisinya. Ini baru tersimpan di Onsa, belum menyentuh file.',
+	'tidy.varies': '(beragam)',
 	'tidy.writeWhat': 'Menulis editan yang masih tersimpan di Onsa ke dalam file itu sendiri.',
 	'tidy.renameWhat': 'Menyusun ulang nama dan folder file menurut pola. Selalu ditampilkan dulu sebelum dijalankan.',
 	'tidy.valueEmpty': 'kosongkan untuk menghapus editan',
@@ -1975,7 +1977,9 @@ const en: Record<MessageKey, string> = {
 	'tidy.moveInto': 'Move into',
 	'tidy.moveChoose': 'Choose folder…',
 	'tidy.moveDialog': 'Which folder should the files move into?',
-	'tidy.editWhat': 'Sets one field on every track in scope. This stays inside Onsa; the files are not touched.',
+	'tidy.editWhat':
+		'Sets fields on every track in scope. A field whose value differs between tracks shows "(varies)" and is left alone unless you fill it in. This stays inside Onsa; the files are not touched.',
+	'tidy.varies': '(varies)',
 	'tidy.writeWhat': 'Writes the edits that are still only in Onsa into the files themselves.',
 	'tidy.renameWhat': 'Lays the files out by a pattern. Always listed before anything moves.',
 	'tidy.valueEmpty': 'leave empty to clear the edit',
