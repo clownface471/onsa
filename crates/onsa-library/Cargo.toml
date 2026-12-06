@@ -16,6 +16,9 @@ serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+
+# A phone has no Recycle Bin or Trash; there `delete.rs` refuses instead.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 trash.workspace = true
 
 [target.'cfg(windows)'.dependencies]

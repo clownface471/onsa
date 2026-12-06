@@ -14,6 +14,9 @@
 //! honours the promise and the real deletion goes ahead; the probe is then
 //! purged so nobody finds Onsa's litter in their Recycle Bin. If it is not
 //! there, nothing of the listener's is deleted and the screen says why.
+//!
+//! A phone has no Recycle Bin or Trash at all, so there every place answers
+//! `NoTrashHere` and nothing is ever deleted (RENCANA-INTI I5).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -23,6 +26,7 @@ use crate::db::Library;
 use crate::error::Result;
 
 /// The name of the file Onsa deletes to find out whether deleting works.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const PROBE: &str = ".onsa-trash-check";
 
 /// Why a file was not deleted.
@@ -181,6 +185,7 @@ fn place_of(dir: &Path) -> PathBuf {
 }
 
 /// Whether two paths name the same folder, as the shell reports them.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn same_folder(one: &Path, other: &Path) -> bool {
     if one == other {
         return true;
@@ -197,6 +202,7 @@ fn same_folder(one: &Path, other: &Path) -> bool {
 /// Finds the probe in the trash and takes it out again.
 ///
 /// Answers whether it was there, which is the whole question.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn probe_landed_in_the_trash(dir: &Path) -> std::result::Result<bool, String> {
     let items = trash::os_limited::list().map_err(|error| error.to_string())?;
     let mine: Vec<trash::TrashItem> = items
@@ -252,6 +258,7 @@ pub fn trash_is_real(dir: &Path) -> std::result::Result<(), Refusal> {
 }
 
 /// The probe itself, without the remembering.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn ask_the_place(dir: &Path) -> std::result::Result<(), Refusal> {
     let probe = dir.join(PROBE);
     // A leftover from a run that was cut short would be found in the trash
@@ -281,6 +288,24 @@ fn ask_the_place(dir: &Path) -> std::result::Result<(), Refusal> {
     }
 }
 
+/// Where there is no trash to ask, deleting is always permanent.
+#[cfg(any(target_os = "android", target_os = "ios"))]
+fn ask_the_place(_dir: &Path) -> std::result::Result<(), Refusal> {
+    Err(Refusal::NoTrashHere)
+}
+
+/// Sends one file to the Recycle Bin or the Trash.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn to_trash(path: &Path) -> std::result::Result<(), String> {
+    trash::delete(path).map_err(|error| error.to_string())
+}
+
+/// Never reached: `ask_the_place` has already refused every place.
+#[cfg(any(target_os = "android", target_os = "ios"))]
+fn to_trash(_path: &Path) -> std::result::Result<(), String> {
+    Err(Refusal::NoTrashHere.to_string())
+}
+
 impl Library {
     /// Sends the files of these tracks to the Recycle Bin or the Trash.
     ///
@@ -308,14 +333,14 @@ impl Library {
                 report.kept.push((path, why));
                 continue;
             }
-            match trash::delete(&path) {
+            match to_trash(&path) {
                 Ok(()) => {
                     self.mark_missing(*track_id)?;
                     tracing::info!(file = %path.display(), "a file went to the Recycle Bin or Trash");
                     report.deleted.push(path);
                 }
                 Err(error) => {
-                    report.kept.push((path, Refusal::Failed(error.to_string())));
+                    report.kept.push((path, Refusal::Failed(error)));
                 }
             }
         }
