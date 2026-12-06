@@ -9,7 +9,6 @@
 mod commands;
 #[cfg(desktop)]
 mod desktop;
-mod downloads;
 mod dto;
 mod editor;
 mod error;
@@ -28,7 +27,7 @@ mod tidy;
 
 // What only the desktop has, under the names it had before it moved there.
 #[cfg(desktop)]
-use desktop::{acoustid, inspection, media, open, sources, tray, window, ytdlp};
+use desktop::{acoustid, downloads, inspection, media, open, sources, tray, window, ytdlp};
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
@@ -183,17 +182,29 @@ pub fn run() -> Result<()> {
             online::match_stop,
             online::tidy_preview_covers,
             online::tidy_apply_covers,
+            #[cfg(desktop)]
             downloads::binaries_status,
+            #[cfg(desktop)]
             downloads::binary_install,
+            #[cfg(desktop)]
             downloads::binary_stop,
+            #[cfg(desktop)]
             downloads::binaries_use_system,
+            #[cfg(desktop)]
             downloads::download_probe,
+            #[cfg(desktop)]
             downloads::download_queue,
+            #[cfg(desktop)]
             downloads::download_set_at_once,
+            #[cfg(desktop)]
             downloads::download_choose_folder,
+            #[cfg(desktop)]
             downloads::download_keep_outside,
+            #[cfg(desktop)]
             downloads::download_resume,
+            #[cfg(desktop)]
             downloads::download_start,
+            #[cfg(desktop)]
             downloads::download_stop,
             lyrics::lyrics_for,
             lyrics::lyrics_state,
@@ -341,7 +352,9 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     let window_state: window::WindowState = session::load(&library, window::WINDOW_KEY);
 
     app.manage(std::sync::Arc::new(matching::Matching::default()));
+    #[cfg(desktop)]
     app.manage(std::sync::Arc::new(downloads::Fetching::default()));
+    #[cfg(desktop)]
     app.manage(std::sync::Arc::new(downloads::Queue::default()));
     #[cfg(desktop)]
     app.manage(std::sync::Arc::new(sources::Sources::default()));
@@ -354,6 +367,7 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     app.manage(WindowMode::default());
     app.manage(sleep::SleepTimer::default());
     // What was left unfinished when Onsa was last closed (SPEC §7.3).
+    #[cfg(desktop)]
     downloads::restore(app.handle());
 
     #[cfg(desktop)]
