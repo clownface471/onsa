@@ -2630,7 +2630,8 @@ CI run 47599331650 hijau untuk I5: check Windows dan Linux, licences, paket Linu
 **Verifikasi**: sebelum masuk `main`, job dicoba sendirian di branch sementara
 (`i6-android-trial`, run 47599419117): hijau dalam 1 menit 4 detik. Di log, keempat crate Onsa
 tercantum sebagai "Checking", dan `trash` tidak ikut dikompilasi, jadi cabang `delete.rs` dari I5
-yang berlaku. Branch itu sudah dihapus. Hasil CI di `main` dicatat di bawah.
+yang berlaku. Branch itu sudah dihapus. Di `main`, run 47600028842 hijau: job Android 1 menit
+5 detik, dan check Windows/Linux, licences, serta paket Linux tetap lulus.
 
 **Tertunda**: rencana RENCANA-INTI selesai sampai I6. Berikutnya M7b (keputusan 2026-12-04 no.
 8), atau milestone aplikasi Android, tergantung keputusan pemilik proyek.
