@@ -32,7 +32,7 @@ mod ytdlp;
 
 // What only the desktop has, under the names it had before it moved there.
 #[cfg(desktop)]
-use desktop::{inspection, media, tray};
+use desktop::{inspection, media, tray, window};
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
@@ -40,12 +40,12 @@ pub use onsa_core::theme;
 use onsa_core::{keys, net, settings};
 
 use anyhow::{Context, Result};
-use tauri::{AppHandle, Manager, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Manager};
 
-use crate::library::LibraryService;
 use crate::logging::Logging;
 use crate::player::Player;
-use crate::session::WindowMode;
+#[cfg(desktop)]
+use crate::window::WindowMode;
 
 /// Starts the application: sets up logging, the library and the player,
 /// builds the window and runs until the user closes it.
@@ -133,7 +133,8 @@ pub fn run() -> Result<()> {
             commands::eq_curve,
             commands::autoeq_import,
             commands::autoeq_export,
-            commands::window_set_mini,
+            #[cfg(desktop)]
+            window::window_set_mini,
             #[cfg(desktop)]
             tray::tray_setup,
             commands::sleep_arm,
@@ -337,7 +338,8 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     // The queue and the window come back as they were left (SPEC §13).
     onsa_core::session::restore_queue(&library, &player);
 
-    let window_state: session::WindowState = session::load(&library, session::WINDOW_KEY);
+    #[cfg(desktop)]
+    let window_state: window::WindowState = session::load(&library, window::WINDOW_KEY);
 
     app.manage(std::sync::Arc::new(matching::Matching::default()));
     app.manage(std::sync::Arc::new(downloads::Fetching::default()));
@@ -348,14 +350,16 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     app.manage(logging);
     app.manage(library);
     app.manage(player);
+    #[cfg(desktop)]
     app.manage(WindowMode::default());
     app.manage(sleep::SleepTimer::default());
     // What was left unfinished when Onsa was last closed (SPEC §7.3).
     downloads::restore(app.handle());
 
-    if let Some(window) = app.get_webview_window(session::MAIN_WINDOW) {
-        session::restore_window(&window, &window_state, &app.state::<WindowMode>());
-        remember_window(app.handle().clone(), window);
+    #[cfg(desktop)]
+    if let Some(main) = app.get_webview_window(session::MAIN_WINDOW) {
+        window::restore_window(&main, &window_state, &app.state::<WindowMode>());
+        window::remember_window(app.handle().clone(), main);
     }
     // The system's media keys and media display (SPEC §13).
     #[cfg(desktop)]
@@ -369,65 +373,11 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     Ok(())
 }
 
-/// Follows the window: its size and place are written down when it loses
-/// focus or closes, files dropped on it are taken, closing can leave Onsa in
-/// the tray (SPEC §13), and a window nobody can see stops the meters and the
-/// visualizer from being analysed at all (SPEC §4.4).
-fn remember_window(app: AppHandle, window: WebviewWindow) {
-    let target = window.clone();
-    window.on_window_event(move |event| match event {
-        WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
-            open::accept(&app, paths.clone());
-        }
-        WindowEvent::CloseRequested { api, .. } => {
-            session::save(
-                &app,
-                session::WINDOW_KEY,
-                &session::window_state(&target, &target.app_handle().state::<WindowMode>()),
-            );
-            if close_to_tray(&app) && tray::exists(&app) {
-                api.prevent_close();
-                let _ = target.hide();
-                window_visible(&app, false);
-            }
-        }
-        WindowEvent::Focused(false) => {
-            session::save(
-                &app,
-                session::WINDOW_KEY,
-                &session::window_state(&target, &target.app_handle().state::<WindowMode>()),
-            );
-        }
-        // Minimising and restoring arrive as a resize; there is no event of
-        // their own. Hiding to the tray is reported by the code that hides.
-        WindowEvent::Resized(_) => {
-            let shown = target.is_minimized().map(|small| !small).unwrap_or(true)
-                && target.is_visible().unwrap_or(true);
-            window_visible(&app, shown);
-            // Every size the window passes through while it is on screen is
-            // a size worth coming back to, so minimising it right before it
-            // closes does not lose where the listener had it.
-            if shown {
-                let mode = app.state::<WindowMode>();
-                mode.seen(session::geometry(&target));
-            }
-        }
-        _ => {}
-    });
-}
-
 /// Tells the player whether the window is on screen.
 pub(crate) fn window_visible(app: &AppHandle, visible: bool) {
     if let Some(player) = app.try_state::<Player>() {
         player.set_window_visible(visible);
     }
-}
-
-/// Whether closing the window should only hide it.
-fn close_to_tray(app: &AppHandle) -> bool {
-    app.try_state::<LibraryService>()
-        .map(|library| session::load::<bool, _>(&library, settings::CLOSE_TO_TRAY_KEY))
-        .unwrap_or(false)
 }
 
 #[cfg(test)]

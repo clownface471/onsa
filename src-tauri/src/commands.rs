@@ -26,7 +26,6 @@ use crate::library::{LibraryService, ScanStatus, PLAYLISTS_EVENT};
 use crate::logging::Logging;
 use crate::net::{self, KeyTest};
 use crate::player::{Player, Snapshot, Watching};
-use crate::session::{self, WindowMode};
 use crate::settings::{
     self, BandPrefs, DisplayPrefs, DspPrefs, MetadataPrefs, OutputPrefs, PlaybackPrefs,
 };
@@ -196,9 +195,9 @@ pub struct AppState {
 /// Reports what the window restores at start.
 #[tauri::command]
 pub fn app_state(
+    app: AppHandle,
     library: State<'_, LibraryService>,
     logging: State<'_, Logging>,
-    mode: State<'_, WindowMode>,
 ) -> Result<AppState, ErrorCode> {
     let (theme_id, locale, has_folders) = library.read(|library| {
         Ok((
@@ -220,7 +219,10 @@ pub fn app_state(
         log_dir: logging.dir().display().to_string(),
         graphic_freqs: GRAPHIC_FREQS,
         max_bands: MAX_BANDS,
-        mini: mode.mini(),
+        #[cfg(desktop)]
+        mini: app.state::<crate::window::WindowMode>().mini(),
+        #[cfg(not(desktop))]
+        mini: false,
         close_to_tray: library
             .read(|library| Ok(settings::load::<bool>(library, settings::CLOSE_TO_TRAY_KEY)))?,
     })
@@ -860,16 +862,6 @@ pub fn set_close_to_tray(
     enabled: bool,
 ) -> Result<(), ErrorCode> {
     library.read(|library| settings::save(library, settings::CLOSE_TO_TRAY_KEY, &enabled))
-}
-
-/// Switches the mini player on or off (SPEC §9.2). The answer is the mode
-/// the window ended up in, which is what the interface shows.
-#[tauri::command]
-pub fn window_set_mini(app: AppHandle, mini: bool) -> Result<bool, ErrorCode> {
-    session::set_mini(&app, mini).map_err(|error| {
-        tracing::warn!("the window mode cannot change: {error}");
-        ErrorCode::Io
-    })
 }
 
 /// Opens the log folder in the file manager.
