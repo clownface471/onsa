@@ -353,6 +353,9 @@ pub struct MetadataPrefs {
     /// The listener's own AcoustID application key, when they have one.
     /// Never sent back to the interface, never logged.
     pub acoustid_key: Option<String>,
+    /// Whether a cover goes into a file as it is, rather than made to fit
+    /// 1200 pixels (SPEC §8). Off: most players never show more.
+    pub keep_full_covers: bool,
 }
 
 /// What Onsa may do about a song's words (SPEC §10, §14).

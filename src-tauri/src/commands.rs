@@ -1213,12 +1213,15 @@ pub struct MetadataDto {
     pub online: bool,
     /// Whether there is an AcoustID key, and where it came from.
     pub acoustid: KeyStatus,
+    /// Whether covers go into files whole rather than made to fit 1200 px.
+    pub keep_full_covers: bool,
 }
 
 fn metadata_dto(prefs: &MetadataPrefs) -> MetadataDto {
     MetadataDto {
         online: prefs.online,
         acoustid: KeyStatus::from(keys::acoustid(prefs.acoustid_key.as_deref()).as_ref()),
+        keep_full_covers: prefs.keep_full_covers,
     }
 }
 
@@ -1237,12 +1240,14 @@ pub fn metadata_get(library: State<'_, LibraryService>) -> Result<MetadataDto, E
 /// Turns the internet on or off for metadata, and stores a key.
 ///
 /// `acoustid_key` left out leaves the stored key alone; an empty one clears
-/// it, which falls back to the environment or the build.
+/// it, which falls back to the environment or the build. The same goes for
+/// `keep_full_covers` left out.
 #[tauri::command]
 pub fn settings_set_metadata(
     app: AppHandle,
     online: bool,
     acoustid_key: Option<String>,
+    keep_full_covers: Option<bool>,
 ) -> Result<MetadataDto, ErrorCode> {
     let library = app.state::<LibraryService>();
     if !online {
@@ -1261,6 +1266,9 @@ pub fn settings_set_metadata(
     if let Some(key) = acoustid_key {
         let key = key.trim().to_string();
         prefs.acoustid_key = (!key.is_empty()).then_some(key);
+    }
+    if let Some(keep) = keep_full_covers {
+        prefs.keep_full_covers = keep;
     }
     library.read(|library| settings::save(library, settings::METADATA_KEY, &prefs))?;
     // The log says that a key was stored, never which one.

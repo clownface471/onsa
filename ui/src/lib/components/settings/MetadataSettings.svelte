@@ -184,6 +184,15 @@
 		}
 	}
 
+	async function keepFull(keep: boolean): Promise<void> {
+		try {
+			prefs = await setMetadata(prefs?.online ?? false, undefined, keep);
+			failure = null;
+		} catch (error) {
+			failure = failureKey(error);
+		}
+	}
+
 	async function save(online: boolean, key?: string): Promise<void> {
 		try {
 			prefs = await setMetadata(online, key);
@@ -209,6 +218,19 @@
 			<span>{t('metadata.online')}</span>
 		</label>
 		<p class="note muted">{t('metadata.onlineHint')}</p>
+	</section>
+
+	<section>
+		<h2 class="label">{t('metadata.covers')}</h2>
+		<label class="row">
+			<input
+				type="checkbox"
+				checked={prefs?.keepFullCovers ?? false}
+				onchange={(event) => keepFull(event.currentTarget.checked)}
+			/>
+			<span>{t('metadata.keepFullCovers')}</span>
+		</label>
+		<p class="note muted">{t('metadata.keepFullCoversHint')}</p>
 	</section>
 
 	<section>

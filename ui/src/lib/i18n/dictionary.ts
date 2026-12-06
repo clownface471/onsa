@@ -542,6 +542,15 @@ const id = {
 	'editor.gainTrack': 'Lagu',
 	'editor.gainAlbum': 'Album',
 	'editor.peak': 'puncak {value}',
+	'editor.cover': 'Sampul',
+	'editor.coverNone': 'Lagu ini tidak punya sampul.',
+	'editor.coverRemove': 'Hapus sampul',
+	'editor.coverRemoved': 'Sampul dihapus di Onsa. Berkasnya baru berubah setelah ditulis.',
+	'editor.coverExport': 'Ekspor sampul…',
+	'editor.coverExportTitle': 'Simpan sampul',
+	'editor.coverExportFilter': 'Gambar',
+	'editor.coverExported': 'Sampul tersimpan.',
+	'editor.coverMissing': 'Gambar sampul ini tidak bisa ditemukan lagi.',
 	'field.has_artist': 'Tag artis',
 
 	'op.contains': 'mengandung',
@@ -580,6 +589,10 @@ const id = {
 	'metadata.online': 'Ambil metadata dari internet',
 	'metadata.onlineHint':
 		'Selama ini mati, Onsa tidak pernah menghubungi layanan mana pun untuk metadata. Setiap usulan dari internet tetap harus kamu setujui sebelum diterapkan.',
+	'metadata.covers': 'Sampul di berkas',
+	'metadata.keepFullCovers': 'Tanam sampul dengan ukuran aslinya',
+	'metadata.keepFullCoversHint':
+		'Saat ditulis ke berkas, sampul yang lebih besar dari 1200 piksel diperkecil dulu supaya berkasnya tidak membengkak. Nyalakan ini untuk menanam gambar aslinya apa adanya.',
 	'metadata.acoustid': 'Kunci AcoustID',
 	'metadata.acoustidHint':
 		'AcoustID mengenali lagu dari suaranya sendiri, berguna untuk file tanpa tag. Kuncinya gratis: daftarkan aplikasi di acoustid.org/new-application, lalu salin "application API key" dari acoustid.org/my-applications. Bukan kunci pribadi di halaman akun — itu hanya untuk mengirim fingerprint.',
@@ -1873,6 +1886,15 @@ const en: Record<MessageKey, string> = {
 	'editor.gainTrack': 'Track',
 	'editor.gainAlbum': 'Album',
 	'editor.peak': 'peak {value}',
+	'editor.cover': 'Cover',
+	'editor.coverNone': 'This song has no cover.',
+	'editor.coverRemove': 'Remove cover',
+	'editor.coverRemoved': 'Cover removed in Onsa. The file changes only once it is written.',
+	'editor.coverExport': 'Export cover…',
+	'editor.coverExportTitle': 'Save cover',
+	'editor.coverExportFilter': 'Image',
+	'editor.coverExported': 'Cover saved.',
+	'editor.coverMissing': 'The picture for this cover can no longer be found.',
 	'field.has_artist': 'Artist tag',
 
 	'op.contains': 'contains',
@@ -1911,6 +1933,10 @@ const en: Record<MessageKey, string> = {
 	'metadata.online': 'Look metadata up on the internet',
 	'metadata.onlineHint':
 		'While this is off, Onsa never contacts any service for metadata. Anything the internet suggests still has to be approved before it is applied.',
+	'metadata.covers': 'Covers in files',
+	'metadata.keepFullCovers': 'Put covers in at their original size',
+	'metadata.keepFullCoversHint':
+		'When written to a file, a cover larger than 1200 pixels is made smaller first so the file does not swell. Turn this on to put the original picture in as it is.',
 	'metadata.acoustid': 'AcoustID key',
 	'metadata.acoustidHint':
 		'AcoustID recognises a track from the sound itself, which is what untagged files need. The key is free: register an application at acoustid.org/new-application, then copy the application API key from acoustid.org/my-applications. Not the personal key on the account page — that one only signs fingerprint submissions.',

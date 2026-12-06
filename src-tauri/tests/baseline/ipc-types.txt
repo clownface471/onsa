@@ -37,7 +37,7 @@
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct DownloadPrefs{at_once:u8,folder:Option<String>,outside_ok:Option<String>}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct DspPrefs{replaygain_mode:RgMode,replaygain_preamp_db:f32,replaygain_fallback_db:f32,replaygain_prevent_clipping:bool,eq_enabled:bool,eq_kind:EqKind,graphic_gains:[f64;10],parametric:Vec<BandPrefs>,preamp_db:f32,auto_preamp:bool,limiter_enabled:bool,limiter_release_ms:f32,volume_db:f32,dither:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct LyricsPrefs{online:bool,write_beside:bool}
-#[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct MetadataPrefs{online:bool,acoustid_key:Option<String>}
+#[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct MetadataPrefs{online:bool,acoustid_key:Option<String>,keep_full_covers:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct OutputPrefs{device_id:Option<String>,sample_rate:Option<u32>,match_source:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct PlaybackPrefs{crossfade_seconds:f32,curve:Curve,skip_crossfade_seconds:f32,album_gapless:bool,quality:Quality,buffer:BufferChoice,repeat:RepeatKind,power_save:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct ProgramPrefs{use_system:bool,paths:BTreeMap<String,String>}
@@ -86,7 +86,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct LitColors{on:String,ghost:String,glow:String,secondary:String,meter_face:String,needle:String,knob:String,stripe:String,led:String,highlight:String,highlight_text:String,ground:String,ornament:String,paper:String,paper_edge:String,lcd:String,lcd_ink:String,lcd_edge:String}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct LyricsDto{track_id:i64,source:String,synced:bool,lines:Vec<LineDto>,offset_ms:i64,looking:bool,online:bool,can_ask:bool,beside:bool,unreachable:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct MatchStateDto{#[serde(flatten)]progress:Progress,found:Vec<TrackMatch>,online:bool,key:bool,fingerprinter:bool}
-#[derive(Serialize)]#[serde(rename_all="camelCase")]struct MetadataDto{online:bool,acoustid:KeyStatus}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct MetadataDto{online:bool,acoustid:KeyStatus,keep_full_covers:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Meter{peak_db:[f32;2],clip:bool,limiting:bool,bands:Vec<u8>,peaks:Vec<u8>,centroid_hz:f32}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct MoveDto{track_id:i64,from:String,to:String,clash:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct NameCountDto{name:String,track_count:u32}
@@ -122,7 +122,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SurfaceColors{app:String,body:String,body_highlight:String,well:String,raised:String,line:String,backdrop:Vec<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Theme{id:String,name:LocalizedName,version:u32,builtin:bool,base:Base,fonts:Fonts,color:Colors,shape:Shape,variants:Variants,effects:Effects,motion:Motion,tone_color:ToneColor,ornament:Vec<String>,decor:Vec<Decoration>,signature:Option<Signature>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct TrackDto{id:i64,path:String,title:Option<String>,artist:Option<String>,album:Option<String>,album_artist:Option<String>,track_number:Option<u32>,disc_number:Option<u32>,year:Option<i32>,genre:Option<String>,duration_ms:Option<i64>,album_id:Option<i64>,cover_id:Option<i64>,status:String}
-#[derive(Serialize)]#[serde(rename_all="camelCase")]struct TrackFieldsDto{track_id:i64,path:String,fields:Vec<FieldDto>,gain:GainDto,any_unwritten:bool}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct TrackFieldsDto{track_id:i64,path:String,fields:Vec<FieldDto>,gain:GainDto,cover_id:Option<i64>,any_unwritten:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct TroubleDto{kind:Trouble,database:String,folder:String,said:String}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Trouble{file:String,why:TroubleWhy,said:String,used:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct UndoDto{restored:usize,failed:Vec<String>}

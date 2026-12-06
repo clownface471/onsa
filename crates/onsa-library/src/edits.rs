@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::{params, OptionalExtension};
 
+use crate::cover;
 use crate::db::Library;
 use crate::error::{Error, Result};
 use crate::overrides::Field;
@@ -303,11 +304,15 @@ impl Library {
     /// changes what Onsa shows, and only this changes what is on the disk.
     /// What the file said before is written down first, so undo can put it
     /// back even though the override no longer knows it.
+    ///
+    /// A cover goes in at most [`cover::TAG_MAX_EDGE`] pixels on its longest
+    /// edge, unless `keep_full_covers` says to put the picture in as it is.
     pub fn write_to_files(
         &mut self,
         note: &str,
         scope: &Scope,
         tracks: &[i64],
+        keep_full_covers: bool,
     ) -> Result<BatchReport> {
         let note = note.trim();
         if note.is_empty() {
@@ -371,15 +376,56 @@ impl Library {
 
         for (track_id, path, fields) in work {
             let file = Path::new(&path);
-            // What the file says now is what undo has to put back.
+            // What the file says now is what undo has to put back. For the
+            // cover that is the picture itself, kept where undo can find it.
             let mut before: Vec<FieldWrite> = Vec::new();
+            let mut kept = true;
             for (field, _) in &fields {
-                before.push((
-                    field.clone(),
-                    write::read_field(file, field).unwrap_or(None),
-                ));
+                let was = if field == write::COVER {
+                    match write::read_picture(file).unwrap_or(None) {
+                        Some(bytes) => match cover::keep_original(&self.covers_dir, &bytes) {
+                            Ok(hash) => Some(hash),
+                            Err(error) => {
+                                report.failed.push(format!(
+                                    "{path}: its cover could not be kept for undo: {error}"
+                                ));
+                                kept = false;
+                                None
+                            }
+                        },
+                        None => None,
+                    }
+                } else {
+                    write::read_field(file, field).unwrap_or(None)
+                };
+                before.push((field.clone(), was));
             }
-            match write::write_fields(file, &fields) {
+            if !kept {
+                continue;
+            }
+            // A cover taken away is the cover field with no value; one put
+            // on is the picture its hash names, made to fit a file.
+            let fields: Vec<FieldWrite> = fields
+                .into_iter()
+                .map(|(field, value)| {
+                    let value =
+                        value.filter(|value| field != write::COVER || value != write::NO_COVER);
+                    (field, value)
+                })
+                .collect();
+            let picture = fields
+                .iter()
+                .find(|(field, _)| field == write::COVER)
+                .and_then(|(_, hash)| hash.as_deref())
+                .and_then(|hash| self.picture(hash, file))
+                .and_then(|bytes| {
+                    if keep_full_covers {
+                        Some(bytes)
+                    } else {
+                        cover::fit_for_tag(&bytes, cover::TAG_MAX_EDGE)
+                    }
+                });
+            match write::write_tags(file, &fields, picture.as_deref()) {
                 Ok(()) => {
                     for ((field, after), (_, was)) in fields.iter().zip(before.iter()) {
                         self.conn.execute(
@@ -415,11 +461,12 @@ impl Library {
 
     /// Puts a new cover on tracks, as one run that can be taken back.
     ///
-    /// The picture comes from outside — the caller fetched it; this crate
-    /// never speaks to the network (SPEC §2) — and is stored the way every
-    /// other cover is: thumbnails in the cache, one row per picture, and the
-    /// track pointed at it. Nothing is written into the file, so taking it
-    /// back is a matter of pointing the track at what it had before.
+    /// The picture comes from outside — the caller fetched it or the
+    /// listener picked it; this crate never speaks to the network (SPEC §2)
+    /// — and is stored the way every other cover is: thumbnails in the
+    /// cache, one row per picture, and the track pointed at it. The picture
+    /// itself is kept too, and the change waits as an override until the
+    /// files are written (SPEC §8), like any other edit.
     ///
     /// A picture that cannot be decoded is counted as failed and changes
     /// nothing, which is what a broken download looks like from here.
@@ -429,6 +476,36 @@ impl Library {
         scope: &Scope,
         picks: &[(i64, Vec<u8>)],
     ) -> Result<BatchReport> {
+        let picks: Vec<(i64, Option<&[u8]>)> = picks
+            .iter()
+            .map(|(track_id, bytes)| (*track_id, Some(bytes.as_slice())))
+            .collect();
+        self.put_covers(note, scope, &picks)
+    }
+
+    /// Takes the cover off tracks, as one run that can be taken back.
+    ///
+    /// Only in Onsa until the files are written: then the picture goes out
+    /// of the file as well.
+    pub fn remove_covers(
+        &mut self,
+        note: &str,
+        scope: &Scope,
+        tracks: &[i64],
+    ) -> Result<BatchReport> {
+        let picks: Vec<(i64, Option<&[u8]>)> =
+            tracks.iter().map(|track_id| (*track_id, None)).collect();
+        self.put_covers(note, scope, &picks)
+    }
+
+    /// Points tracks at a picture, or at none. Two steps per track: the
+    /// cover the track shows, and the override that waits for the file.
+    fn put_covers(
+        &mut self,
+        note: &str,
+        scope: &Scope,
+        picks: &[(i64, Option<&[u8]>)],
+    ) -> Result<BatchReport> {
         let note = note.trim();
         if note.is_empty() {
             return Err(Error::Invalid("a run needs a name".into()));
@@ -436,7 +513,7 @@ impl Library {
         let mut report = BatchReport::default();
         let limit = scope.limit.clamp(1, MAX_BATCH);
 
-        let mut allowed: Vec<(i64, &Vec<u8>)> = Vec::new();
+        let mut allowed: Vec<(i64, Option<&[u8]>)> = Vec::new();
         for (track_id, bytes) in picks {
             let Some(path) = self.track_path(*track_id)? else {
                 report.out_of_scope += 1;
@@ -450,7 +527,7 @@ impl Library {
                 report.over_limit += 1;
                 continue;
             }
-            allowed.push((*track_id, bytes));
+            allowed.push((*track_id, *bytes));
         }
         if allowed.is_empty() {
             return Ok(report);
@@ -478,16 +555,37 @@ impl Library {
                 )
                 .optional()?
                 .flatten();
-            let Some(after) = store_cover(&tx, &covers_dir, bytes)? else {
-                report
-                    .failed
-                    .push(format!("track {track_id}: the picture could not be read"));
-                continue;
+            let (after, hash) = match bytes {
+                Some(bytes) => {
+                    let Some(after) = store_cover(&tx, &covers_dir, bytes)? else {
+                        report
+                            .failed
+                            .push(format!("track {track_id}: the picture could not be read"));
+                        continue;
+                    };
+                    // Without the picture itself it cannot go into the file.
+                    if let Err(error) = cover::keep_original(&covers_dir, bytes) {
+                        report.failed.push(format!(
+                            "track {track_id}: the picture could not be kept: {error}"
+                        ));
+                        continue;
+                    }
+                    (Some(after), cover::sha256_hex(bytes))
+                }
+                None => (None, write::NO_COVER.to_string()),
             };
-            if before == Some(after) {
+            if before == after {
                 report.unchanged += 1;
                 continue;
             }
+            let waiting: Option<String> = tx
+                .query_row(
+                    "SELECT value FROM overrides WHERE track_id = ?1 AND field = ?2",
+                    params![track_id, write::COVER],
+                    |row| row.get(0),
+                )
+                .optional()?
+                .flatten();
             tx.execute(
                 "UPDATE tracks SET cover_id = ?2 WHERE id = ?1",
                 params![track_id, after],
@@ -500,10 +598,20 @@ impl Library {
                     position,
                     track_id,
                     before.map(|id| id.to_string()),
-                    after.to_string()
+                    after.map(|id| id.to_string())
                 ],
             )?;
-            position += 1;
+            tx.execute(
+                "INSERT INTO overrides (track_id, field, value, unwritten) VALUES (?1, ?2, ?3, 1)
+                 ON CONFLICT(track_id, field) DO UPDATE SET value = excluded.value, unwritten = 1",
+                params![track_id, write::COVER, hash],
+            )?;
+            tx.execute(
+                "INSERT INTO edit_steps (batch_id, position, track_id, kind, field, before, after)
+                 VALUES (?1, ?2, ?3, 'override', ?4, ?5, ?6)",
+                params![batch, position + 1, track_id, write::COVER, waiting, hash],
+            )?;
+            position += 2;
             report.changed += 1;
         }
 
@@ -515,6 +623,39 @@ impl Library {
         tx.commit()?;
         report.batch = Some(batch);
         Ok(report)
+    }
+
+    /// The bytes of a picture Onsa knows by its hash: kept in the cache, or
+    /// still in the track's file or beside it.
+    fn picture(&self, hash: &str, track: &Path) -> Option<Vec<u8>> {
+        if let Ok(bytes) = std::fs::read(self.covers_dir.join(cover::original_name(hash))) {
+            return Some(bytes);
+        }
+        let matches = |bytes: &Vec<u8>| cover::sha256_hex(bytes) == hash;
+        if let Some(bytes) = write::read_picture(track).ok().flatten().filter(matches) {
+            return Some(bytes);
+        }
+        track
+            .parent()
+            .and_then(cover::folder_image)
+            .and_then(|image| std::fs::read(image).ok())
+            .filter(matches)
+    }
+
+    /// The picture a track shows as its cover, whole, for saving it
+    /// somewhere else (SPEC §8). `None` when it has none, or when the
+    /// picture is no longer anywhere Onsa can read it.
+    pub fn cover_picture(&self, track_id: i64) -> Result<Option<Vec<u8>>> {
+        let found: Option<(String, String)> = self
+            .conn
+            .query_row(
+                "SELECT t.path, c.hash FROM tracks t JOIN covers c ON c.id = t.cover_id
+                 WHERE t.id = ?1",
+                [track_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        Ok(found.and_then(|(path, hash)| self.picture(&hash, Path::new(&path))))
     }
 
     /// What [`Library::apply_covers`] would do, without storing anything.
@@ -688,15 +829,24 @@ impl Library {
         Ok(())
     }
 
-    /// Puts a tag value back into the file it came from.
+    /// Puts a tag value back into the file it came from. A cover goes back
+    /// as the very picture the file had, kept when it was replaced.
     fn undo_tag(&self, track_id: i64, field: Option<&str>, before: Option<&str>) -> Result<()> {
         let field = field.ok_or_else(|| Error::Invalid("a step with no field".into()))?;
         let path = self
             .track_path(track_id)?
             .ok_or_else(|| Error::Invalid(format!("track {track_id} is no longer here")))?;
-        write::write_fields(
-            Path::new(&path),
+        let file = Path::new(&path);
+        let picture = match (field, before) {
+            (write::COVER, Some(hash)) => Some(self.picture(hash, file).ok_or_else(|| {
+                Error::Invalid(format!("{path}: the cover it had is no longer at hand"))
+            })?),
+            _ => None,
+        };
+        write::write_tags(
+            file,
             &[(field.to_string(), before.map(str::to_string))],
+            picture.as_deref(),
         )
     }
 

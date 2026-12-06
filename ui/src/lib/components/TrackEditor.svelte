@@ -9,8 +9,11 @@
 -->
 <script lang="ts">
 	import {
+		coverUrl,
 		failureKey,
 		trackApply,
+		trackCoverExport,
+		trackCoverRemove,
 		trackFields,
 		trackWrite,
 		type TrackFields,
@@ -109,6 +112,45 @@
 		}
 	}
 
+	/** Takes the cover away in Onsa; the file follows when it is written. */
+	async function removeCover(): Promise<void> {
+		if (!track) return;
+		busy = true;
+		try {
+			await trackCoverRemove(t('editor.coverRemove'), track.trackId);
+			track = await trackFields(track.trackId);
+			note = 'editor.coverRemoved';
+			failure = null;
+		} catch (error) {
+			failure = failureKey(error);
+			note = null;
+		} finally {
+			busy = false;
+		}
+	}
+
+	/** Saves the cover, whole, wherever the listener says. */
+	async function exportCover(): Promise<void> {
+		if (!track) return;
+		busy = true;
+		try {
+			const saved = await trackCoverExport(
+				track.trackId,
+				t('editor.coverExportTitle'),
+				t('editor.coverExportFilter')
+			);
+			note = saved ? 'editor.coverExported' : null;
+			failure = null;
+		} catch {
+			// The one way this fails that the listener can act on: the
+			// picture is gone from wherever Onsa found it.
+			failure = 'editor.coverMissing';
+			note = null;
+		} finally {
+			busy = false;
+		}
+	}
+
 	/** Puts a field back to what the file says, by clearing Onsa's value. */
 	async function revert(name: string): Promise<void> {
 		if (!track) return;
@@ -161,6 +203,31 @@
 				</label>
 			{/each}
 		</div>
+
+		<section class="cover">
+			<h3 class="label">{t('editor.cover')}</h3>
+			<div class="cover-row">
+				{#if track.coverId !== null}
+					<img src={coverUrl(track.coverId, 128)} alt="" width="96" height="96" />
+				{:else}
+					<p class="note muted">{t('editor.coverNone')}</p>
+				{/if}
+				<div class="cover-actions">
+					<button
+						type="button"
+						class="btn"
+						disabled={busy || track.coverId === null}
+						onclick={exportCover}>{t('editor.coverExport')}</button
+					>
+					<button
+						type="button"
+						class="btn"
+						disabled={busy || track.coverId === null}
+						onclick={removeCover}>{t('editor.coverRemove')}</button
+					>
+				</div>
+			</div>
+		</section>
 
 		<section class="gain">
 			<h3 class="label">{t('editor.gain')}</h3>
@@ -276,11 +343,33 @@
 		white-space: nowrap;
 	}
 
-	.gain {
+	.gain,
+	.cover {
 		margin-top: 16px;
 	}
 
-	.gain h3 {
+	.cover-row {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		flex-wrap: wrap;
+	}
+
+	.cover-row img {
+		width: 96px;
+		height: 96px;
+		object-fit: cover;
+		border-radius: var(--onsa-radius-sm);
+	}
+
+	.cover-actions {
+		display: flex;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+
+	.gain h3,
+	.cover h3 {
 		margin: 0 0 6px;
 		font-size: 11px;
 		font-weight: 500;

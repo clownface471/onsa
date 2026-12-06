@@ -1,4 +1,4 @@
-// Commands the interface may call (146 registered in lib.rs), with the
+// Commands the interface may call (148 registered in lib.rs), with the
 // arguments it sends and what they answer. Arguments Tauri fills in
 // itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
 acoustid_test()->Result<KeyTest,ErrorCode>
@@ -112,7 +112,7 @@ set_theme(id:String)->Result<(),ErrorCode>
 settings_get()->Result<SettingsDto,ErrorCode>
 settings_set_display(display:DisplayPrefs)->Result<(),ErrorCode>
 settings_set_dsp(dsp:DspPrefs)->Result<(),ErrorCode>
-settings_set_metadata(online:bool, acoustid_key:Option<String>)->Result<MetadataDto,ErrorCode>
+settings_set_metadata(online:bool, acoustid_key:Option<String>, keep_full_covers:Option<bool>)->Result<MetadataDto,ErrorCode>
 settings_set_output(output:OutputPrefs)->Result<(),ErrorCode>
 settings_set_playback(playback:PlaybackPrefs)->Result<(),ErrorCode>
 sleep_arm(plan:Plan)->Result<(),ErrorCode>
@@ -142,6 +142,8 @@ tidy_set_scope(folder:Option<String>, limit:usize)->Result<ScopeDto,ErrorCode>
 tidy_tracks()->Result<Vec<TrackDto>,ErrorCode>
 tidy_write(note:String, tracks:Vec<i64>)->Result<ReportDto,ErrorCode>
 track_apply(note:String, track_id:i64, fields:Vec<TypedDto>)->Result<ReportDto,ErrorCode>
+track_cover_export(track_id:i64, title:String, filter_name:String)->Result<bool,ErrorCode>
+track_cover_remove(note:String, track_id:i64)->Result<ReportDto,ErrorCode>
 track_fields(track_id:i64)->Result<TrackFieldsDto,ErrorCode>
 track_preview(track_id:i64, fields:Vec<TypedDto>)->Result<SummaryDto,ErrorCode>
 track_write(note:String, track_id:i64)->Result<ReportDto,ErrorCode>

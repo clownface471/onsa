@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::ErrorCode;
 use crate::events::Events;
 use crate::library::LibraryService;
-use crate::tidy::{field_of, ReportDto, SummaryDto};
+use crate::tidy::{field_of, keep_full_covers, ReportDto, SummaryDto};
 
 /// The fields this editor offers, in the order it shows them.
 pub const FIELDS: &[&str] = &[
@@ -78,6 +78,8 @@ pub struct TrackFieldsDto {
     pub fields: Vec<FieldDto>,
     /// What the file says about its loudness.
     pub gain: GainDto,
+    /// The cover Onsa shows for it, if any.
+    pub cover_id: Option<i64>,
     /// Whether anything Onsa holds has yet to reach the file.
     pub any_unwritten: bool,
 }
@@ -161,6 +163,7 @@ pub fn fields<E>(library: &LibraryService<E>, track_id: i64) -> Result<TrackFiel
     Ok(TrackFieldsDto {
         track_id,
         path: track.path.clone(),
+        cover_id: track.cover_id,
         any_unwritten: fields.iter().any(|field| field.unwritten),
         fields,
         gain: GainDto {
@@ -222,9 +225,40 @@ pub fn write<E: Events + Clone + Send + 'static>(
         return Err(ErrorCode::Library);
     };
     let scope = around(&track.path);
-    let outcome = library.write(|library| library.write_to_files(note, &scope, &[track_id]))?;
+    let keep_full = keep_full_covers(library)?;
+    let outcome =
+        library.write(|library| library.write_to_files(note, &scope, &[track_id], keep_full))?;
     library.changed();
     Ok(outcome.into())
+}
+
+/// Takes the song's cover away in Onsa, as a run that can be taken back.
+/// The file loses it too once it is written (SPEC §8).
+pub fn remove_cover<E: Events + Clone + Send + 'static>(
+    library: &LibraryService<E>,
+    note: &str,
+    track_id: i64,
+) -> Result<ReportDto, ErrorCode> {
+    let Some(track) = library.read(|library| library.track(track_id))? else {
+        return Err(ErrorCode::Library);
+    };
+    let scope = around(&track.path);
+    let report = library.write(|library| library.remove_covers(note, &scope, &[track_id]))?;
+    library.changed();
+    Ok(report.into())
+}
+
+/// The song's cover, whole, and the file extension that fits it.
+pub fn cover_picture<E>(
+    library: &LibraryService<E>,
+    track_id: i64,
+) -> Result<Option<(Vec<u8>, &'static str)>, ErrorCode> {
+    Ok(library
+        .read(|library| library.cover_picture(track_id))?
+        .map(|bytes| {
+            let extension = onsa_library::cover::extension_of(&bytes);
+            (bytes, extension)
+        }))
 }
 
 #[cfg(test)]

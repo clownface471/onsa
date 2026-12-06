@@ -226,6 +226,8 @@ pub fn run() -> Result<()> {
             editor::track_preview,
             editor::track_apply,
             editor::track_write,
+            editor::track_cover_remove,
+            editor::track_cover_export,
         ])
         .run(context())
         .context("the application window could not be started")

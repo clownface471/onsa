@@ -186,6 +186,15 @@ impl Indexer {
                 upsert(
                     tx, folder_id, text, mtime, size, &meta, album_id, cover_id, "ok",
                 )?;
+                // A cover the listener chose or took away in Onsa outlasts
+                // reading the file again, as every other override does.
+                tx.execute(
+                    "UPDATE tracks
+                        SET cover_id = (SELECT c.id FROM covers c WHERE c.hash = o.value)
+                       FROM overrides o
+                      WHERE o.track_id = tracks.id AND o.field = 'cover' AND tracks.path = ?1",
+                    [text],
+                )?;
                 Ok(true)
             }
             Err(reason) => {

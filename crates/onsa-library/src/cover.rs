@@ -119,6 +119,66 @@ pub fn make_thumbnails(bytes: &[u8], cache_dir: &Path, origin: &Path) -> Option<
     })
 }
 
+/// The longest edge a cover may have once it is put into a file (SPEC §8),
+/// unless the listener asked to keep the original.
+pub const TAG_MAX_EDGE: u32 = 1200;
+
+/// JPEG quality of a cover that had to be made smaller for a file.
+const TAG_JPEG_QUALITY: u8 = 90;
+
+/// A picture as it should go into a file: the same bytes when it is no
+/// larger than `max_edge`, otherwise a JPEG that fits. `None` when it cannot
+/// be decoded at all.
+pub fn fit_for_tag(bytes: &[u8], max_edge: u32) -> Option<Vec<u8>> {
+    let image = image::load_from_memory(bytes).ok()?;
+    if image.width().max(image.height()) <= max_edge {
+        return Some(bytes.to_vec());
+    }
+    let smaller = image
+        .resize(max_edge, max_edge, image::imageops::FilterType::Lanczos3)
+        .to_rgb8();
+    let mut out = Vec::new();
+    smaller
+        .write_with_encoder(JpegEncoder::new_with_quality(&mut out, TAG_JPEG_QUALITY))
+        .ok()?;
+    Some(out)
+}
+
+/// The name a picture's own bytes are kept under in the cover cache.
+///
+/// Thumbnails are all a list needs, but putting a cover into a file,
+/// exporting it, or putting back the picture a file had takes the picture
+/// itself. Only those are kept: a scanned cover is still in its file.
+pub fn original_name(hash: &str) -> String {
+    format!("{hash}.orig")
+}
+
+/// Keeps a picture's own bytes in the cache, and gives back its hash.
+pub fn keep_original(cache_dir: &Path, bytes: &[u8]) -> std::io::Result<String> {
+    let hash = sha256_hex(bytes);
+    let target = cache_dir.join(original_name(&hash));
+    if !target.is_file() {
+        std::fs::create_dir_all(cache_dir)?;
+        let partial = target.with_extension("orig.part");
+        let written =
+            std::fs::write(&partial, bytes).and_then(|()| std::fs::rename(&partial, &target));
+        if written.is_err() {
+            let _ = std::fs::remove_file(&partial);
+        }
+        written?;
+    }
+    Ok(hash)
+}
+
+/// The file extension that fits a picture's bytes.
+pub fn extension_of(bytes: &[u8]) -> &'static str {
+    match image::guess_format(bytes) {
+        Ok(image::ImageFormat::Png) => "png",
+        Ok(image::ImageFormat::WebP) => "webp",
+        _ => "jpg",
+    }
+}
+
 /// Writes next to the target and renames, so a crash never leaves half a
 /// thumbnail behind.
 fn write_jpeg_atomically(image: &image::RgbImage, target: &Path) -> std::io::Result<()> {
@@ -192,6 +252,18 @@ mod tests {
         let large = image::open(dir.join(&thumbs.thumb_512)).unwrap();
         assert_eq!((large.width(), large.height()), (100, 100));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_large_cover_is_made_to_fit_a_file_and_a_small_one_is_left_alone() {
+        let small = png(800, 600);
+        assert_eq!(fit_for_tag(&small, TAG_MAX_EDGE).unwrap(), small);
+        let fitted = fit_for_tag(&png(2400, 1600), TAG_MAX_EDGE).unwrap();
+        let image = image::load_from_memory(&fitted).unwrap();
+        assert_eq!((image.width(), image.height()), (1200, 800));
+        assert_eq!(extension_of(&fitted), "jpg");
+        assert_eq!(extension_of(&small), "png");
+        assert!(fit_for_tag(b"not a picture", TAG_MAX_EDGE).is_none());
     }
 
     #[test]

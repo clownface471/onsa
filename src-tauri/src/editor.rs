@@ -3,6 +3,7 @@
 
 use onsa_core::editor as core;
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt;
 
 pub use onsa_core::editor::{TrackFieldsDto, TypedDto};
 
@@ -53,4 +54,48 @@ pub async fn track_write(
     })
     .await
     .map_err(|_| ErrorCode::Library)?
+}
+
+/// Takes the song's cover away in Onsa (SPEC §8).
+#[tauri::command]
+pub fn track_cover_remove(
+    library: State<'_, LibraryService>,
+    note: String,
+    track_id: i64,
+) -> Result<ReportDto, ErrorCode> {
+    core::remove_cover(&library, &note, track_id)
+}
+
+/// Saves the song's cover, whole, wherever the listener says (SPEC §8).
+/// `false` when the listener closed the dialog without choosing.
+#[tauri::command]
+pub async fn track_cover_export(
+    app: AppHandle,
+    track_id: i64,
+    title: String,
+    filter_name: String,
+) -> Result<bool, ErrorCode> {
+    let Some((bytes, extension)) = core::cover_picture(&app.state::<LibraryService>(), track_id)?
+    else {
+        return Err(ErrorCode::Io);
+    };
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_title(title)
+            .set_file_name(format!("cover.{extension}"))
+            .add_filter(filter_name, &[extension])
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|_| ErrorCode::Dialog)?;
+    let Some(path) = picked.and_then(|file| file.into_path().ok()) else {
+        return Ok(false);
+    };
+    std::fs::write(&path, bytes).map_err(|error| {
+        tracing::warn!(file = %path.display(), "the cover cannot be saved: {error}");
+        ErrorCode::Io
+    })?;
+    tracing::info!(file = %path.display(), "cover exported");
+    Ok(true)
 }

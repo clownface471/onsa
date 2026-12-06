@@ -359,6 +359,8 @@ export interface KeyStatus {
 export interface MetadataPrefs {
 	online: boolean;
 	acoustid: KeyStatus;
+	/** Whether covers go into files whole rather than made to fit 1200 px. */
+	keepFullCovers: boolean;
 }
 
 export interface DisplayPrefs {
@@ -1035,6 +1037,8 @@ export interface TrackFields {
 	path: string;
 	fields: TrackField[];
 	gain: TrackGain;
+	/** The cover Onsa shows for the song, if any. */
+	coverId: number | null;
 	anyUnwritten: boolean;
 }
 
@@ -1051,6 +1055,11 @@ export const trackApply = (note: string, trackId: number, fields: TypedField[]) 
 	call<TidyReport>('track_apply', { note, trackId, fields });
 export const trackWrite = (note: string, trackId: number) =>
 	call<TidyReport>('track_write', { note, trackId });
+export const trackCoverRemove = (note: string, trackId: number) =>
+	call<TidyReport>('track_cover_remove', { note, trackId });
+/** False when the listener closed the dialog without choosing. */
+export const trackCoverExport = (trackId: number, title: string, filterName: string) =>
+	call<boolean>('track_cover_export', { trackId, title, filterName });
 
 // Lyrics (SPEC section 10) -------------------------------------------------
 
@@ -1162,8 +1171,8 @@ export type KeyTest = 'works' | 'refused' | 'missing' | 'offline' | 'unreachable
 export const metadataGet = () => call<MetadataPrefs>('metadata_get');
 export const acoustidTest = () => call<KeyTest>('acoustid_test');
 /** Leave `acoustidKey` out to keep the stored key; empty clears it. */
-export const setMetadata = (online: boolean, acoustidKey?: string) =>
-	call<MetadataPrefs>('settings_set_metadata', { online, acoustidKey });
+export const setMetadata = (online: boolean, acoustidKey?: string, keepFullCovers?: boolean) =>
+	call<MetadataPrefs>('settings_set_metadata', { online, acoustidKey, keepFullCovers });
 export const setDisplay = (display: DisplayPrefs) =>
 	call<void>('settings_set_display', { display });
 export const watchAnalysis = (watching: Watching) => call<void>('player_watch', { watching });

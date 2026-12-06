@@ -330,7 +330,7 @@ fn writing_to_the_files_can_be_taken_back_too() {
     );
 
     let written = library
-        .write_to_files("tulis ke file", &Scope::folder(&trial), &[one])
+        .write_to_files("tulis ke file", &Scope::folder(&trial), &[one], false)
         .unwrap();
     assert!(written.failed.is_empty(), "{:?}", written.failed);
     assert_eq!(written.changed, 2, "both fields");
@@ -757,9 +757,105 @@ fn a_cover_is_put_on_and_taken_back_off() {
 
     let batch = report.batch.expect("a run to take back");
     let undone = library.undo_batch(batch).unwrap();
-    assert_eq!(undone.restored, 1);
+    assert_eq!(
+        undone.restored, 2,
+        "the cover, and what waited for the file"
+    );
     assert!(undone.failed.is_empty());
     assert_eq!(cover_of(&library, inside), None, "exactly as it was before");
+    assert!(
+        library.overrides_of(inside).unwrap().is_empty(),
+        "and nothing waits for the file any more"
+    );
+}
+
+/// A picture of the given size, with some detail so it is not tiny.
+fn picture_sized(width: u32, height: u32) -> Vec<u8> {
+    let image = image::RgbImage::from_fn(width, height, |x, y| {
+        image::Rgb([(x % 251) as u8, (y % 241) as u8, ((x + y) % 239) as u8])
+    });
+    let mut bytes = Vec::new();
+    image
+        .write_to(
+            &mut std::io::Cursor::new(&mut bytes),
+            image::ImageFormat::Png,
+        )
+        .unwrap();
+    bytes
+}
+
+#[test]
+fn a_cover_goes_into_the_file_at_most_1200_pixels_and_comes_back_out() {
+    let dir = temp_dir("cover file");
+    let trial = dir.join("salinan uji");
+    let file = trial.join("01 Satu.mp3");
+    mp3_bare(&file);
+    let mut tag = Tag::new(TagType::Id3v2);
+    tag.set_title("Satu".into());
+    tag.save_to_path(&file, WriteOptions::default()).unwrap();
+    let mut library = Library::open(&dir.join("library.db"), &dir.join("cache")).unwrap();
+    library.add_folder(&trial).unwrap();
+    library.scan(|_| {}).unwrap();
+    let one = id_at(&library, &file);
+    let scope = Scope::folder(&trial);
+
+    // Put on in Onsa: the file does not have it yet.
+    let big = picture_sized(2400, 1600);
+    library
+        .apply_covers("sampul", &scope, &[(one, big.clone())])
+        .unwrap();
+    assert_eq!(write::read_picture(&file).unwrap(), None);
+    assert_eq!(
+        library.cover_picture(one).unwrap(),
+        Some(big.clone()),
+        "export gives the picture whole"
+    );
+
+    // Written: in the file, made to fit.
+    let put = library
+        .write_to_files("tulis", &scope, &[one], false)
+        .unwrap();
+    assert_eq!(put.changed, 1, "{:?}", put.failed);
+    let inside = write::read_picture(&file)
+        .unwrap()
+        .expect("a picture in the file");
+    let image = image::load_from_memory(&inside).unwrap();
+    assert_eq!((image.width(), image.height()), (1200, 800));
+
+    // Reading the file again does not lose the cover Onsa shows.
+    library.scan(|_| {}).unwrap();
+    assert!(cover_of(&library, one).is_some());
+
+    // Taken off, written: the file has none, and the scan agrees.
+    library
+        .remove_covers("hapus sampul", &scope, &[one])
+        .unwrap();
+    assert_eq!(cover_of(&library, one), None);
+    let gone = library
+        .write_to_files("tulis lagi", &scope, &[one], false)
+        .unwrap();
+    assert_eq!(gone.changed, 1, "{:?}", gone.failed);
+    assert_eq!(write::read_picture(&file).unwrap(), None);
+    library.scan(|_| {}).unwrap();
+    assert_eq!(cover_of(&library, one), None);
+
+    // Undoing that write puts the very picture the file had back in.
+    let undone = library.undo_batch(gone.batch.unwrap()).unwrap();
+    assert!(undone.failed.is_empty(), "{:?}", undone.failed);
+    assert_eq!(write::read_picture(&file).unwrap(), Some(inside));
+
+    // Kept whole when asked to.
+    library
+        .apply_covers("sampul utuh", &scope, &[(one, big.clone())])
+        .unwrap();
+    library.remove_covers("hapus", &scope, &[one]).unwrap();
+    library
+        .apply_covers("sampul utuh lagi", &scope, &[(one, big.clone())])
+        .unwrap();
+    library
+        .write_to_files("tulis utuh", &scope, &[one], true)
+        .unwrap();
+    assert_eq!(write::read_picture(&file).unwrap(), Some(big));
 }
 
 #[test]

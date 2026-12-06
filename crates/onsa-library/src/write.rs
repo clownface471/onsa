@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 
 use lofty::config::WriteOptions;
 use lofty::file::{AudioFile, TaggedFileExt};
+use lofty::picture::{MimeType, Picture, PictureType};
 use lofty::prelude::{Accessor, ItemKey};
 use lofty::probe::Probe;
 use lofty::tag::{ItemValue, Tag, TagItem};
@@ -34,7 +35,42 @@ pub const WRITABLE: &[&str] = &[
     "composer",
     "comment",
     "lyrics",
+    COVER,
 ];
+
+/// The field that stands for the cover. In the `overrides` table its value
+/// is the hash of the picture, or [`NO_COVER`]; in a file it is a picture.
+pub const COVER: &str = "cover";
+
+/// The value of the cover field when the cover was taken away.
+pub const NO_COVER: &str = "-";
+
+/// The pictures Onsa counts as the cover: the front cover, and a picture
+/// nobody said the kind of. A band photo or a back cover is somebody's on
+/// purpose and is left alone.
+fn is_cover(picture: &Picture) -> bool {
+    matches!(
+        picture.pic_type(),
+        PictureType::CoverFront | PictureType::Other
+    )
+}
+
+/// The cover a file carries, as the bytes of the picture.
+pub fn read_picture(path: &Path) -> Result<Option<Vec<u8>>> {
+    let tagged = Probe::open(path)
+        .map_err(|error| Error::Invalid(format!("{path:?} cannot be opened: {error}")))?
+        .read()
+        .map_err(|error| Error::Invalid(format!("{path:?} cannot be read: {error}")))?;
+    let Some(tag) = tagged.primary_tag().or_else(|| tagged.first_tag()) else {
+        return Ok(None);
+    };
+    Ok(tag
+        .pictures()
+        .iter()
+        .filter(|picture| is_cover(picture))
+        .min_by_key(|picture| picture.pic_type() != PictureType::CoverFront)
+        .map(|picture| picture.data().to_vec()))
+}
 
 /// Reads one tag field from a file, as text.
 ///
@@ -67,6 +103,12 @@ pub fn read_field(path: &Path, field: &str) -> Result<Option<String>> {
         "genre" => tag.genre().map(|value| value.to_string()),
         "composer" => tag.get_string(ItemKey::Composer).map(str::to_string),
         "lyrics" => read_lyrics(tag),
+        COVER => tag
+            .pictures()
+            .iter()
+            .filter(|picture| is_cover(picture))
+            .min_by_key(|picture| picture.pic_type() != PictureType::CoverFront)
+            .map(|picture| crate::cover::sha256_hex(picture.data())),
         _ => None,
     })
 }
@@ -76,6 +118,25 @@ fn read_lyrics(tag: &Tag) -> Option<String> {
     tag.get_string(ItemKey::Lyrics)
         .or_else(|| tag.get_string(ItemKey::UnsyncLyrics))
         .map(str::to_string)
+}
+
+/// Puts the cover into a tag, or takes it out when there is no picture.
+fn set_cover(tag: &mut Tag, picture: Option<&[u8]>) {
+    tag.remove_picture_type(PictureType::CoverFront);
+    tag.remove_picture_type(PictureType::Other);
+    if let Some(bytes) = picture {
+        let mime = match crate::cover::extension_of(bytes) {
+            "png" => MimeType::Png,
+            "webp" => MimeType::Unknown("image/webp".into()),
+            _ => MimeType::Jpeg,
+        };
+        tag.push_picture(
+            Picture::unchecked(bytes.to_vec())
+                .pic_type(PictureType::CoverFront)
+                .mime_type(mime)
+                .build(),
+        );
+    }
 }
 
 /// Puts one field into a tag, or takes it out when the value is `None`.
@@ -175,6 +236,23 @@ fn set_field(tag: &mut Tag, field: &str, value: Option<&str>) -> Result<()> {
 /// the copy is then renamed over the original. If anything fails before that
 /// last step, the original has not been touched at all.
 pub fn write_fields(path: &Path, fields: &[(String, Option<String>)]) -> Result<()> {
+    write_tags(path, fields, None)
+}
+
+/// [`write_fields`], with the picture to put in when the fields name the
+/// cover with a value. The cover field with no value takes the cover out.
+pub fn write_tags(
+    path: &Path,
+    fields: &[(String, Option<String>)],
+    picture: Option<&[u8]>,
+) -> Result<()> {
+    let cover = fields
+        .iter()
+        .find(|(field, _)| field == COVER)
+        .map(|(_, value)| value.is_some());
+    if cover == Some(true) && picture.is_none() {
+        return Err(Error::Invalid("the cover to put in is not at hand".into()));
+    }
     if fields.is_empty() {
         return Ok(());
     }
@@ -203,7 +281,11 @@ pub fn write_fields(path: &Path, fields: &[(String, Option<String>)]) -> Result<
                 continue;
             };
             for (field, value) in fields {
-                set_field(tag, field, value.as_deref())?;
+                if field == COVER {
+                    set_cover(tag, value.as_ref().and(picture));
+                } else {
+                    set_field(tag, field, value.as_deref())?;
+                }
             }
         }
         // The whole file is saved, not one tag of it: saving a single tag
@@ -235,7 +317,14 @@ pub fn write_fields(path: &Path, fields: &[(String, Option<String>)]) -> Result<
     // Refusing is the only honest answer, and the original is still whole.
     for (field, wanted) in fields {
         let got = read_field(&temp, field).unwrap_or(None);
-        if !same_value(field, wanted.as_deref(), got.as_deref()) {
+        // The picture put in may be a smaller copy of the one asked for, so
+        // a cover is checked for being there or not, not for its bytes.
+        let kept = if field == COVER {
+            wanted.is_some() == got.is_some()
+        } else {
+            same_value(field, wanted.as_deref(), got.as_deref())
+        };
+        if !kept {
             let _ = std::fs::remove_file(&temp);
             return Err(Error::Invalid(format!(
                 "{path:?} did not keep {field}: it reads back as {got:?}, not {wanted:?}.                  Nothing was changed."
@@ -313,7 +402,8 @@ mod tests {
     #[test]
     fn every_writable_field_is_one_the_writer_knows() {
         let mut tag = Tag::new(lofty::tag::TagType::Id3v2);
-        for field in WRITABLE {
+        // The cover is a picture, put in by `set_cover`.
+        for field in WRITABLE.iter().filter(|field| **field != COVER) {
             set_field(&mut tag, field, Some("1")).unwrap_or_else(|error| {
                 panic!("{field} should be writable: {error}");
             });

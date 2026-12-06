@@ -384,9 +384,21 @@ pub fn write<E>(
     tracks: &[i64],
 ) -> Result<ReportDto, ErrorCode> {
     let scope = scope_of(&prefs(library)?);
+    let keep_full = keep_full_covers(library)?;
     Ok(library
-        .write(|library| library.write_to_files(note, &scope, tracks))?
+        .write(|library| library.write_to_files(note, &scope, tracks, keep_full))?
         .into())
+}
+
+/// Whether covers go into files whole, as the listener chose (SPEC §8).
+pub fn keep_full_covers<E>(library: &LibraryService<E>) -> Result<bool, ErrorCode> {
+    library.read(|library| {
+        Ok(crate::settings::load::<crate::settings::MetadataPrefs>(
+            library,
+            crate::settings::METADATA_KEY,
+        )
+        .keep_full_covers)
+    })
 }
 
 /// Where a pattern would put each file, without moving anything.
