@@ -23,14 +23,13 @@ mod online;
 mod player;
 mod session;
 mod sleep;
-mod sources;
 mod startup;
 mod tidy;
 mod ytdlp;
 
 // What only the desktop has, under the names it had before it moved there.
 #[cfg(desktop)]
-use desktop::{acoustid, inspection, media, open, tray, window};
+use desktop::{acoustid, inspection, media, open, sources, tray, window};
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
@@ -175,6 +174,7 @@ pub fn run() -> Result<()> {
             tidy::edit_history,
             tidy::edit_undo,
             online::program_status,
+            #[cfg(desktop)]
             sources::download_sources,
             online::program_choose,
             online::program_pick,
@@ -344,6 +344,7 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     app.manage(std::sync::Arc::new(matching::Matching::default()));
     app.manage(std::sync::Arc::new(downloads::Fetching::default()));
     app.manage(std::sync::Arc::new(downloads::Queue::default()));
+    #[cfg(desktop)]
     app.manage(std::sync::Arc::new(sources::Sources::default()));
     app.manage(std::sync::Arc::new(lyrics::Lookups::default()));
     app.manage(lyrics::LyricsBatch::default());
