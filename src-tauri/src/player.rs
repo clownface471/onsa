@@ -16,6 +16,7 @@ pub type Player = onsa_core::player::Player<Shell>;
 
 impl onsa_core::player::Host for Shell {
     fn now_playing(&self, snapshot: &Snapshot) {
+        #[cfg(desktop)]
         crate::media::update(&self.0, snapshot);
     }
 

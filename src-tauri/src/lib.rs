@@ -20,7 +20,6 @@ mod library;
 mod logging;
 mod lyrics;
 mod matching;
-mod media;
 mod online;
 mod open;
 mod player;
@@ -33,7 +32,7 @@ mod ytdlp;
 
 // What only the desktop has, under the names it had before it moved there.
 #[cfg(desktop)]
-use desktop::{inspection, tray};
+use desktop::{inspection, media, tray};
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
@@ -359,6 +358,7 @@ fn setup(app: &mut tauri::App) -> Result<()> {
         remember_window(app.handle().clone(), window);
     }
     // The system's media keys and media display (SPEC §13).
+    #[cfg(desktop)]
     media::start(app.handle());
 
     // Files given on the command line, as "Open with Onsa" does.
