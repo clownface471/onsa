@@ -25,11 +25,10 @@ mod session;
 mod sleep;
 mod startup;
 mod tidy;
-mod ytdlp;
 
 // What only the desktop has, under the names it had before it moved there.
 #[cfg(desktop)]
-use desktop::{acoustid, inspection, media, open, sources, tray, window};
+use desktop::{acoustid, inspection, media, open, sources, tray, window, ytdlp};
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.

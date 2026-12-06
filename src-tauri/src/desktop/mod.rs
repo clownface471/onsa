@@ -9,3 +9,4 @@ pub mod open;
 pub mod sources;
 pub mod tray;
 pub mod window;
+pub mod ytdlp;
