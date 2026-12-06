@@ -17,7 +17,7 @@ path = "src/main.rs"
 [features]
 # Builds that the layout and motion checkers drive: a debugging port asked
 # for in the environment stays open, and ONSA_TEST_BACKGROUND opens the
-# window without taking the focus. Never in a release (see src/inspection.rs;
+# window without taking the focus. Never in a release (see src/desktop/inspection.rs;
 # CI starts the release build and fails if the port answers).
 test-harness = []
 

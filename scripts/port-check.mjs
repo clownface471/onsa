@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Starts an Onsa binary with a debugging port asked for in its environment,
-// and says whether the port answered (see src-tauri/src/inspection.rs).
+// and says whether the port answered (see src-tauri/src/desktop/inspection.rs).
 //
 //   node scripts/port-check.mjs <onsa binary> closed   a release build: the
 //        port must never answer, and the log must say it was refused

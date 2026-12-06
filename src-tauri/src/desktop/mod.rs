@@ -1,0 +1,5 @@
+//! What only the desktop has (RENCANA-INTI I5): built only under
+//! `cfg(desktop)`, which `tauri-build` sets for Windows and Linux. A phone
+//! build of the shell leaves all of this out.
+
+pub mod inspection;

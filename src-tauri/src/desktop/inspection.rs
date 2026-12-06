@@ -155,7 +155,7 @@ mod tests {
     #[test]
     fn the_configuration_asks_for_no_debugging_port() {
         let config: serde_json::Value =
-            serde_json::from_str(include_str!("../tauri.conf.json")).expect("valid JSON");
+            serde_json::from_str(include_str!("../../tauri.conf.json")).expect("valid JSON");
         let windows = config["app"]["windows"].as_array().expect("windows");
         assert!(!windows.is_empty());
         for window in windows {

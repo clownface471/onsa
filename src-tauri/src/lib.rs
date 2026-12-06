@@ -8,13 +8,14 @@
 
 mod acoustid;
 mod commands;
+#[cfg(desktop)]
+mod desktop;
 mod downloads;
 mod dto;
 mod editor;
 mod error;
 mod events;
 mod folders;
-mod inspection;
 mod library;
 mod logging;
 mod lyrics;
@@ -30,6 +31,10 @@ mod startup;
 mod tidy;
 mod tray;
 mod ytdlp;
+
+// What only the desktop has, under the names it had before it moved there.
+#[cfg(desktop)]
+use desktop::inspection;
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
@@ -49,6 +54,7 @@ use crate::session::WindowMode;
 pub fn run() -> Result<()> {
     // Before anything else, and before the window: whether something
     // outside Onsa may open a debugging port into it (see `inspection`).
+    #[cfg(desktop)]
     inspection::close();
     tauri::Builder::default()
         // A second Onsa hands its files to the one already running (SPEC §13).
@@ -228,7 +234,7 @@ pub use onsa_core::paths::Folders;
 fn context() -> tauri::Context<tauri::Wry> {
     #[allow(unused_mut)]
     let mut context = tauri::generate_context!();
-    #[cfg(feature = "test-harness")]
+    #[cfg(all(desktop, feature = "test-harness"))]
     {
         let background = std::env::var_os("ONSA_TEST_BACKGROUND").is_some();
         let browser_args = inspection::test_browser_args();
@@ -293,6 +299,7 @@ fn setup(app: &mut tauri::App) -> Result<()> {
         data = %data_dir.display(),
         "Onsa starting"
     );
+    #[cfg(desktop)]
     inspection::report();
 
     let database = data_dir.join("library.db");

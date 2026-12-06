@@ -218,7 +218,7 @@ jobs:
       # The binary just packaged is started with a debugging port asked for
       # in its environment (WebView2's argument on Windows, WebKitGTK's
       # inspector on Linux). A release build must refuse it and say so in
-      # its log; the job fails if the port answers (src/inspection.rs).
+      # its log; the job fails if the port answers (src/desktop/inspection.rs).
       - name: A release build opens no debugging port
         shell: bash
         run: |

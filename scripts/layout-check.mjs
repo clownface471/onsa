@@ -9,7 +9,7 @@
 // listener would: the Appearance page to pick a theme and a layout, the
 // sidebar (or its drawer) to move between pages. Nothing outside Onsa's own
 // page is touched. Only a test build opens the port (any other build
-// refuses it; src-tauri/src/inspection.rs), so build one first, then start
+// refuses it; src-tauri/src/desktop/inspection.rs), so build one first, then start
 // it on a test profile, behind whatever has the focus, with a few tracks
 // playing:
 //
