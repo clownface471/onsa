@@ -2,6 +2,7 @@
 //! `cfg(desktop)`, which `tauri-build` sets for Windows and Linux. A phone
 //! build of the shell leaves all of this out.
 
+pub mod acoustid;
 pub mod inspection;
 pub mod media;
 pub mod open;

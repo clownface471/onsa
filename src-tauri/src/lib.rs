@@ -6,7 +6,6 @@
 
 #![warn(missing_docs)]
 
-mod acoustid;
 mod commands;
 #[cfg(desktop)]
 mod desktop;
@@ -31,7 +30,7 @@ mod ytdlp;
 
 // What only the desktop has, under the names it had before it moved there.
 #[cfg(desktop)]
-use desktop::{inspection, media, open, tray, window};
+use desktop::{acoustid, inspection, media, open, tray, window};
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
