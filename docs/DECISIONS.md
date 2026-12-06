@@ -1657,3 +1657,34 @@ aplikasi.
   `cfg` ikut ketahuan.
 - **Alasan**: tidak menambah dependensi CI, dan cukup untuk syarat I6. Target lain (armv7,
   x86_64) ditambahkan bila aplikasi Android sungguhan dibuat.
+
+## 2026-12-06 · Sampul sebagai editan, dan "(beragam)" di Rapikan (M7b)
+
+- **Konteks**: SPEC §8 meminta sampul bisa diganti, dihapus, dan diekspor, serta ditanam ke
+  berkas paling besar 1200 px dengan opsi mempertahankan aslinya. Selama ini sampul hanya
+  penunjuk di database dan thumbnail di cache. Edit massal juga belum mengenal "(beragam)".
+- **Keputusan**:
+  - Perubahan sampul disimpan sebagai override biasa bernama `cover`. Nilainya hash gambar,
+    atau `-` untuk "tanpa sampul" (bukan NULL, supaya tetap bisa dibedakan dari "tidak ada
+    override" di catatan urungkan). Jadi "Tulis ke berkas", ringkasan, dan Riwayat bekerja
+    seperti untuk field lain. Tanpa migrasi.
+  - Gambar utuh disimpan di cache sampul sebagai `<hash>.orig`, hanya untuk gambar yang
+    diberikan ke Onsa (Cover Art Archive) dan gambar berkas yang akan ditimpa (untuk urungkan).
+    Sampul hasil pindai tetap dibaca dari berkasnya atau dari `cover.*` di foldernya.
+  - Yang dihitung sampul di berkas adalah gambar bertipe *front cover* dan gambar tanpa tipe.
+    Foto band atau sampul belakang tidak disentuh saat sampul diganti atau dihapus.
+  - Gambar yang lebih besar dari 1200 px diubah ke JPEG kualitas 90. Pemeriksaan sesudah
+    menulis untuk sampul hanya mengecek ada/tidaknya gambar, karena isinya memang berbeda dari
+    aslinya bila diperkecil.
+  - Pemindai menerapkan override `cover` sesudah membaca berkas, supaya sampul yang dihapus di
+    Onsa tidak kembali dari `cover.jpg` di folder.
+  - Opsi ukuran asli disimpan di `MetadataPrefs.keep_full_covers` (bawaan mati).
+  - Total trek, total disk, dan komentar tidak dimasukkan ke `track_view`. Editor membacanya
+    dari berkas seperti komposer dan lirik, sehingga tidak perlu migrasi.
+  - "(beragam)" ditempatkan di edit massal halaman Rapikan, yang sudah punya cakupan, ringkasan,
+    dan Riwayat. Daftar lagu belum punya pilihan banyak baris, dan menambahkannya hanya untuk ini
+    akan lebih besar dari fiturnya sendiri.
+  - Mengganti sampul dengan berkas gambar dari disk belum dibuat; mengganti tetap lewat Cover Art
+    Archive.
+- **Alasan**: memakai jalur override yang sudah ada memberi pratinjau, penulisan aman, dan
+  urungkan tanpa membangunnya dua kali.

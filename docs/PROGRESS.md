@@ -34,7 +34,7 @@ Garis selanjutnya, keputusan pemilik proyek 2026-09-25:
 | ~~**v1.4 "Unduhan penuh"**~~ | **Selesai, ditandai `v1.4.0` pada 2026-10-09.** v1.4-a paket Linux yang dibangun CI (selesai, 2026-09-28) — sebagian M12; lalu **M10b** (Deno, ffmpeg, antrean paralel, dan unduhan otomatis fpcalc) dan **M15** daftar sumber unduhan di Bantuan |
 | ~~**v1.4.1**~~ | **Selesai, ditandai `v1.4.1` pada 2026-10-11.** **Sisa M10b**: antrean unduhan disimpan di DB, dan pertanyaan folder output di luar library. Dikerjakan sebelum M16 (keputusan pemilik proyek 2026-10-05) |
 | ~~**v1.5 "Tampilan"**~~ | **Selesai, ditandai `v1.5.0` pada 2026-10-23.** **M16**: skema tema baru, keenam tema dirombak, preset layout sebagai sumbu terpisah |
-| **v1.6 "Lirik & metadata"** | **M17 ditandai `v1.6.0` pada 2026-12-05.** Sisa: **M7b** (pekerjaan sampul), sesudah I4–I6 |
+| **v1.6 "Lirik & metadata"** | **M17 ditandai `v1.6.0` pada 2026-12-05.** **M7b** selesai 2026-12-06, untuk `v1.6.1` |
 | **v1.7 "Video"** | **M11** (decoder Opus lebih dulu), lalu **M18** video |
 
 M9 (scrobble) tetap dilewati dan belum punya tanggal. Sisa M12 — ikon final, halaman Tentang
@@ -769,7 +769,7 @@ Milestone ini ditutup sebagai **M7a** atas keputusan pemilik proyek (2026-09-18)
 
 Semuanya di `docs/PROGRESS.md` bagian-bagian di atas: 36 pemeriksaan untuk halaman Rapikan, 48 + 19 untuk pencarian online, 14 + 9 untuk perapihan otomatis — seluruhnya terhadap **build rilis** dengan library sekali pakai (`ONSA_DATA_DIR`), berkas uji buatan sendiri, dan layanan tiruan di loopback. Tag diperiksa dengan ffprobe, bukan dengan Onsa sendiri.
 
-### M7b — utang §8 yang belum dikerjakan
+### M7b — utang §8 yang belum dikerjakan (selesai 2026-12-06, lihat catatan tanggal itu)
 
 Dikerjakan **setelah M10 penuh**, atas keputusan pemilik proyek:
 
@@ -2635,3 +2635,44 @@ yang berlaku. Branch itu sudah dihapus. Di `main`, run 47600028842 hijau: job An
 
 **Tertunda**: rencana RENCANA-INTI selesai sampai I6. Berikutnya M7b (keputusan 2026-12-04 no.
 8), atau milestone aplikasi Android, tergantung keputusan pemilik proyek.
+
+## 2026-12-06 · M7b: sampul, "(beragam)", total dan komentar
+
+**Selesai** (SPEC §8; tiga commit fitur):
+
+1. **Total trek, total disk, dan komentar** bisa diedit di editor tag. Seperti komposer dan
+   lirik, nilainya dibaca dari berkas bila Onsa belum menyimpan editan. Tanpa migrasi.
+2. **Sampul**: di editor tag, sampul lagu tampil dengan tombol **Ekspor sampul…** (gambar
+   utuh, lewat dialog simpan) dan **Hapus sampul**. Mengganti (lewat Cover Art Archive) dan
+   menghapus sampul kini menunggu sebagai editan; **Tulis ke berkas** menanam gambarnya, dengan
+   sisi terpanjang paling besar 1200 px (gambar yang lebih besar diubah ke JPEG 90). Opsi
+   **Tanam sampul dengan ukuran aslinya** ada di Pengaturan → Metadata. Gambar yang ada di berkas
+   sebelum ditimpa disimpan di cache, jadi urungkan mengembalikan gambar yang persis sama.
+   Pindai ulang tidak menghapus sampul yang dipilih atau dihapus di Onsa.
+3. **"(beragam)"**: edit massal di halaman Rapikan kini menampilkan kelima field sekaligus.
+   Field yang isinya sama di semua lagu cakupan terisi nilainya; yang berbeda tampil
+   "(beragam)" dan dibiarkan kecuali diisi.
+
+Rekaman tes patokan diperbarui sekali, hanya dengan yang baru dari M7b: command
+`track_cover_remove` dan `track_cover_export`, argumen `keep_full_covers` (opsional) di
+`settings_set_metadata`, dan field baru di `MetadataPrefs`, `MetadataDto`, `TrackFieldsDto`.
+
+**Tes baru**: total dan komentar tertulis lalu terbaca balik (MP3 ber-ID3v2 yang dibuat saat tes);
+sampul 2400×1600 tertanam 1200×800, bertahan saat pindai ulang, dihapus dari berkas, urungkan
+mengembalikan gambar yang sama, dan tertanam utuh bila diminta; `fit_for_tag` tidak menyentuh
+gambar kecil.
+
+**Pemeriksaan** (Windows): `cargo fmt --check` bersih; clippy workspace dan `test-harness`
+bersih; `cargo test --workspace` 478 lulus, 0 gagal; `npm run check` 0/0; tes antarmuka 56
+lulus.
+
+**Tidak dijalankan**: uji di build uji dan layout-check, atas permintaan pemilik proyek.
+
+**Untuk pemilik proyek** (dialog OS tidak dikendalikan dari sini): Sunting tag sebuah lagu →
+Ekspor sampul… → simpan → buka gambarnya; Hapus sampul → Tulis ke berkas → pemutar lain tidak
+lagi menampilkan sampulnya; Riwayat → urungkan → sampulnya kembali. Di halaman Rapikan, pilih
+folder berisi album berbeda dan periksa bahwa Album tampil "(beragam)".
+
+**Batas**: gambar sampul yang hanya ada di cache bisa hilang bila folder cache dibersihkan
+sebelum ditulis; penulisan lalu gagal dengan pesan, dan berkasnya tetap utuh. Format yang tidak
+bisa menyimpan gambar (WAV dengan RIFF INFO saja) ditolak saat menulis, seperti lirik.
