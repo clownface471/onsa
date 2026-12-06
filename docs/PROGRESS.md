@@ -20,6 +20,7 @@ Yang benar-benar ditandai:
 | `v1.5.0` | (lihat tagnya) | 2026-10-23 | **v1.5 "Tampilan", selesai.** **M16**: skema tema yang diperdalam, tiga preset susunan, keenam tema baru dengan susunan khasnya (pilihan tema lama dipetakan), ukuran milik susunan, dan port debugging yang hanya terbuka di build uji (build sebelumnya membukanya bila diminta lewat variabel lingkungan). |
 | `v1.5.1` | (lihat tagnya) | 2026-10-24 | **Ikon final** dari sketsa pemilik proyek (16 dan 32 px digambar terpisah) dan perbaikan dokumen. Tanpa fitur baru. |
 | `v1.6.0` | `747234d` | 2026-12-05 | **M17** lirik lanjutan: batch lirik (dengan coba ulang saat LRCLIB terganggu), tempel dan rapikan lirik, editor ketuk; timer "akhir lagu" berhenti di mesin. M7b belum masuk. |
+| `v1.6.1` | `04cad95` (draf) | 2026-12-06 | **M7b**: ekspor, hapus, dan tanam sampul (≤1200 px atau asli), total trek/disk dan komentar, "(beragam)" di edit massal. Draf, belum diterbitkan. |
 
 Garis rilis yang diputuskan pada 2026-09-19 menempatkan M7b, M10b, M11, dan M12 di v1.1.
 Bukan itu yang terjadi: yang ditandai v1.1.0 adalah bantuan di dalam aplikasi, dan v1.2.0
@@ -2676,3 +2677,29 @@ folder berisi album berbeda dan periksa bahwa Album tampil "(beragam)".
 **Batas**: gambar sampul yang hanya ada di cache bisa hilang bila folder cache dibersihkan
 sebelum ditulis; penulisan lalu gagal dengan pesan, dan berkasnya tetap utuh. Format yang tidak
 bisa menyimpan gambar (WAV dengan RIFF INFO saja) ditolak saat menulis, seperti lirik.
+
+CI run 47602695820 hijau untuk M7b (check Windows/Linux, Android core, licences, paket Linux).
+
+## 2026-12-06 · v1.6.1: draf rilis, belum diterbitkan
+
+- Versi 1.6.1 di `Cargo.toml`, `Cargo.lock`, `tauri.conf.json`, `ui/package.json`,
+  `ui/package-lock.json`, dan README (`04cad95`). Catatan rilis id + en di `docs/rilis/v1.6.1.md`.
+  CI untuk commit itu hijau (run 47603507513).
+- Workflow rilis dijalankan manual pada `04cad95` (run 47603514157), tanpa key. Penjaga key: 6 tes
+  lulus, termasuk `a_keyless_build_has_no_key_built_in`. Pemeriksaan port debugging lulus di
+  Windows dan Linux ("port 9555 stayed closed").
+- GitHub Release `v1.6.1` dibuat sebagai **draf** dengan target `04cad95`, berisi installer Windows,
+  `.deb`, AppImage, `windows-sha256.txt` dari run itu, dan `linux-sha256.txt` yang dihitung dari
+  kedua paket yang diunduh:
+  - `Onsa_1.6.1_x64-setup.exe` `bb77acd30e9b60ee5fb4bd5f2ab62cdb542577a7da10376d30b725a516fb92ae`
+  - `Onsa_1.6.1_amd64.deb` `898a31987421e619c43a1127a75ba3873ff1f96c7b94588b613420300fa4913d`
+  - `Onsa_1.6.1_amd64.AppImage` `01e444ddce1058dc2275e72c006393cebe8aa7427b887410983c2730835e0a63`
+- Tag belum ada; GitHub membuatnya saat draf diterbitkan pemilik proyek. Uji manual dilewati atas
+  permintaan pemilik proyek, jadi draf ini belum pernah dipasang.
+
+## 2026-12-06 · Usulan milestone aplikasi Android
+
+Ditulis di SPEC §15 sebagai A1–A7 (shell Android yang terkompilasi, termasuk membereskan
+`online.rs` untuk `cfg(mobile)`; susunan HP; background dan layar kunci; sinkron HP–laptop;
+membaca folder musik HP; DAC USB; rilis Android), dengan urutan yang disarankan. Belum ada yang
+dikerjakan. Menunggu keputusan pemilik proyek tentang urutannya (SPEC §16).

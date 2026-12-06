@@ -668,6 +668,61 @@ Pemutaran video musik lokal dan unduhan video lewat yt-dlp.
 
 **Selesai bila:** di kedua OS — satu berkas video musik lokal dan satu hasil unduhan video diputar dengan audionya lewat mesin Onsa (terlihat di strip jalur sinyal), gambar dan suaranya tetap sinkron sesudah seek dan jeda, tidak ada suara ganda dari webview, dan yang dibutuhkan Linux tertulis di README.
 
+### Usulan: aplikasi Android (ditulis 2026-12-06, menunggu keputusan urutan)
+
+Ditulis sesudah I6 (`docs/RENCANA-INTI.md`), seperti diminta keputusan 2026-12-04. **Ini usulan.** Belum ada yang dikerjakan, dan nomornya sementara (A1–A7). Nomor M dan tempatnya di garis rilis diberikan pemilik proyek saat urutannya diputuskan. Yang sudah ada sebagai dasar: `onsa-audio`, `onsa-library`, `onsa-lyrics`, dan `onsa-core` lolos `cargo check` untuk `aarch64-linux-android` di CI, dan yang khusus desktop di `src-tauri` ada di balik `cfg(desktop)` (I5).
+
+Untuk semua milestone A berlaku syarat yang sama dengan I0–I6: perilaku desktop tidak berubah kecuali milestone itu menyebutnya, tes patokan menjaga command dan event desktop, dan CI desktop tetap hijau.
+
+#### A1. Shell Android yang terkompilasi
+Membuat `src-tauri` bisa dibangun untuk Android, tanpa fitur baru.
+
+- `tauri android init`, minimum Android 10 (API 29), satu target `aarch64` dulu.
+- **Membereskan `online.rs` untuk `cfg(mobile)`**: bagian MusicBrainz dan Cover Art Archive (status, mulai, sampul) dipakai bersama. Command `program_*`, `Fpcalc`, dan semua yang memakai `onsa-downloader` pindah ke `desktop/`. Di HP, `onsa_core::acoustid::Fingerprinter` diisi implementasi "tidak ada fingerprinter", jadi pencocokan berjalan lewat tag dan nama berkas saja (sampai §17.5 mengganti fpcalc dengan `rusty-chromaprint`).
+- Dependensi yang hanya untuk desktop (`onsa-downloader`, souvlaki, `tauri-plugin-single-instance`) dipindah ke tabel `[target.'cfg(not(target_os = "android"))'.dependencies]`, dan pemakaiannya diberi `cfg`.
+- Folder data aplikasi dipakai sebagai satu-satunya folder library (§17.4, keputusan 2026-12-04 no. 4). Pemilih folder disembunyikan di HP.
+- CI: job yang membangun APK debug (tanpa tanda tangan rilis) dan menjalankan `cargo clippy --target aarch64-linux-android -p onsa`.
+
+**Selesai bila:** APK debug terbangun di CI, terbuka di emulator Android 10 dan Android 14, dan sebuah WAV yang diletakkan di folder aplikasi terpindai lalu terputar; build desktop tidak berubah (tes patokan lulus tanpa diperbarui).
+
+#### A2. Susunan HP
+- Preset layout baru **HP** sebagai data (§9.3), dipilih otomatis di layar sempit: satu kolom, bar pemutar di bawah, Sedang diputar layar penuh.
+- Hover diganti tekan lama, dan target sentuh minimal 48 dp.
+- Pemeriksa tata letak diperluas ke ukuran 360×800 dan 412×915, untuk keenam tema.
+
+**Selesai bila:** semua halaman bisa dipakai dengan jari di 360×800 untuk keenam tema, pemeriksa tata letak 0 temuan, dan tidak ada fitur desktop yang tampil sebagai tombol mati di HP.
+
+#### A3. Background, layar kunci, dan notifikasi
+- Plugin Tauri berbahasa Kotlin: *foreground service* dan `MediaSession`, kontrol di notifikasi dan layar kunci, *audio focus* (panggilan masuk menjeda), dan headset dicabut menjeda.
+- Baris lirik yang sedang dinyanyikan tampil di notifikasi (§17.4). Kalau Android tidak memberi tempat resmi, ini dicatat sebagai batas (RENCANA-INTI §2c no. 4).
+
+**Selesai bila:** di HP sungguhan (bukan hanya emulator) — musik tetap jalan 30 menit dengan layar mati, kontrol di layar kunci dan headset bekerja, panggilan masuk menjeda lalu melanjutkan, dan merek HP yang diuji dicatat di PROGRESS.
+
+#### A4. Sinkron HP–laptop (§17.3)
+- Pasangan perangkat lewat kode QR, lewat Wi-Fi lokal, tanpa server.
+- Yang disinkron: berkas lagu, thumbnail, lirik, playlist, dan statistik dengar. Laptop yang mengunduh; HP hanya menerima.
+- Perlu keputusan pemilik proyek sebelum mulai (§16): protokolnya (HTTP lokal dengan kunci hasil pairing, atau yang lain), arah sinkron statistik, dan apa yang terjadi bila lagu dihapus di salah satu sisi.
+
+**Selesai bila:** HP yang baru dipasangkan menerima satu folder berisi 100 lagu beserta sampul dan liriknya; perubahan di laptop (lagu baru, playlist diubah) sampai ke HP pada sinkron berikutnya tanpa mengirim ulang yang sudah ada; sinkron yang terputus di tengah bisa dilanjutkan; dan perangkat yang belum dipasangkan ditolak.
+
+#### A5. Membaca folder musik di HP (§17.4)
+- Membaca musik lewat `MediaStore` atau folder yang dipilih pengguna (alamat `content://`), dengan izin yang diminta saat dibutuhkan.
+- Pemindai `onsa-library` mendapat sumber berkas kedua di samping `PathBuf`. Penulisan tag, ganti nama, dan hapus berkas mati untuk lagu dari sumber ini sampai ada keputusan lain.
+
+**Selesai bila:** lagu di folder Musik HP muncul di library tanpa sinkron, lagu baru terdeteksi saat Onsa dibuka, dan izin yang ditolak menampilkan penjelasan tanpa membuat aplikasi macet.
+
+#### A6. DAC USB bit-perfect (Android 14 ke atas)
+- Lewat API Android untuk keluaran USB tanpa pencampuran (Kotlin). Di Android yang lebih tua, pilihannya tidak tampil.
+
+**Selesai bila:** dengan DAC USB di Android 14, strip jalur sinyal menyebut bit-perfect untuk berkas 24/96, dan sample rate perangkat mengikuti lagu; di Android 13 pilihannya tidak ada.
+
+#### A7. Rilis Android
+- APK rilis bertanda tangan. Kunci tanda tangan disimpan di secret CI, tidak pernah di repo. Distribusinya (unduhan langsung di halaman rilis, F-Droid, atau Play Store) diputuskan pemilik proyek (§16).
+
+**Selesai bila:** APK rilis dari tag versi terpasang di HP bersih (Android 10 dan 14), dan memperbarui ke versi berikutnya tidak menghapus library.
+
+**Urutan yang disarankan**: A1 → A2 → A3, lalu A4 (pembeda utama §17.3) → A7, lalu A5 dan A6. A1–A3 menghasilkan pemutar HP yang bisa dipakai dengan lagu yang disalin ke folder aplikasi. Tanpa A4, lagu di HP hanya datang lewat salin manual.
+
 ---
 
 ## 16. Hal yang belum diputuskan
@@ -678,6 +733,7 @@ Hal-hal di bawah tidak menghalangi milestone M0–M11. Tanyakan ke pemilik proye
 - **Ikon final: selesai** (2026-10-24). Ikon final dibuat Claude Code dari sketsa pemilik proyek, atas keputusan pemilik proyek (keputusan 2026-09-25 bahwa pemilik proyek sendiri yang membuatnya diganti pemilik proyek pada 2026-10-24). Bentuknya: dua not berbalok yang naik ke kanan, mahkota berarsir silang yang dipakai tangkai kiri, dan quaver berkepala bolong di dalamnya; pemilik proyek memilih varian "padat" (tinta di atas gading). Gambar besar ada di `assets/icon.svg`. Versi 16 dan 32 px (`assets/icon-16.png`, `assets/icon-32.png`) digambar terpisah per piksel dan **tidak diturunkan dari gambar besar**; di 16 px arsiran mahkota dihilangkan dan quaver kecilnya tanpa bendera. Keduanya dipakai di `icon.ico` aplikasi, `src-tauri/icons/32x32.png`, dan favicon situs.
 - Distribusi tambahan: Flatpak/Flathub, AUR, winget.
 - Analisis loudness EBU R128 dan ListenBrainz.
+- **Aplikasi Android** (usulan di §15, A1–A7): urutannya terhadap v1.7 "Video", protokol sinkron HP–laptop (A4), dan cara distribusi APK (A7).
 
 ---
 
