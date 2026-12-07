@@ -190,11 +190,24 @@ jobs:
       - name: cargo clippy (shell)
         run: cargo clippy --target aarch64-linux-android -p onsa -- -D warnings
       # The Android project is generated, not kept in the repo, until a
-      # milestone needs to change it (SPEC §15 A1).
+      # milestone needs to change it (SPEC §15 A1). The CLI is run through
+      # npm from ui/, told where the app is, and Gradle is pointed back at
+      # ui/ to call it again: from src-tauri/ there is no package.json.
       - name: tauri android init
-        run: ui/node_modules/.bin/tauri android init --ci
+        working-directory: ui
+        env:
+          TAURI_APP_PATH: ${{ github.workspace }}/src-tauri
+          TAURI_FRONTEND_PATH: ${{ github.workspace }}/ui
+        run: |
+          npm run tauri -- android init --ci
+          sed -i 's|rootDirRel = "../../../"|rootDirRel = "../../../../ui"|' ../src-tauri/gen/android/app/build.gradle.kts
+          grep -q 'rootDirRel = "../../../../ui"' ../src-tauri/gen/android/app/build.gradle.kts
       - name: Debug APK
-        run: ui/node_modules/.bin/tauri android build --ci --debug --apk --target aarch64
+        working-directory: ui
+        env:
+          TAURI_APP_PATH: ${{ github.workspace }}/src-tauri
+          TAURI_FRONTEND_PATH: ${{ github.workspace }}/ui
+        run: npm run tauri -- android build --ci --debug --apk --target aarch64
       - uses: actions/upload-artifact@v4
         with:
           name: onsa-android-debug
