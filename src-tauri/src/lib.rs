@@ -37,7 +37,9 @@ pub use onsa_core::theme;
 use onsa_core::{keys, net, settings};
 
 use anyhow::{Context, Result};
-use tauri::{AppHandle, Manager};
+#[cfg(desktop)]
+use tauri::AppHandle;
+use tauri::Manager;
 
 use crate::logging::Logging;
 use crate::player::Player;
