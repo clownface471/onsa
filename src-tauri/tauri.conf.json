@@ -36,6 +36,9 @@
   },
   "bundle": {
     "active": true,
+    "android": {
+      "minSdkVersion": 29
+    },
     "targets": [
       "nsis",
       "deb",
