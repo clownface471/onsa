@@ -2775,7 +2775,8 @@ Rinciannya di DECISIONS dengan tanggal yang sama.
 **Pemeriksaan desktop** (Windows): `cargo fmt --check` bersih; clippy workspace bersih;
 `cargo test --workspace` 478 lulus, 0 gagal; tes patokan lulus dengan satu pembaruan yang
 disengaja (`cover-address.txt`, baris `protocolUrl`); `npm run check` 0/0; tes antarmuka 57
-lulus.
+lulus. CI run 47827609135 di `main` hijau (check Windows/Linux, paket Linux, .deb, android,
+licences).
 
 **Uji emulator** (AVD `onsa-api34`, Android 14, WebView 113, APK debug x86_64):
 - `node scripts/layout-check.mjs --phone` lewat `adb forward` ke port debugging webview:
