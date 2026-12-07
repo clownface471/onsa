@@ -328,6 +328,19 @@
 		font-size: 10.5px;
 	}
 
+	/* A finger needs the whole 48px (SPEC §15 A2); ten of those do not fit
+	   across a phone, so the bands wrap into two rows of five. */
+	:global(:root[data-onsa-touch]) .fader input {
+		width: 48px;
+	}
+
+	@container content (max-width: 520px) {
+		:global(:root[data-onsa-touch]) .faders {
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+			row-gap: 16px;
+		}
+	}
+
 	.value-small {
 		font-size: 10.5px;
 		color: var(--onsa-role-adjustable);

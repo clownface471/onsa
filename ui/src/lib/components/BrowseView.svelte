@@ -3,6 +3,7 @@
 	names, then the tracks behind one of them.
 -->
 <script lang="ts">
+	import { touch, TOUCH } from '$lib/layout.svelte';
 	import {
 		artistCount,
 		artistsPage,
@@ -42,7 +43,7 @@
 		kind === 'artists' ? 'artist' : kind === 'genres' ? 'genre' : 'folder'
 	);
 
-	const ROW = 40;
+	const ROW = touch ? TOUCH : 40;
 
 	const counters = {
 		artists: artistCount,
@@ -260,5 +261,10 @@
 
 	.list {
 		min-height: 0;
+	}
+
+	/* Matches ROW: a finger needs 48 px (SPEC §15 A2). */
+	:global(:root[data-onsa-touch]) .entry {
+		height: 48px;
 	}
 </style>

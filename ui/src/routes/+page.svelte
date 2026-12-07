@@ -559,6 +559,10 @@
 		color: var(--onsa-text-secondary);
 	}
 
+	:global(:root[data-onsa-touch]) .search {
+		min-height: 48px;
+	}
+
 	.search:focus-within {
 		border-color: var(--onsa-role-adjustable);
 	}

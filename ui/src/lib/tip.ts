@@ -13,10 +13,15 @@
  * Nothing is drawn until somebody hovers or focuses the element, and it is
  * taken away again on leave, blur, Escape, or the element leaving the page.
  * A pointer that is only passing through does not summon one: it waits.
+ * A finger cannot hover, so on a touch screen the tip comes with a long
+ * press and goes when the finger lifts (SPEC §15 A2).
  */
 
 /** How long a pointer has to rest before a tip appears. */
 const WAIT = 400;
+
+/** How long a finger has to stay down before it counts as a long press. */
+const HOLD = 500;
 
 /** How far from the element the tip sits. */
 const GAP = 8;
@@ -67,20 +72,30 @@ function showTip(anchor: Element, text: string): void {
 export function tip(node: HTMLElement, text: string) {
 	let current = text;
 
-	const open = () => {
+	const open = (wait = WAIT) => {
 		if (!current) return;
 		if (timer !== null) clearTimeout(timer);
-		timer = setTimeout(() => showTip(node, current), WAIT);
+		timer = setTimeout(() => showTip(node, current), wait);
 	};
 	const close = () => hideTip();
+	const enter = (event: PointerEvent) => {
+		if (event.pointerType !== 'touch') open();
+	};
+	const press = (event: PointerEvent) => {
+		close();
+		if (event.pointerType === 'touch') open(HOLD);
+	};
+	const focus = () => open();
 	const onKey = (event: KeyboardEvent) => {
 		if (event.key === 'Escape') hideTip();
 	};
 
-	node.addEventListener('pointerenter', open);
+	node.addEventListener('pointerenter', enter);
 	node.addEventListener('pointerleave', close);
-	node.addEventListener('pointerdown', close);
-	node.addEventListener('focusin', open);
+	node.addEventListener('pointerdown', press);
+	node.addEventListener('pointerup', close);
+	node.addEventListener('pointercancel', close);
+	node.addEventListener('focusin', focus);
 	node.addEventListener('focusout', close);
 	node.addEventListener('keydown', onKey);
 
@@ -91,10 +106,12 @@ export function tip(node: HTMLElement, text: string) {
 		},
 		destroy() {
 			close();
-			node.removeEventListener('pointerenter', open);
+			node.removeEventListener('pointerenter', enter);
 			node.removeEventListener('pointerleave', close);
-			node.removeEventListener('pointerdown', close);
-			node.removeEventListener('focusin', open);
+			node.removeEventListener('pointerdown', press);
+			node.removeEventListener('pointerup', close);
+			node.removeEventListener('pointercancel', close);
+			node.removeEventListener('focusin', focus);
 			node.removeEventListener('focusout', close);
 			node.removeEventListener('keydown', onKey);
 		}

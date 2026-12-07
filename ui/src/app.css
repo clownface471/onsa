@@ -78,6 +78,10 @@ body {
 	line-height: 1.5;
 	/* The window is the application; only panels scroll. */
 	overflow: hidden;
+	/* Android draws the status and gesture bars over the page (edge to
+	   edge); everywhere else these are zero. */
+	padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+		env(safe-area-inset-left);
 }
 
 /* Digits must not wobble as they count (SPEC section 9.1). */
@@ -945,4 +949,49 @@ input[type='checkbox'] {
 :root .shell.window > .sidebar .group .item[aria-current='true'] {
 	color: var(--onsa-chrome-pane-text);
 	font-weight: 700;
+}
+
+/* A finger needs 48 px to land on (SPEC §15 A2). Only on a touch screen (layout.svelte.ts
+   decides, and marks the root): with a mouse the panel keeps its density. Rows in the long lists grow in
+   their own components, which also tell the list how tall a row is. */
+:root[data-onsa-touch] .btn,
+:root[data-onsa-touch] .chip,
+:root[data-onsa-touch] .field {
+	min-height: 48px;
+}
+
+:root[data-onsa-touch] input[type='range'] {
+	min-height: 48px;
+}
+
+:root[data-onsa-touch] .icon-btn,
+:root[data-onsa-touch] .icon-btn.large {
+	width: 48px;
+	height: 48px;
+}
+
+/* Everything else a finger presses, wherever it is drawn: at least 48 px
+   tall, and buttons as wide. A checkbox counts by the label round it. */
+:root[data-onsa-touch]
+	:is(
+		button,
+		select,
+		summary,
+		[role='button'],
+		[role='tab'],
+		[role='option'],
+		[role='menuitem'],
+		label:has(> input[type='checkbox']),
+		label:has(> input[type='radio'])
+	) {
+	min-height: 48px;
+}
+
+:root[data-onsa-touch] :is(button, [role='button']) {
+	min-width: 48px;
+}
+
+:root[data-onsa-touch] label:has(> input[type='checkbox']),
+:root[data-onsa-touch] label:has(> input[type='radio']) {
+	align-items: center;
 }

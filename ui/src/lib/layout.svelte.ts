@@ -8,6 +8,19 @@
  * box rather than guessing from the window.
  */
 
+/**
+ * Whether the screen is touched rather than pointed at (SPEC §15 A2): a
+ * coarse pointer, or Android, where a mouse may be plugged in but the
+ * screen is still a finger's. Rows and buttons then grow to `TOUCH`
+ * pixels. The CSS reads the same answer from `data-onsa-touch` on the
+ * root, so the two always agree.
+ */
+export const touch =
+	typeof navigator !== 'undefined' &&
+	(/Android/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches);
+export const TOUCH = 48;
+if (touch) document.documentElement.dataset.onsaTouch = '';
+
 /** Where the shell changes shape, in CSS pixels. */
 export const STEPS = {
 	/** At or above this, the queue is a column of its own. */

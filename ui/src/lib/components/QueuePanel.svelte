@@ -4,6 +4,7 @@
 	go back to.
 -->
 <script lang="ts">
+	import { touch, TOUCH } from '$lib/layout.svelte';
 	import { jump, type QueueEntry } from '$lib/backend';
 	import { clock, fileName } from '$lib/format';
 	import { t } from '$lib/i18n/index.svelte';
@@ -22,7 +23,7 @@
 	import NamePrompt from './NamePrompt.svelte';
 	import VirtualList from './VirtualList.svelte';
 
-	const ROW = 44;
+	const ROW = touch ? TOUCH : 44;
 
 	const items = $derived(player.queue.items);
 	// Which entry plays is the engine's answer, carried in the snapshot; the
@@ -275,7 +276,17 @@
 		opacity: 1;
 	}
 
+	/* Nothing hovers on a touch screen, so the button is always there. */
+	:global(:root[data-onsa-touch]) .remove {
+		opacity: 1;
+	}
+
 	.remove:hover {
 		color: var(--onsa-role-clip);
+	}
+
+	/* Matches ROW: a finger needs 48 px (SPEC §15 A2). */
+	:global(:root[data-onsa-touch]) .item {
+		height: 48px;
 	}
 </style>

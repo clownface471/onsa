@@ -25,7 +25,7 @@
 	import { prefsFor, resetColumns, setShown, setWidth, type ListView } from '$lib/columns.svelte';
 	import { clock, fileName } from '$lib/format';
 	import { t } from '$lib/i18n/index.svelte';
-	import { measure } from '$lib/layout.svelte';
+	import { measure, TOUCH, touch } from '$lib/layout.svelte';
 	import { library, sortBy } from '$lib/library.svelte';
 	import {
 		askedToShowPlaying,
@@ -60,7 +60,7 @@
 
 	let { source, view, showAlbum = true, showNumber = false }: Props = $props();
 
-	const ROW = 32;
+	const ROW = touch ? TOUCH : 32;
 	const sortable = $derived(source.kind === 'library');
 
 	/**
@@ -214,6 +214,20 @@
 		if (track.id < 0) return;
 		menu = { x: event.clientX, y: event.clientY, id: track.id, path: track.path };
 	}
+
+	let menuBox = $state<HTMLElement | null>(null);
+
+	// Opened near the right or bottom edge (a long press on a phone, most
+	// often), the menu moves back inside the window instead of running off it.
+	$effect(() => {
+		if (!menu || !menuBox) return;
+		// Moved by how far it actually sticks out: `left` may count from a
+		// containing box rather than the window.
+		const box = menuBox.getBoundingClientRect();
+		const dx = Math.max(4 - box.left, Math.min(0, window.innerWidth - 4 - box.right));
+		const dy = Math.max(4 - box.top, Math.min(0, window.innerHeight - 4 - box.bottom));
+		if (dx || dy) menu = { ...menu, x: menu.x + dx, y: menu.y + dy };
+	});
 
 	function addOne(place: QueuePlace): void {
 		const chosen = menu;
@@ -558,7 +572,7 @@
 			menu = null;
 		}}
 	></div>
-	<menu class="menu" style:left="{menu.x}px" style:top="{menu.y}px">
+	<menu class="menu" bind:this={menuBox} style:left="{menu.x}px" style:top="{menu.y}px">
 		<li>
 			<button type="button" onclick={() => addOne('next')}>{t('queue.playNext')}</button>
 		</li>
@@ -639,6 +653,17 @@
 		max-width: 260px;
 		overflow-y: auto;
 		scrollbar-width: thin;
+	}
+
+	/* A phone is narrower than the longest item: words wrap rather than
+	   scroll sideways, in a menu of one fixed width so it can be kept
+	   inside the window. */
+	:global(:root[data-onsa-touch]) .menu {
+		width: min(260px, 100vw - 8px);
+	}
+
+	:global(:root[data-onsa-touch]) .menu button {
+		white-space: normal;
 	}
 
 	.menu .heading {
@@ -897,5 +922,16 @@
 
 	.empty {
 		padding: 24px;
+	}
+
+	/* Matches ROW: a finger needs 48 px (SPEC §15 A2). */
+	:global(:root[data-onsa-touch]) .row {
+		height: 48px;
+	}
+
+	/* Column widths are a mouse's work; a finger would only catch them by
+	   mistake. */
+	:global(:root[data-onsa-touch]) .grip {
+		display: none;
 	}
 </style>
