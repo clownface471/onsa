@@ -415,6 +415,7 @@ fn setup(app: &mut tauri::App) -> Result<()> {
 }
 
 /// Tells the player whether the window is on screen.
+#[cfg(desktop)]
 pub(crate) fn window_visible(app: &AppHandle, visible: bool) {
     if let Some(player) = app.try_state::<Player>() {
         player.set_window_visible(visible);

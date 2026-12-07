@@ -10,6 +10,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::library::LibraryService;
 
+#[cfg(desktop)]
 pub use onsa_core::session::load;
 
 /// Label of the one window Onsa opens.

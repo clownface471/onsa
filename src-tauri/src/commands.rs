@@ -199,6 +199,9 @@ pub fn app_state(
     library: State<'_, LibraryService>,
     logging: State<'_, Logging>,
 ) -> Result<AppState, ErrorCode> {
+    // Only the desktop has a mini player to ask about.
+    #[cfg(not(desktop))]
+    let _ = app;
     let (theme_id, locale, has_folders) = library.read(|library| {
         Ok((
             // A theme Onsa no longer ships is read as the one that took
