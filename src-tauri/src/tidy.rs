@@ -4,6 +4,7 @@
 
 use onsa_core::tidy as core;
 use tauri::{AppHandle, Manager, State};
+#[cfg(desktop)]
 use tauri_plugin_dialog::DialogExt;
 
 pub use onsa_core::tidy::{
@@ -41,6 +42,7 @@ pub fn tidy_set_scope(
 }
 
 /// Asks for the folder a run should be held to.
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn tidy_pick_folder(app: AppHandle, title: String) -> Result<Option<String>, ErrorCode> {
     let picked = tauri::async_runtime::spawn_blocking(move || {

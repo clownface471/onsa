@@ -271,6 +271,7 @@ fn into_path(picked: Option<FilePath>) -> Option<PathBuf> {
 }
 
 /// Asks for a music folder.
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn pick_folder(app: AppHandle, title: String) -> Result<Option<String>, ErrorCode> {
     let picked = tauri::async_runtime::spawn_blocking(move || {

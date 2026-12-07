@@ -3,6 +3,7 @@
 
 use onsa_core::folders as core;
 use tauri::{AppHandle, Manager, State};
+#[cfg(desktop)]
 use tauri_plugin_dialog::DialogExt;
 
 pub use onsa_core::folders::{DeleteDto, ExclusionDto, KeptDto};
@@ -53,6 +54,7 @@ pub fn library_include(
 }
 
 /// Asks for a folder, for the screens that manage them.
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn folders_pick(app: AppHandle, title: String) -> Result<Option<String>, ErrorCode> {
     let picked = tauri::async_runtime::spawn_blocking(move || {

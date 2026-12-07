@@ -78,6 +78,7 @@ pub fn run() -> Result<()> {
             commands::theme_open_folder,
             commands::set_theme,
             commands::set_locale,
+            #[cfg(desktop)]
             commands::pick_folder,
             commands::library_add_folder,
             commands::library_rescan,
@@ -86,6 +87,7 @@ pub fn run() -> Result<()> {
             folders::library_exclusions,
             folders::library_exclude,
             folders::library_include,
+            #[cfg(desktop)]
             folders::folders_pick,
             folders::files_delete_allowed,
             folders::files_delete,
@@ -162,6 +164,7 @@ pub fn run() -> Result<()> {
             commands::acoustid_test,
             tidy::tidy_scope,
             tidy::tidy_set_scope,
+            #[cfg(desktop)]
             tidy::tidy_pick_folder,
             tidy::tidy_tracks,
             tidy::tidy_auto,
@@ -349,6 +352,19 @@ fn setup(app: &mut tauri::App) -> Result<()> {
         .map_err(|code| anyhow::anyhow!("settings cannot be read: {code:?}"))?;
     if log_debug {
         logging.set_debug(true);
+    }
+
+    // A phone has no folder picker: the one library folder is `Music` in the
+    // app's own data folder, scanned again at every start (SPEC §15 A1).
+    #[cfg(mobile)]
+    {
+        let music = data_dir.join("Music");
+        if let Err(error) = std::fs::create_dir_all(&music) {
+            tracing::warn!("the music folder cannot be made: {error}");
+        }
+        if library.add_folder(music).is_err() {
+            tracing::warn!("the music folder cannot be added to the library");
+        }
     }
 
     let player = Player::start(events::Shell(app.handle().clone()), output, playback, dsp);
