@@ -2720,7 +2720,8 @@ A4 → A7, lalu A5, A6). Rinciannya di DECISIONS dengan tanggal yang sama.
   `minSdkVersion` 29. tauri naik ke 2.12.5 supaya AAudio bisa dibuka.
 - CI: job `android (clippy, debug APK)` menjalankan `cargo check` crate inti, clippy shell untuk
   `aarch64-linux-android`, `tauri android init`, dan build APK debug aarch64 sebagai artefak
-  `onsa-android-debug`. Percobaan di cabang sementara hijau (run 47736628766).
+  `onsa-android-debug`. CI run 47737277956 di `main` hijau: check Windows/Linux, paket Linux,
+  android, licences.
 
 **Pemeriksaan desktop** (Windows): `cargo fmt --check` bersih; clippy workspace bersih;
 `cargo test --workspace` 478 lulus, 0 gagal; tes patokan lulus **tanpa diperbarui**; `npm run check`
