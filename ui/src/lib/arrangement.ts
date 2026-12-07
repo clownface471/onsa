@@ -20,8 +20,14 @@ export const PRESETS = ['classic', 'gallery', 'fullscreen'] as const;
 /** One of them. */
 export type Preset = (typeof PRESETS)[number];
 
-/** What can be chosen: a standard preset, or the theme's own layout. */
-export type LayoutChoice = Preset | 'signature';
+/** What can be in force: a standard preset, the theme's own layout, or HP
+ *  on a narrow screen. Only the first two are ever chosen and stored. */
+export type LayoutChoice = Preset | 'signature' | 'phone';
+
+/** Below this width, in CSS pixels, the window is a phone's and HP is in
+ *  force whatever was chosen (SPEC §15 A2). The desktop window is never this
+ *  narrow (its smallest width is 820). */
+export const PHONE_WIDTH = 600;
 
 /**
  * Klasik: the window Onsa has always drawn (SPEC section 9.2) — sidebar,
@@ -69,6 +75,21 @@ export const FULLSCREEN: Arrangement = {
 	panels: { cover: true, lyrics: true, details: false, visualizer: false }
 };
 
+/**
+ * HP: one column, the player bar at the bottom, Now Playing over the whole
+ * screen. Navigation is the menu button's drawer, the queue opens over the
+ * content, and the signal strip is left out for the room it takes.
+ */
+export const PHONE: Arrangement = {
+	...CLASSIC,
+	sidebar: 'hidden',
+	queue: 'floating',
+	transport: 'bar',
+	signal: false,
+	nowPlaying: 'immersive',
+	panels: { cover: true, lyrics: true, details: false, visualizer: false }
+};
+
 const STANDARD: Record<Preset, Arrangement> = {
 	classic: CLASSIC,
 	gallery: GALLERY,
@@ -89,15 +110,25 @@ export function isChoice(word: unknown): word is LayoutChoice {
  * from before M16 has no layout of its own, and the window must still
  * have an arrangement.
  */
-export function effectiveChoice(stored: string | null | undefined, theme: Theme | null): LayoutChoice {
+export function effectiveChoice(
+	stored: string | null | undefined,
+	theme: Theme | null,
+	width = Infinity
+): LayoutChoice {
+	if (width < PHONE_WIDTH) return 'phone';
 	const hasOwn = theme?.signature != null;
 	if (stored === 'signature' || !isChoice(stored)) return hasOwn ? 'signature' : 'classic';
 	return stored;
 }
 
 /** The arrangement a choice stands for, with this theme. */
-export function arrangementFor(stored: string | null | undefined, theme: Theme | null): Arrangement {
-	const choice = effectiveChoice(stored, theme);
+export function arrangementFor(
+	stored: string | null | undefined,
+	theme: Theme | null,
+	width = Infinity
+): Arrangement {
+	const choice = effectiveChoice(stored, theme, width);
+	if (choice === 'phone') return PHONE;
 	if (choice === 'signature' && theme?.signature) return theme.signature.arrangement;
 	return STANDARD[choice === 'signature' ? 'classic' : choice];
 }

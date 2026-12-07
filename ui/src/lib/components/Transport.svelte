@@ -12,10 +12,11 @@
 -->
 <script lang="ts">
 	import { tonePosition } from '$lib/analysis.svelte';
-	import { coverUrl, nextTrack, previousTrack, seek, togglePlay } from '$lib/backend';
+	import { coverUrl, nextTrack, onPhone, previousTrack, seek, togglePlay } from '$lib/backend';
 	import { app, navigate, setMiniPlayer } from '$lib/app.svelte';
 	import { clock, db, fileName } from '$lib/format';
 	import { t } from '$lib/i18n/index.svelte';
+	import { PHONE_WIDTH } from '$lib/arrangement';
 	import { measure } from '$lib/layout.svelte';
 	import { player } from '$lib/player.svelte';
 	import { settings, updateDsp } from '$lib/settings.svelte';
@@ -43,6 +44,11 @@
 	const roomy = $derived(width >= 1120);
 	/** The cover is worth its 76 pixels. */
 	const covered = $derived(style !== 'minimal' && width >= 760);
+	/** A phone's width: two rows, and no volume, since the phone has its own
+	 *  buttons for that (SPEC §15 A2). */
+	const phone = $derived(width < PHONE_WIDTH);
+	/** Height of the transport, so the extras open just above it. */
+	let tall = $state(0);
 
 	let extras = $state(false);
 	$effect(() => {
@@ -74,17 +80,20 @@
 		<Icon name="disc" />
 	</button>
 	<SleepTimer />
-	<button
-		type="button"
-		class="icon-btn"
-		aria-label={t('mini.open')}
-		onclick={() => {
-			extras = false;
-			setMiniPlayer(true);
-		}}
-	>
-		<Icon name="mini" />
-	</button>
+	<!-- A phone has one window, so no mini player. -->
+	{#if !onPhone}
+		<button
+			type="button"
+			class="icon-btn"
+			aria-label={t('mini.open')}
+			onclick={() => {
+				extras = false;
+				setMiniPlayer(true);
+			}}
+		>
+			<Icon name="mini" />
+		</button>
+	{/if}
 {/snippet}
 
 <footer
@@ -94,7 +103,9 @@
 	class:covered
 	class:bar={style === 'bar'}
 	class:minimal={style === 'minimal'}
+	class:phone
 	use:measure={(seen) => (width = seen)}
+	bind:clientHeight={tall}
 >
 	{#if covered}
 		<div class="art">
@@ -175,19 +186,21 @@
 		>
 	</div>
 
-	<div class="volume">
-		<span class="muted"><Icon name="volume" /></span>
-		<input
-			type="range"
-			min={VOLUME_FLOOR}
-			max="0"
-			step="0.5"
-			value={Math.max(VOLUME_FLOOR, volume)}
-			aria-label={t('transport.volume')}
-			oninput={(event) => setVolume(Number(event.currentTarget.value))}
-		/>
-		<span class="numeric value">{volume <= VOLUME_FLOOR ? db(-Infinity) : db(volume)}</span>
-	</div>
+	{#if !phone}
+		<div class="volume">
+			<span class="muted"><Icon name="volume" /></span>
+			<input
+				type="range"
+				min={VOLUME_FLOOR}
+				max="0"
+				step="0.5"
+				value={Math.max(VOLUME_FLOOR, volume)}
+				aria-label={t('transport.volume')}
+				oninput={(event) => setVolume(Number(event.currentTarget.value))}
+			/>
+			<span class="numeric value">{volume <= VOLUME_FLOOR ? db(-Infinity) : db(volume)}</span>
+		</div>
+	{/if}
 
 
 	<div class="extras">
@@ -215,7 +228,7 @@
 {#if extras && !roomy}
 	<!-- Closing the row is what the backdrop is for; it is not a control. -->
 	<div class="backdrop" role="presentation" onclick={() => (extras = false)}></div>
-	<div class="popover">{@render buttons()}</div>
+	<div class="popover" style:bottom={phone ? `${tall + 8}px` : null}>{@render buttons()}</div>
 {/if}
 
 <style>
@@ -259,6 +272,29 @@
 	.transport.bar .art {
 		width: 52px;
 		height: 52px;
+	}
+
+	/* A phone (HP): what is playing across the top, the buttons below it. */
+	.transport.phone {
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas:
+			'info info'
+			'controls extras';
+		gap: 6px;
+		padding: 8px 12px;
+	}
+
+	.transport.phone .info {
+		grid-area: info;
+	}
+
+	.transport.phone .controls {
+		grid-area: controls;
+		justify-content: center;
+	}
+
+	.transport.phone .extras {
+		grid-area: extras;
 	}
 
 	/* Only what playing needs (Layar penuh). */

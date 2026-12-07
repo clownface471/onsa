@@ -406,6 +406,7 @@ const id = {
 	'layout.fullscreen': 'Layar penuh',
 	'layout.hint':
 		'Tema mengatur rupa, susunan mengatur letak. Memilih tema memakai susunan khasnya, bila ada; susunan lain tetap bisa dipilih sesudahnya.',
+	'layout.phone': 'Di layar sempit Onsa selalu memakai susunan HP: satu kolom, bar pemutar di bawah.',
 	'toneColor.label': 'Warna nada',
 	'toneColor.off': 'Mati',
 	'toneColor.subtle': 'Halus',
@@ -1752,6 +1753,7 @@ const en: Record<MessageKey, string> = {
 	'layout.fullscreen': 'Full screen',
 	'layout.hint':
 		'The theme sets the look, the layout sets where things go. Choosing a theme brings its own layout, when it has one; another layout can still be chosen afterwards.',
+	'layout.phone': 'On a narrow screen Onsa always uses the phone layout: one column, the player bar at the bottom.',
 	'toneColor.label': 'Tone colour',
 	'toneColor.off': 'Off',
 	'toneColor.subtle': 'Subtle',

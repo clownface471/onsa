@@ -2,6 +2,7 @@
 <script lang="ts">
 	import {
 		failureKey,
+		onPhone,
 		themeCopyBuiltin,
 		themeOpenFolder,
 		themeTroubles,
@@ -102,28 +103,34 @@
 	</section>
 	<section>
 		<h2 class="label">{t('layout.label')}</h2>
-		<div class="chips">
-			<!-- The theme's own layout first, under its own name; only a theme
-			     that has one offers it. -->
-			{#if activeTheme()?.signature}
-				{@const own = activeTheme()?.signature}
-				<button
-					type="button"
-					class="chip"
-					aria-pressed={layoutChoice() === 'signature'}
-					onclick={() => chooseLayout('signature')}>{own?.name[currentLocale()]}</button
-				>
-			{/if}
-			{#each PRESETS as preset (preset)}
-				<button
-					type="button"
-					class="chip"
-					aria-pressed={layoutChoice() === preset}
-					onclick={() => chooseLayout(preset)}>{t(presetKeys[preset])}</button
-				>
-			{/each}
-		</div>
-		<p class="note muted">{t('layout.hint')}</p>
+		{#if layoutChoice() === 'phone'}
+			<!-- HP is in force on a narrow screen whatever is chosen, so the
+			     choices would be buttons that change nothing. -->
+			<p class="note muted">{t('layout.phone')}</p>
+		{:else}
+			<div class="chips">
+				<!-- The theme's own layout first, under its own name; only a theme
+				     that has one offers it. -->
+				{#if activeTheme()?.signature}
+					{@const own = activeTheme()?.signature}
+					<button
+						type="button"
+						class="chip"
+						aria-pressed={layoutChoice() === 'signature'}
+						onclick={() => chooseLayout('signature')}>{own?.name[currentLocale()]}</button
+					>
+				{/if}
+				{#each PRESETS as preset (preset)}
+					<button
+						type="button"
+						class="chip"
+						aria-pressed={layoutChoice() === preset}
+						onclick={() => chooseLayout(preset)}>{t(presetKeys[preset])}</button
+					>
+				{/each}
+			</div>
+			<p class="note muted">{t('layout.hint')}</p>
+		{/if}
 	</section>
 	<section>
 		<h2 class="label">{t('toneColor.label')}</h2>
@@ -147,60 +154,63 @@
 			<p class="note muted">{t('toneColor.themeQuiet')}</p>
 		{/if}
 	</section>
-	<section>
-		<h2 class="label">{t('theme.userFolder')}</h2>
-		<p class="note muted">{t('theme.userHint')}</p>
-		<div class="actions">
-			<button
-				type="button"
-				class="btn"
-				onclick={() => themeOpenFolder().catch((error) => (failure = failureKey(error)))}
-			>
-				{t('theme.openFolder')}
-			</button>
-			<button type="button" class="btn" disabled={copying} onclick={copyTheme}>
-				{t('theme.copy')}
-			</button>
-			{#if failure}<span class="note fault-text">{t(failure)}</span>{/if}
-		</div>
-		<p class="note muted">{t('theme.copyHint')}</p>
-		{#if copied}
-			<p class="note">{t('theme.copied', { file: copied })}</p>
-		{/if}
+	<!-- A phone's own folders cannot be opened, so own themes stay a desktop matter. -->
+	{#if !onPhone}
+		<section>
+			<h2 class="label">{t('theme.userFolder')}</h2>
+			<p class="note muted">{t('theme.userHint')}</p>
+			<div class="actions">
+				<button
+					type="button"
+					class="btn"
+					onclick={() => themeOpenFolder().catch((error) => (failure = failureKey(error)))}
+				>
+					{t('theme.openFolder')}
+				</button>
+				<button type="button" class="btn" disabled={copying} onclick={copyTheme}>
+					{t('theme.copy')}
+				</button>
+				{#if failure}<span class="note fault-text">{t(failure)}</span>{/if}
+			</div>
+			<p class="note muted">{t('theme.copyHint')}</p>
+			{#if copied}
+				<p class="note">{t('theme.copied', { file: copied })}</p>
+			{/if}
 
-		{#if mended.length > 0}
-			<h3 class="label">{t('theme.mended')}</h3>
-			<p class="note muted">{t('theme.mendedHint')}</p>
-			<ul class="troubles">
-				{#each mended as trouble (trouble.file)}
-					<li>
-						<span class="numeric">{trouble.file}</span>
-						<span class="muted">{t(whyKeys[trouble.why])}</span>
-						<details class="detail">
-							<summary>{t('downloads.seeDetail')}</summary>
-							<p class="numeric said">{trouble.said}</p>
-						</details>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-		{#if refused.length > 0}
-			<h3 class="label">{t('theme.troubles')}</h3>
-			<p class="note muted">{t('theme.troublesHint')}</p>
-			<ul class="troubles">
-				{#each refused as trouble (trouble.file)}
-					<li>
-						<span class="numeric">{trouble.file}</span>
-						<span class="muted">{t(whyKeys[trouble.why])}</span>
-						<details class="detail">
-							<summary>{t('downloads.seeDetail')}</summary>
-							<p class="numeric said">{trouble.said}</p>
-						</details>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
+			{#if mended.length > 0}
+				<h3 class="label">{t('theme.mended')}</h3>
+				<p class="note muted">{t('theme.mendedHint')}</p>
+				<ul class="troubles">
+					{#each mended as trouble (trouble.file)}
+						<li>
+							<span class="numeric">{trouble.file}</span>
+							<span class="muted">{t(whyKeys[trouble.why])}</span>
+							<details class="detail">
+								<summary>{t('downloads.seeDetail')}</summary>
+								<p class="numeric said">{trouble.said}</p>
+							</details>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if refused.length > 0}
+				<h3 class="label">{t('theme.troubles')}</h3>
+				<p class="note muted">{t('theme.troublesHint')}</p>
+				<ul class="troubles">
+					{#each refused as trouble (trouble.file)}
+						<li>
+							<span class="numeric">{trouble.file}</span>
+							<span class="muted">{t(whyKeys[trouble.why])}</span>
+							<details class="detail">
+								<summary>{t('downloads.seeDetail')}</summary>
+								<p class="numeric said">{trouble.said}</p>
+							</details>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	{/if}
 	<section>
 		<h2 class="label">{t('language.label')}</h2>
 		<div class="chips">

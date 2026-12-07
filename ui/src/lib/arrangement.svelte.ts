@@ -7,6 +7,7 @@
 
 import { app, navigate } from './app.svelte';
 import { arrangementFor, effectiveChoice, type LayoutChoice } from './arrangement';
+import { layout } from './layout.svelte';
 import { settings, updateDisplay } from './settings.svelte';
 import { activeTheme, selectTheme } from './theme/index.svelte';
 import type { Arrangement } from './theme/types';
@@ -15,12 +16,12 @@ export { PRESETS, type LayoutChoice, type Preset } from './arrangement';
 
 /** The arrangement the window is drawn by right now. */
 export function arrangement(): Arrangement {
-	return arrangementFor(settings.value?.display.layout, activeTheme());
+	return arrangementFor(settings.value?.display.layout, activeTheme(), layout.width);
 }
 
 /** Which choice that is. */
 export function layoutChoice(): LayoutChoice {
-	return effectiveChoice(settings.value?.display.layout, activeTheme());
+	return effectiveChoice(settings.value?.display.layout, activeTheme(), layout.width);
 }
 
 /**

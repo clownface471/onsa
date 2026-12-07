@@ -8,6 +8,8 @@ import {
 	FULLSCREEN,
 	GALLERY,
 	isChoice,
+	PHONE,
+	PHONE_WIDTH,
 	PRESETS
 } from './arrangement.ts';
 import type { Arrangement, Theme } from './theme/types.ts';
@@ -68,4 +70,16 @@ test('the presets are what the specification describes', () => {
 test('only the known choices are choices', () => {
 	for (const word of ['classic', 'gallery', 'fullscreen', 'signature']) assert.ok(isChoice(word));
 	for (const word of ['kokpit-tua', '', null, 3]) assert.ok(!isChoice(word));
+});
+
+test('a narrow screen is worn as HP whatever was chosen, and HP is never stored', () => {
+	for (const stored of [null, 'classic', 'gallery', 'fullscreen', 'signature']) {
+		assert.equal(effectiveChoice(stored, wearing(OWN), PHONE_WIDTH - 1), 'phone');
+		assert.deepEqual(arrangementFor(stored, wearing(OWN), PHONE_WIDTH - 1), PHONE);
+	}
+	assert.equal(effectiveChoice('gallery', wearing(OWN), PHONE_WIDTH), 'gallery');
+	assert.ok(!isChoice('phone'));
+	assert.equal(PHONE.sidebar, 'hidden');
+	assert.equal(PHONE.transport, 'bar');
+	assert.equal(PHONE.nowPlaying, 'immersive');
 });
