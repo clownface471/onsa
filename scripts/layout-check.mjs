@@ -23,6 +23,15 @@
 // The window is sized through the debugging port, so the checks run at the
 // sizes below whatever the real window is. Exit code 1 when anything is
 // found. Windows only for now: WebKitGTK has no such port.
+//
+// --phone checks a debug APK on an Android emulator instead (SPEC §15 A2):
+// at two phone sizes, on every page in the drawer, in the HP layout that a
+// narrow screen always uses, and with every control at least 48 px across.
+// The emulator's webview is reached through adb, which only a debug build
+// lets in:
+//
+//   adb forward tcp:9241 localabstract:webview_devtools_remote_<pid of Onsa>
+//   node scripts/layout-check.mjs --phone
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -36,16 +45,28 @@ const PORT = option('--port', process.env.ONSA_CDP_PORT ?? '9241');
 const SHOTS = option('--shots', null);
 /** Only the themes whose name contains this, to look again at one. */
 const ONLY = option('--only', '').toLowerCase();
+const PHONE = args.includes('--phone');
 
-/** The window's smallest size (tauri.conf.json) and a common laptop one. */
-const SIZES = [
-	{ width: 1280, height: 800 },
-	{ width: 820, height: 600 }
-];
+/** The window's smallest size (tauri.conf.json) and a common laptop one;
+ *  with --phone, a small phone and a large one. */
+const SIZES = PHONE
+	? [
+			{ width: 360, height: 800 },
+			{ width: 412, height: 915 }
+		]
+	: [
+			{ width: 1280, height: 800 },
+			{ width: 820, height: 600 }
+		];
+/** What the debugging port is told about the screen at those sizes. */
+const screen = (size) => ({ ...size, deviceScaleFactor: PHONE ? 0 : 1, mobile: PHONE });
+/** The least a finger can land on (SPEC §15 A2). */
+const TOUCH = 48;
 /** The Appearance page's place in the sidebar: eight library pages, then
- *  output, DSP, library, metadata, lyrics, appearance. */
-const APPEARANCE_ITEM = 13;
-const LYRICS_ITEM = 12;
+ *  output, DSP, library, metadata, lyrics, appearance. A phone has no
+ *  Downloads page, so one fewer. */
+const APPEARANCE_ITEM = PHONE ? 12 : 13;
+const LYRICS_ITEM = PHONE ? 11 : 12;
 /** Pages each layout is looked at on: by their place in the sidebar. */
 const PAGES = [
 	{ name: 'now-playing', nowPlaying: true },
@@ -248,6 +269,16 @@ const inspect = `(() => {
 		if (el.matches(pressable) || !shown(el)) continue;
 		found.push('looks pressable but is not: ' + name(el));
 	}
+	// 6. On a touch screen, everything that can be pressed is big enough
+	//    for a finger: the control, or the label that wraps it.
+	if (document.documentElement.hasAttribute('data-onsa-touch')) {
+		for (const el of controls) {
+			const target = el.closest('label') ?? el;
+			const rect = target.getBoundingClientRect();
+			if (rect.width < ${TOUCH} - 0.5 || rect.height < ${TOUCH} - 0.5)
+				found.push('too small to touch: ' + name(target) + ' ' + Math.round(rect.width) + '×' + Math.round(rect.height));
+		}
+	}
 	return [...new Set(found)];
 })()`;
 
@@ -265,7 +296,7 @@ const toAppearance = async () => {
 	await wait(600);
 };
 
-await onsa.send('Emulation.setDeviceMetricsOverride', { ...SIZES[0], deviceScaleFactor: 1, mobile: false });
+await onsa.send('Emulation.setDeviceMetricsOverride', screen(SIZES[0]));
 await wait(600);
 
 // --self-test: plant one fault of each kind on the page and make sure each
@@ -322,6 +353,20 @@ const giveBack = async ({ theme, layout }) => {
 	}
 };
 
+/** On a phone every page the drawer offers is looked at, not a sample. */
+const phonePages = async () => {
+	await onsa.evaluate(goTo(0));
+	await wait(400);
+	const count = await onsa.evaluate(`(async () => {
+		document.querySelector('.head .icon-btn[aria-expanded]')?.click();
+		await new Promise((r) => setTimeout(r, 400));
+		const n = document.querySelectorAll('.sidebar .item:not(.playlist):not(.all)').length;
+		document.querySelector('.scrim')?.click();
+		return n;
+	})()`);
+	return [{ name: 'now-playing', nowPlaying: true }, ...Array.from({ length: count }, (_, item) => ({ name: `page-${item}`, item }))];
+};
+
 const before = await remember();
 const themes = await onsa.evaluate(`JSON.stringify(${chips(0)}.map((c) => c.textContent.trim()))`);
 let findings = 0;
@@ -331,15 +376,20 @@ for (const [themeAt, theme] of JSON.parse(themes).entries()) {
 	await toAppearance();
 	await onsa.evaluate(`${chips(0)}[${themeAt}]?.click()`);
 	await wait(800);
-	const layouts = JSON.parse(await onsa.evaluate(`JSON.stringify(${chips(1)}.map((c) => c.textContent.trim()))`));
+	// On a phone HP is always in force, and there is nothing to choose.
+	const layouts = PHONE
+		? ['HP']
+		: JSON.parse(await onsa.evaluate(`JSON.stringify(${chips(1)}.map((c) => c.textContent.trim()))`));
 	for (const [layoutAt, layout] of layouts.entries()) {
 		for (const size of SIZES) {
-			await onsa.send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: false });
+			await onsa.send('Emulation.setDeviceMetricsOverride', screen(size));
 			await wait(300);
-			await toAppearance();
-			await onsa.evaluate(`${chips(1)}[${layoutAt}]?.click()`);
-			await wait(700);
-			for (const page of PAGES) {
+			if (!PHONE) {
+				await toAppearance();
+				await onsa.evaluate(`${chips(1)}[${layoutAt}]?.click()`);
+				await wait(700);
+			}
+			for (const page of PHONE ? await phonePages() : PAGES) {
 				await onsa.evaluate(page.nowPlaying ? toNowPlaying : goTo(page.item));
 				await wait(1200);
 				const where = `${theme} · ${layout} · ${page.name} · ${size.width}×${size.height}`;
@@ -358,7 +408,7 @@ for (const [themeAt, theme] of JSON.parse(themes).entries()) {
 		}
 	}
 }
-await onsa.send('Emulation.setDeviceMetricsOverride', { ...SIZES[0], deviceScaleFactor: 1, mobile: false });
+await onsa.send('Emulation.setDeviceMetricsOverride', screen(SIZES[0]));
 await giveBack(before);
 await onsa.send('Emulation.clearDeviceMetricsOverride');
 onsa.ws.close();
