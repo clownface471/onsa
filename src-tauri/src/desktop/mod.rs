@@ -7,6 +7,7 @@ pub mod downloads;
 pub mod inspection;
 pub mod media;
 pub mod open;
+pub mod programs;
 pub mod sources;
 pub mod tray;
 pub mod window;

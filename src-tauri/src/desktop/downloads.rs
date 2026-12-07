@@ -22,7 +22,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::error::ErrorCode;
 use crate::net::{self, NetError};
-use crate::online;
+use crate::programs;
 use crate::ytdlp;
 
 /// What the interface listens for while a program is being fetched.
@@ -145,7 +145,7 @@ pub async fn binaries_status(app: AppHandle) -> Result<BinariesDto, ErrorCode> {
                 })?
                 .use_system
         };
-        let programs = online::programs(&app)?;
+        let programs = programs::programs(&app)?;
         let listed = [Program::YtDlp, Program::Ffmpeg, Program::Deno]
             .into_iter()
             .map(|program| {
@@ -344,7 +344,7 @@ pub async fn binary_install(app: AppHandle, program: String) -> Result<BinaryDto
         return Ok(row);
     }
     let found = tauri::async_runtime::spawn_blocking(move || {
-        let programs = online::programs(&app)?;
+        let programs = programs::programs(&app)?;
         let found = programs.find(program);
         let release = install::release_for(program);
         Ok::<BinaryDto, ErrorCode>(BinaryDto {
@@ -664,7 +664,7 @@ fn output_folder(app: &AppHandle) -> Result<PathBuf, ErrorCode> {
 #[tauri::command]
 pub async fn download_probe(app: AppHandle, url: String) -> Result<ytdlp::Probe, ProbeTrouble> {
     tauri::async_runtime::spawn_blocking(move || {
-        let programs = online::programs(&app).map_err(|_| ProbeTrouble {
+        let programs = programs::programs(&app).map_err(|_| ProbeTrouble {
             code: "cannotRun".to_string(),
             said: None,
         })?;
@@ -929,7 +929,7 @@ fn work_through(app: &AppHandle, queue: &Queue) {
         };
         let _ = app.emit(DOWNLOAD_EVENT, ());
 
-        let programs = match online::programs(app) {
+        let programs = match programs::programs(app) {
             Ok(programs) => programs,
             Err(_) => {
                 finish(

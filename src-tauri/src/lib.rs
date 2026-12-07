@@ -27,7 +27,9 @@ mod tidy;
 
 // What only the desktop has, under the names it had before it moved there.
 #[cfg(desktop)]
-use desktop::{acoustid, downloads, inspection, media, open, sources, tray, window, ytdlp};
+use desktop::{
+    acoustid, downloads, inspection, media, open, programs, sources, tray, window, ytdlp,
+};
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
 // `crate::` path into them still holds.
@@ -171,12 +173,16 @@ pub fn run() -> Result<()> {
             tidy::tidy_rename_apply,
             tidy::edit_history,
             tidy::edit_undo,
-            online::program_status,
+            #[cfg(desktop)]
+            programs::program_status,
             #[cfg(desktop)]
             sources::download_sources,
-            online::program_choose,
-            online::program_pick,
-            online::program_open_page,
+            #[cfg(desktop)]
+            programs::program_choose,
+            #[cfg(desktop)]
+            programs::program_pick,
+            #[cfg(desktop)]
+            programs::program_open_page,
             online::match_state,
             online::match_start,
             online::match_stop,

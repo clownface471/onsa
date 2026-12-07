@@ -20,7 +20,7 @@ use tauri::{AppHandle, State};
 use onsa_downloader::Program;
 
 use crate::error::ErrorCode;
-use crate::online;
+use crate::programs;
 
 /// How long yt-dlp is given to print its list. It is a long list, and on a
 /// cold disk the first run of a program is the slow one.
@@ -132,7 +132,7 @@ pub async fn download_sources(
 ) -> Result<SourcesDto, ErrorCode> {
     let kept = kept.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let programs = online::programs(&app)?;
+        let programs = programs::programs(&app)?;
         let Some(version) = programs.version(Program::YtDlp) else {
             return Ok(SourcesDto::default());
         };
