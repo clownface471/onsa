@@ -2742,10 +2742,57 @@ lokal dan dipasang dengan `adb install`:
   Computer use sedang dipakai sesi lain.
 
 **Tertunda**:
-- **Android 10 belum diuji.** Izin pemilik proyek hanya mencakup satu system image (Android 14),
-  jadi kriteria "terbuka di emulator Android 10" belum terpenuhi. Butuh izin untuk mengunduh
-  `system-images/android-29/google_apis/x86_64`.
+- **Android 10: mesin jalan, layar kosong.** Image `system-images;android-29;google_apis;x86_64`
+  (r13) diunduh langsung dari dl.google.com dengan izin pemilik proyek, sha1
+  `50c2953ab13f312ed797a961577ee74a911d087d` cocok, lalu AVD `onsa-api29` dibuat (salinan
+  `onsa-api34` dengan image Android 10). APK x86_64 terpasang dan aplikasinya terbuka: migrasi
+  jalan, folder `Music` ditambahkan, `scan finished seen=1 read=1`, `output opened ... format=f32`,
+  dan `dumpsys audio` menunjukkan stream AAudio aplikasi `started`. Tetapi halamannya kosong:
+  image ini membawa Android System WebView **74.0.3729.185** (2019), yang belum mengenal `?.`,
+  `??`, method privat, dan container query (diperiksa langsung di halaman lewat port
+  debugging). Antarmuka Onsa butuh WebView yang jauh lebih baru. HP Android 10 sungguhan
+  memperbarui WebView lewat Play Store; image `google_apis` tidak bisa. Jadi kriteria "terbuka
+  di Android 10" baru terpenuhi untuk shell dan mesinnya, belum untuk antarmuka. Menunggu
+  keputusan pemilik proyek (lihat laporan).
 - Susunan di HP masih susunan desktop. Itu A2.
-- Gambar sampul di Android belum diperiksa. `protocolUrl` mungkin perlu bentuk `http://onsa.localhost`
-  di webview Android, dan itu dikerjakan di A2.
+- Gambar sampul di Android: dikerjakan di A2 (`protocolUrl` memakai `http://onsa.localhost`).
 - Gradle mengunduh Build-Tools 35 sendiri dari Google saat build pertama.
+
+## 2026-12-07 · A2: susunan HP
+
+Rinciannya di DECISIONS dengan tanggal yang sama.
+
+- Preset **HP** (`arrangement.ts`) dipakai otomatis di bawah lebar 600 px: satu kolom, sidebar
+  menjadi laci, antrean mengambang, bar pemutar di bawah (dua baris, tanpa slider volume),
+  Sedang diputar layar penuh.
+- Mode sentuh (Android atau pointer kasar): kontrol minimal 48 px, baris daftar 48 px, fader EQ
+  48 px dalam dua baris, tooltip lewat tekan lama, menu konteks lewat tekan lama dan tetap di
+  dalam layar, halaman tidak tertutup bilah status.
+- Fitur khusus desktop disembunyikan di HP. Sampul lewat `http://onsa.localhost`.
+- Diperbaiki sekalian: Sedang diputar menumpuk di satu sel pada jendela sempit (semua susunan,
+  juga di desktop).
+
+**Pemeriksaan desktop** (Windows): `cargo fmt --check` bersih; clippy workspace bersih;
+`cargo test --workspace` 478 lulus, 0 gagal; tes patokan lulus dengan satu pembaruan yang
+disengaja (`cover-address.txt`, baris `protocolUrl`); `npm run check` 0/0; tes antarmuka 57
+lulus.
+
+**Uji emulator** (AVD `onsa-api34`, Android 14, WebView 113, APK debug x86_64):
+- `node scripts/layout-check.mjs --phone` lewat `adb forward` ke port debugging webview:
+  **192 tampilan, 0 temuan** (enam tema × 360×800 dan 412×915 × Sedang diputar dan setiap
+  halaman di laci). Awalnya 2231 temuan.
+- Tekan lama di baris lagu membuka menu konteks; menu dekat tepi kanan bergeser masuk (kanan
+  408 dari 412 px).
+- Sampul: `http://onsa.localhost/cover/1/128` termuat (128 px), `onsa://localhost/...` gagal.
+- WAV di subfolder dengan spasi di nama (`Sampul/uji sampul.wav`) terpindai dan tampil 0:20.
+
+**Tertunda / batas**:
+- **Bilah gestur bawah masih menutupi sebagian tombol transport di emulator.** WebView 113
+  hanya melaporkan inset atas (49 px); inset bawah 0. WebView baru di HP sungguhan diharapkan
+  melaporkannya, tetapi belum diuji. Kalau tidak, insetnya perlu diberikan dari sisi Kotlin
+  (A3 menambah plugin Kotlin).
+- Tooltip tekan lama belum dicoba di perangkat: dua pemakainya (jalur sinyal, skor cocok di
+  Rapikan) tidak tampil dengan data uji ini.
+- Pemeriksa tata letak desktop (`layout-check.mjs` tanpa `--phone`) tidak dijalankan ulang.
+- "Bisa dipakai dengan jari" diperiksa lewat ukuran target dan tumpang-tindih, bukan dengan
+  jari sungguhan.

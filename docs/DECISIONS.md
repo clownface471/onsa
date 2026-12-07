@@ -1736,3 +1736,37 @@ aplikasi.
     di dalam aturan CLAUDE.md tentang tidak mengendalikan aplikasi lain.
 - **Alasan**: perubahan terkecil yang membuat shell terkompilasi untuk Android tanpa mengubah
   command, event, atau tipe IPC desktop.
+
+## 2026-12-07 · Susunan HP (A2)
+
+- **Konteks**: SPEC §15 A2 meminta preset **HP** yang dipilih otomatis di layar sempit, target
+  sentuh 48 dp, tekan lama pengganti hover, dan pemeriksa tata letak di 360×800 dan 412×915.
+- **Keputusan**:
+  - HP adalah `Arrangement` biasa di `arrangement.ts` (data, seperti preset lain), dipakai bila
+    lebar jendela di bawah 600 px, apa pun pilihan pengguna. Pilihannya tidak disimpan, jadi
+    jendela desktop yang dipersempit lalu dilebarkan kembali ke susunan semula. Di halaman
+    Tampilan, pilihan susunan diganti satu kalimat penjelasan selama HP berlaku.
+  - Mode sentuh ditentukan dari Android di user agent **atau** `(pointer: coarse)`, dan ditandai
+    `data-onsa-touch` di `<html>`. Emulator melaporkan pointer `fine`, jadi media query saja
+    tidak cukup. Gaya sentuh memakai `:root[data-onsa-touch]`, bukan `@media (pointer: coarse)`.
+  - 48 dp diterapkan lewat satu aturan luas di `app.css` (tombol, select, tab, opsi, label kotak
+    centang) ditambah aturan per komponen untuk baris daftar (48 px) dan fader EQ (lebar 48 px,
+    dua baris berisi lima di layar sempit). Pegangan seret di daftar lagu disembunyikan; tombol
+    hapus di antrean selalu tampak.
+  - Tekan lama: menu konteks sudah datang sendiri dari WebView Android (`contextmenu` saat
+    ditekan lama). Tooltip tema (`use:tip`) muncul setelah jari ditahan 500 ms dan hilang saat
+    jari diangkat. `title` bawaan tidak diganti.
+  - Fitur desktop yang tidak punya padanan di HP (Unduhan, program luar, pemilih folder, tray,
+    pemutar mini, folder log) disembunyikan, bukan ditampilkan sebagai tombol mati.
+  - `protocolUrl` memakai `http://onsa.localhost` di Android, seperti di Windows. Di emulator
+    `onsa://` gagal dan `http://onsa.localhost/cover/1/128` termuat. Tes patokan
+    `cover-address.txt` diperbarui untuk baris ini saja; alamat di Windows dan Linux tidak berubah.
+  - Halaman diberi padding `env(safe-area-inset-*)` dan `viewport-fit=cover`, karena templat
+    Tauri menyalakan `enableEdgeToEdge()`. Di desktop nilainya 0.
+  - Menu konteks daftar lagu digeser masuk bila keluar dari jendela, diukur dari posisi nyata
+    menu (di Chrome 113 kotak container query menjadi kotak penampung `position: fixed`).
+  - Diperbaiki sekalian: di jendela sempit (di bawah 700 px konten) semua susunan Sedang diputar
+    menumpuk di satu sel grid, karena penempatan `grid-area` milik tiap susunan lebih kuat dari
+    aturan penumpuk. Ini juga terjadi di desktop dengan jendela sempit.
+- **Alasan**: memakai sistem susunan yang sudah ada, tanpa tipe IPC baru dan tanpa mengubah
+  perilaku desktop di lebar biasa.
