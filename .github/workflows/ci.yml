@@ -140,32 +140,66 @@ jobs:
   # runner's NDK supplies the C compiler that SQLite and the TLS library
   # need; API 29 is Android 10, the oldest Onsa will support.
   android:
-    name: android core (cargo check)
+    name: android (clippy, debug APK)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       RUSTFLAGS: -D warnings
+      # What `tauri::mobile_entry_point` names the JNI symbols after; the
+      # Tauri CLI sets these itself, a bare cargo run does not.
+      TAURI_ANDROID_PACKAGE_NAME_PREFIX: io_github_mufuyumoku
+      TAURI_ANDROID_PACKAGE_NAME_APP_NAME: onsa
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+          components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
           key: android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
       - name: Point the C compiler at the NDK
         run: |
           bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
           {
+            echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME"
             echo "ANDROID_NDK_ROOT=$ANDROID_NDK_LATEST_HOME"
             echo "CC_aarch64_linux_android=$bin/aarch64-linux-android29-clang"
             echo "CXX_aarch64_linux_android=$bin/aarch64-linux-android29-clang++"
             echo "AR_aarch64_linux_android=$bin/llvm-ar"
           } >> "$GITHUB_ENV"
-      - name: cargo check
+      - name: cargo check (core crates)
         run: >
           cargo check --target aarch64-linux-android
           -p onsa-audio -p onsa-library -p onsa-lyrics -p onsa-core
+      - name: npm ci
+        working-directory: ui
+        run: npm ci
+      - name: Build interface
+        working-directory: ui
+        run: npm run build
+      - name: cargo clippy (shell)
+        run: cargo clippy --target aarch64-linux-android -p onsa -- -D warnings
+      # The Android project is generated, not kept in the repo, until a
+      # milestone needs to change it (SPEC §15 A1).
+      - name: tauri android init
+        run: ui/node_modules/.bin/tauri android init --ci
+      - name: Debug APK
+        run: ui/node_modules/.bin/tauri android build --ci --debug --apk --target aarch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onsa-android-debug
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
 
   # The Linux packages themselves, on every push to main. A package that is
   # only ever built at a release is a package whose first test is a release,
