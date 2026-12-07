@@ -2,7 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    if let Err(error) = onsa::run() {
+    if let Err(error) = onsa_lib::run() {
         // The window never opened, so the only place left to report is the
         // console and the log.
         tracing::error!("Onsa cannot start: {error:#}");

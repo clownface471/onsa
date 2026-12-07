@@ -16,7 +16,7 @@ use tracing_subscriber::{fmt, reload, EnvFilter, Registry};
 const NORMAL: &str = "info";
 /// Level while debug logging is on: Onsa's own crates in detail, the rest
 /// as usual.
-const DEBUG: &str = "info,onsa=debug,onsa_audio=debug,onsa_library=debug";
+const DEBUG: &str = "info,onsa=debug,onsa_lib=debug,onsa_audio=debug,onsa_library=debug";
 /// Daily files kept.
 const KEEP_FILES: usize = 7;
 

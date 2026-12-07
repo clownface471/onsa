@@ -44,6 +44,16 @@ use crate::player::Player;
 #[cfg(desktop)]
 use crate::window::WindowMode;
 
+/// Where Android starts Onsa. A failure is logged, as `main` does on the
+/// desktop; there is no console to print it to.
+#[cfg(mobile)]
+#[tauri::mobile_entry_point]
+fn mobile_main() {
+    if let Err(error) = run() {
+        tracing::error!("Onsa cannot start: {error:#}");
+    }
+}
+
 /// Starts the application: sets up logging, the library and the player,
 /// builds the window and runs until the user closes it.
 pub fn run() -> Result<()> {
