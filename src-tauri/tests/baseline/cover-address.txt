@@ -8,4 +8,4 @@ server fn is_a_hash(key:&str)->bool{key.len()==64&&key.chars().all(|ch|ch.is_asc
 server const THUMB_SIZES:[u32;2]=[128,512];
 ui function coverUrl(id: number, size: 128 | 512): string { return protocolUrl(`cover/${id}/${size}`); }
 ui function proposedCoverUrl(key: string, size: 128 | 512): string { return protocolUrl(`proposed/${key}/${size}`); }
-ui function protocolUrl(path: string): string { const windows = typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent); return windows ? `http://onsa.localhost/${path}` : `onsa://localhost/${path}`; }
+ui function protocolUrl(path: string): string { // Windows and Android webviews reach custom schemes only as http://<scheme>.localhost. const http = typeof navigator !== 'undefined' && /Windows|Android/i.test(navigator.userAgent); return http ? `http://onsa.localhost/${path}` : `onsa://localhost/${path}`; }

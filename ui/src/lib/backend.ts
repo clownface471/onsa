@@ -1227,6 +1227,7 @@ export function proposedCoverUrl(key: string, size: 128 | 512): string {
 export const onPhone = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 
 function protocolUrl(path: string): string {
-	const windows = typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent);
-	return windows ? `http://onsa.localhost/${path}` : `onsa://localhost/${path}`;
+	// Windows and Android webviews reach custom schemes only as http://<scheme>.localhost.
+	const http = typeof navigator !== 'undefined' && /Windows|Android/i.test(navigator.userAgent);
+	return http ? `http://onsa.localhost/${path}` : `onsa://localhost/${path}`;
 }
