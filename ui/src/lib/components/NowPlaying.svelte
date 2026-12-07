@@ -1052,6 +1052,13 @@
 			'viz viz';
 	}
 
+	/* The phone's narrow screen (SPEC §15 A2): a smaller title. */
+	@container content (max-width: 700px) {
+		.now[data-arrangement='immersive'] h1 {
+			font-size: 26px;
+		}
+	}
+
 	/* A layout's own sizes win over the style it is drawn in (SPEC M16):
 	   the most the cover takes, and the size of the title. A narrow window
 	   still shrinks the cover. */
@@ -1076,7 +1083,11 @@
 			grid-template-rows: none;
 		}
 
-		.now[data-arrangement] > * {
+		/* Listed rather than `> *`, so this outweighs each arrangement's
+		   own `> .bar` placement; left behind, those name areas that no
+		   longer exist and every part piles into the same cell. */
+		.now[data-arrangement]
+			> :is(.bar, .cover, .text, .words, .visualizer, .dial-box, .depth-box, .lcd-box) {
 			grid-area: auto;
 		}
 
