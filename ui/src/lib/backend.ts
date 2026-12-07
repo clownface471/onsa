@@ -1223,6 +1223,9 @@ export function proposedCoverUrl(key: string, size: 128 | 512): string {
 	return protocolUrl(`proposed/${key}/${size}`);
 }
 
+/** Whether this is the Android build, which has no folder picker (SPEC §15 A1). */
+export const onPhone = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
 function protocolUrl(path: string): string {
 	const windows = typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent);
 	return windows ? `http://onsa.localhost/${path}` : `onsa://localhost/${path}`;

@@ -9,6 +9,7 @@ import {
 	EVENTS,
 	failureKey,
 	on,
+	onPhone,
 	setLocaleSetting,
 	setMini,
 	startupTrouble,
@@ -130,7 +131,7 @@ export async function start(root: HTMLElement): Promise<void> {
 		stored = await appState();
 		if (stored.locale && isLocale(stored.locale)) setLocale(stored.locale);
 		await loadThemes(stored.themeId ?? info.defaultThemeId, root);
-		firstRun = !stored.hasFolders;
+		firstRun = !stored.hasFolders && !onPhone;
 		mini = stored.mini;
 		// The window decides its own mode; the interface follows it.
 		await on<boolean>(EVENTS.windowMode, (next) => (mini = next));

@@ -12,6 +12,7 @@
 		includeFolder,
 		libraryFolders,
 		moveFolder,
+		onPhone,
 		pickAnyFolder,
 		pickFolder,
 		removeFolder,
@@ -107,14 +108,16 @@
 						<span class="caution-text numeric">{t('librarySettings.folderGone')}</span>
 					{/if}
 					<span class="row-actions">
-						<button
-							type="button"
-							class="link"
-							disabled={library.scan.running}
-							onclick={() => followMoved(folder.name)}
-						>
-							{t('librarySettings.moved')}
-						</button>
+						{#if !onPhone}
+							<button
+								type="button"
+								class="link"
+								disabled={library.scan.running}
+								onclick={() => followMoved(folder.name)}
+							>
+								{t('librarySettings.moved')}
+							</button>
+						{/if}
 						<button
 							type="button"
 							class="link caution-text"
@@ -134,9 +137,11 @@
 			<p class="note muted">{t('librarySettings.movedWhat')}</p>
 		{/if}
 		<div class="actions">
-			<button type="button" class="btn" disabled={library.scan.running} onclick={add}>
-				{t('librarySettings.add')}
-			</button>
+			{#if !onPhone}
+				<button type="button" class="btn" disabled={library.scan.running} onclick={add}>
+					{t('librarySettings.add')}
+				</button>
+			{/if}
 			<button
 				type="button"
 				class="btn"
@@ -180,9 +185,16 @@
 			</ul>
 		{/if}
 		<div class="actions">
-			<button type="button" class="btn" disabled={library.scan.running} onclick={leaveOut}>
-				{t('librarySettings.excludeAdd')}
-			</button>
+			{#if !onPhone}
+				<button
+					type="button"
+					class="btn"
+					disabled={library.scan.running}
+					onclick={leaveOut}
+				>
+					{t('librarySettings.excludeAdd')}
+				</button>
+			{/if}
 		</div>
 	</section>
 </div>

@@ -5,7 +5,7 @@
 	on their own. It can be asked for again from the help page.
 -->
 <script lang="ts">
-	import { addFolder, failureKey, pickFolder } from '$lib/backend';
+	import { addFolder, failureKey, onPhone, pickFolder } from '$lib/backend';
 	import { app, chooseLocale, finishFirstRun, type View } from '$lib/app.svelte';
 	import { currentLocale, LOCALES, t, type Locale } from '$lib/i18n/index.svelte';
 	import type { MessageKey } from '$lib/i18n/dictionary';
@@ -71,16 +71,18 @@
 			<p class="muted">{revisit ? t('firstRun.again') : t('firstRun.intro')}</p>
 		</header>
 
-		<div class="step">
-			<h2 class="label">{t('firstRun.folderStep')}</h2>
-			<p class="muted">{t('firstRun.folderHint')}</p>
-			<div class="row">
-				<button type="button" class="btn" disabled={phase !== 'setup'} onclick={choose}>
-					{folder ? t('firstRun.changeFolder') : t('firstRun.pickFolder')}
-				</button>
-				{#if folder}<span class="path numeric ellipsis">{folder}</span>{/if}
+		{#if !onPhone}
+			<div class="step">
+				<h2 class="label">{t('firstRun.folderStep')}</h2>
+				<p class="muted">{t('firstRun.folderHint')}</p>
+				<div class="row">
+					<button type="button" class="btn" disabled={phase !== 'setup'} onclick={choose}>
+						{folder ? t('firstRun.changeFolder') : t('firstRun.pickFolder')}
+					</button>
+					{#if folder}<span class="path numeric ellipsis">{folder}</span>{/if}
+				</div>
 			</div>
-		</div>
+		{/if}
 
 		<div class="step">
 			<h2 class="label">{t('firstRun.themeStep')}</h2>
