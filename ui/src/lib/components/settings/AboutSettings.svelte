@@ -1,6 +1,6 @@
 <!-- About: version, the log folder, and debug logging for problem reports. -->
 <script lang="ts">
-	import { failureKey, logOpenFolder, logSetDebug, setCloseToTray } from '$lib/backend';
+	import { failureKey, logOpenFolder, logSetDebug, onPhone, setCloseToTray } from '$lib/backend';
 	import { app } from '$lib/app.svelte';
 	import { t } from '$lib/i18n/index.svelte';
 	import type { MessageKey } from '$lib/i18n/dictionary';
@@ -25,34 +25,39 @@
 		<h2 class="label">{app.info?.name ?? ''}</h2>
 		<p class="numeric">{t('about.version', { version: app.info?.version ?? '' })}</p>
 	</section>
-	<section>
-		<h2 class="label">{t('nav.settings')}</h2>
-		<label class="check">
-			<input
-				type="checkbox"
-				checked={tray}
-				onchange={(event) => {
-					const wanted = event.currentTarget.checked;
-					setCloseToTray(wanted)
-						.then(() => (tray = wanted))
-						.catch((error) => (failure = failureKey(error)));
-				}}
-			/>
-			{t('tray.closeToTray')}
-		</label>
-	</section>
+	<!-- No tray and no folder to open on a phone. -->
+	{#if !onPhone}
+		<section>
+			<h2 class="label">{t('nav.settings')}</h2>
+			<label class="check">
+				<input
+					type="checkbox"
+					checked={tray}
+					onchange={(event) => {
+						const wanted = event.currentTarget.checked;
+						setCloseToTray(wanted)
+							.then(() => (tray = wanted))
+							.catch((error) => (failure = failureKey(error)));
+					}}
+				/>
+				{t('tray.closeToTray')}
+			</label>
+		</section>
+	{/if}
 	<section>
 		<h2 class="label">{t('about.logs')}</h2>
-		<div class="field-row">
-			<span>{t('about.logDir')}</span>
-			<span class="numeric ellipsis path">{app.state?.logDir ?? ''}</span>
-			<button
-				type="button"
-				class="btn"
-				onclick={() => logOpenFolder().catch((error) => (failure = failureKey(error)))}
-				>{t('about.openLogs')}</button
-			>
-		</div>
+		{#if !onPhone}
+			<div class="field-row">
+				<span>{t('about.logDir')}</span>
+				<span class="numeric ellipsis path">{app.state?.logDir ?? ''}</span>
+				<button
+					type="button"
+					class="btn"
+					onclick={() => logOpenFolder().catch((error) => (failure = failureKey(error)))}
+					>{t('about.openLogs')}</button
+				>
+			</div>
+		{/if}
 		<label class="check">
 			<input
 				type="checkbox"

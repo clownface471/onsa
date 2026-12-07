@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
 	import {
+		onPhone,
 		pickAnyFolder,
 		programOpenPage,
 		tidyAuto,
@@ -359,9 +360,11 @@
 					<p class="fault-text note">{t('match.fpcalcMissing')}</p>
 					<!-- The page it comes from, from the page that needs it:
 					     otherwise the next step is a search engine. -->
-					<button type="button" class="btn" onclick={() => programOpenPage('fpcalc')}>
-						{t('programs.openPage')}
-					</button>
+					{#if !onPhone}
+						<button type="button" class="btn" onclick={() => programOpenPage('fpcalc')}>
+							{t('programs.openPage')}
+						</button>
+					{/if}
 				{/if}
 			{/if}
 
@@ -419,9 +422,11 @@
 						placeholder={scope.value?.folder ?? ''}
 					/>
 				</label>
-				<button type="button" class="btn" onclick={chooseMoveFolder}>
-					{t('tidy.moveChoose')}
-				</button>
+				{#if !onPhone}
+					<button type="button" class="btn" onclick={chooseMoveFolder}>
+						{t('tidy.moveChoose')}
+					</button>
+				{/if}
 			</div>
 		{:else}
 			<p class="muted what">{t('tidy.renameWhat')}</p>

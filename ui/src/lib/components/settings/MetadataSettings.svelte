@@ -12,6 +12,7 @@
 		binaryInstall,
 		failureKey,
 		metadataGet,
+		onPhone,
 		programChoose,
 		programOpenPage,
 		programPick,
@@ -45,7 +46,8 @@
 	});
 
 	$effect(() => {
-		void lookAgain();
+		// Outside programs run only on the desktop.
+		if (!onPhone) void lookAgain();
 	});
 
 	/**
@@ -290,69 +292,71 @@
 		{#if note}<p class="note muted">{t(note)}</p>{/if}
 	</section>
 
-	<section>
-		<h2 class="label">{t('programs.title')}</h2>
-		<p class="note muted">{t('programs.hint')}</p>
+	{#if !onPhone}
+		<section>
+			<h2 class="label">{t('programs.title')}</h2>
+			<p class="note muted">{t('programs.hint')}</p>
 
-		<p class="note">
-			<span class="name">fpcalc</span>
-			{#if usable}
-				<span class="ok">{t('programs.installed')}</span>
-				{#if fingerprinter?.from}
-					<span class="muted">· {t(WHERE[fingerprinter.from] ?? 'programs.fromSystem')}</span>
+			<p class="note">
+				<span class="name">fpcalc</span>
+				{#if usable}
+					<span class="ok">{t('programs.installed')}</span>
+					{#if fingerprinter?.from}
+						<span class="muted">· {t(WHERE[fingerprinter.from] ?? 'programs.fromSystem')}</span>
+					{/if}
+					{#if fingerprinter?.version}
+						<span class="muted numeric">· {fingerprinter.version}</span>
+					{/if}
+				{:else if fingerprinter?.present}
+					<span class="fault-text">{t('programs.notFpcalcHere')}</span>
+				{:else}
+					<span class="fault-text">{t('programs.missing')}</span>
 				{/if}
-				{#if fingerprinter?.version}
-					<span class="muted numeric">· {fingerprinter.version}</span>
-				{/if}
-			{:else if fingerprinter?.present}
-				<span class="fault-text">{t('programs.notFpcalcHere')}</span>
-			{:else}
-				<span class="fault-text">{t('programs.missing')}</span>
+			</p>
+			{#if fingerprinter?.path}
+				<p class="note muted numeric where">{fingerprinter.path}</p>
 			{/if}
-		</p>
-		{#if fingerprinter?.path}
-			<p class="note muted numeric where">{fingerprinter.path}</p>
-		{/if}
-		{#if !usable}
-			<p class="note muted">{t('programs.fpcalcWhere')}</p>
-			<p class="note muted">{t('programs.fpcalcUsually')}</p>
-		{/if}
+			{#if !usable}
+				<p class="note muted">{t('programs.fpcalcWhere')}</p>
+				<p class="note muted">{t('programs.fpcalcUsually')}</p>
+			{/if}
 
-		<div class="actions">
-			{#if !usable && fingerprinter?.installable}
-				<button type="button" class="btn" disabled={fetching} onclick={() => (asking = true)}>
-					{fetching ? t('programs.fetching') : t('programs.fetch')}
-				</button>
+			<div class="actions">
+				{#if !usable && fingerprinter?.installable}
+					<button type="button" class="btn" disabled={fetching} onclick={() => (asking = true)}>
+						{fetching ? t('programs.fetching') : t('programs.fetch')}
+					</button>
+				{/if}
+				<!-- The official page is for where Onsa cannot install it itself
+				     (SPEC section 7.1): nothing to install from here, or a fetch
+				     that failed. Otherwise the fetch button is the way. -->
+				{#if !usable && (!fingerprinter?.installable || fetchFailed)}
+					<button type="button" class="btn" onclick={openFpcalcPage}>
+						{t('programs.openPage')}
+					</button>
+				{/if}
+				<button type="button" class="btn" onclick={chooseFpcalc}>{t('programs.choose')}</button>
+				<button
+					type="button"
+					class="btn"
+					disabled={fingerprinter?.from !== 'chosen'}
+					onclick={forgetFpcalc}>{t('programs.forget')}</button
+				>
+				<button type="button" class="btn" disabled={looking} onclick={lookAgain}
+					>{t('programs.refresh')}</button
+				>
+			</div>
+			{#if !usable}
+				<p class="note muted numeric where">{fingerprinter?.page ?? ''}</p>
+				{#if fingerprinter?.systemPackage}
+					<p class="note muted">
+						{t('programs.distroPackage', { name: fingerprinter.systemPackage })}
+					</p>
+				{/if}
 			{/if}
-			<!-- The official page is for where Onsa cannot install it itself
-			     (SPEC section 7.1): nothing to install from here, or a fetch
-			     that failed. Otherwise the fetch button is the way. -->
-			{#if !usable && (!fingerprinter?.installable || fetchFailed)}
-				<button type="button" class="btn" onclick={openFpcalcPage}>
-					{t('programs.openPage')}
-				</button>
-			{/if}
-			<button type="button" class="btn" onclick={chooseFpcalc}>{t('programs.choose')}</button>
-			<button
-				type="button"
-				class="btn"
-				disabled={fingerprinter?.from !== 'chosen'}
-				onclick={forgetFpcalc}>{t('programs.forget')}</button
-			>
-			<button type="button" class="btn" disabled={looking} onclick={lookAgain}
-				>{t('programs.refresh')}</button
-			>
-		</div>
-		{#if !usable}
-			<p class="note muted numeric where">{fingerprinter?.page ?? ''}</p>
-			{#if fingerprinter?.systemPackage}
-				<p class="note muted">
-					{t('programs.distroPackage', { name: fingerprinter.systemPackage })}
-				</p>
-			{/if}
-		{/if}
-		{#if failure}<p class="note fault-text">{t(failure)}</p>{/if}
-	</section>
+			{#if failure}<p class="note fault-text">{t(failure)}</p>{/if}
+		</section>
+	{/if}
 </div>
 
 {#if asking && fingerprinter}

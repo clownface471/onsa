@@ -157,6 +157,7 @@ export function chooseLocale(next: Locale): void {
 
 /** Hands the tray menu its words. */
 export async function refreshTray(): Promise<void> {
+	if (onPhone) return;
 	try {
 		await traySetup({
 			show: t('tray.show'),

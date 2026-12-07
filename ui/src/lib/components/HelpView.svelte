@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import { app, navigate, showFirstRun, type SettingsSection, type View } from '$lib/app.svelte';
-	import { downloadSources, type DownloadSources } from '$lib/backend';
+	import { downloadSources, onPhone, type DownloadSources } from '$lib/backend';
 	import { openHelp } from '$lib/layout.svelte';
 	import { t } from '$lib/i18n/index.svelte';
 	import { TOPICS } from '$lib/help/topics';
@@ -22,6 +22,7 @@
 	let siteQuery = $state('');
 
 	$effect(() => {
+		if (onPhone) return;
 		downloadSources()
 			.then((found) => (sites = found))
 			.catch(() => (sites = { available: false, version: null, sources: [] }));
@@ -149,58 +150,61 @@
 			<p>{t('help.write.never')}</p>
 		</article>
 
-		<article>
-			<h3>{t('help.fpcalc.head')}</h3>
-			<p>{t('help.fpcalc.body')}</p>
-			<p>{t('help.fpcalc.where')}</p>
-			<p>{t('help.fpcalc.check')}</p>
-		</article>
+		<!-- Outside programs run only on the desktop. -->
+		{#if !onPhone}
+			<article>
+				<h3>{t('help.fpcalc.head')}</h3>
+				<p>{t('help.fpcalc.body')}</p>
+				<p>{t('help.fpcalc.where')}</p>
+				<p>{t('help.fpcalc.check')}</p>
+			</article>
 
-		<article>
-			<h3>{t('help.programs.head')}</h3>
-			<p>{t('help.programs.body')}</p>
-		</article>
+			<article>
+				<h3>{t('help.programs.head')}</h3>
+				<p>{t('help.programs.body')}</p>
+			</article>
 
-		<article>
-			<h3>{t('help.sites.head')}</h3>
-			{#if sites === null}
-				<p class="muted">{t('help.sites.reading')}</p>
-			{:else if !sites.available}
-				<p>{t('help.sites.noYtDlp')}</p>
-				<button type="button" class="btn" onclick={() => navigate({ kind: 'downloads' })}>
-					{t('help.sites.toDownloads')}
-				</button>
-			{:else}
-				<p>{t('help.sites.body', { n: sites.sources.length, version: sites.version ?? '' })}</p>
-				<p class="muted">{t('help.sites.honest')}</p>
-				<label class="inline">
-					<span class="label">{t('help.sites.search')}</span>
-					<input
-						class="field numeric"
-						type="search"
-						bind:value={siteQuery}
-						placeholder={t('help.sites.searchHint')}
-					/>
-				</label>
-				{#if shown.length === 0}
-					<p class="muted">{t('help.sites.none', { query: siteQuery })}</p>
+			<article>
+				<h3>{t('help.sites.head')}</h3>
+				{#if sites === null}
+					<p class="muted">{t('help.sites.reading')}</p>
+				{:else if !sites.available}
+					<p>{t('help.sites.noYtDlp')}</p>
+					<button type="button" class="btn" onclick={() => navigate({ kind: 'downloads' })}>
+						{t('help.sites.toDownloads')}
+					</button>
 				{:else}
-					<ul class="sites">
-						{#each shown as site (site.name)}
-							<li class:music={site.music}>
-								<span class="numeric ellipsis">{site.name}</span>
-								{#if site.broken}<span class="caution-text">{t('help.sites.broken')}</span>{/if}
-							</li>
-						{/each}
-					</ul>
-					{#if shown.length < matching.length}
-						<p class="muted rest">
-							{t('help.sites.more', { n: matching.length - shown.length })}
-						</p>
+					<p>{t('help.sites.body', { n: sites.sources.length, version: sites.version ?? '' })}</p>
+					<p class="muted">{t('help.sites.honest')}</p>
+					<label class="inline">
+						<span class="label">{t('help.sites.search')}</span>
+						<input
+							class="field numeric"
+							type="search"
+							bind:value={siteQuery}
+							placeholder={t('help.sites.searchHint')}
+						/>
+					</label>
+					{#if shown.length === 0}
+						<p class="muted">{t('help.sites.none', { query: siteQuery })}</p>
+					{:else}
+						<ul class="sites">
+							{#each shown as site (site.name)}
+								<li class:music={site.music}>
+									<span class="numeric ellipsis">{site.name}</span>
+									{#if site.broken}<span class="caution-text">{t('help.sites.broken')}</span>{/if}
+								</li>
+							{/each}
+						</ul>
+						{#if shown.length < matching.length}
+							<p class="muted rest">
+								{t('help.sites.more', { n: matching.length - shown.length })}
+							</p>
+						{/if}
 					{/if}
 				{/if}
-			{/if}
-		</article>
+			</article>
+		{/if}
 
 		<article>
 			<h3>{t('help.limits.head')}</h3>
@@ -216,11 +220,13 @@
 			<p>{t('help.log.body')}</p>
 		</article>
 
-		<article>
-			<h3>{t('help.firstRun.head')}</h3>
-			<p>{t('help.firstRun.body')}</p>
-			<button type="button" class="btn" onclick={showFirstRun}>{t('help.firstRun')}</button>
-		</article>
+		{#if !onPhone}
+			<article>
+				<h3>{t('help.firstRun.head')}</h3>
+				<p>{t('help.firstRun.body')}</p>
+				<button type="button" class="btn" onclick={showFirstRun}>{t('help.firstRun')}</button>
+			</article>
+		{/if}
 	</section>
 
 	{#if app.view.kind === 'help'}

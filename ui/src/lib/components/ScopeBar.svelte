@@ -8,6 +8,7 @@
 	because that is what it is.
 -->
 <script lang="ts">
+	import { onPhone } from '$lib/backend';
 	import { fileName } from '$lib/format';
 	import { t } from '$lib/i18n/index.svelte';
 	import { scope, pickScopeFolder, setScopeLimit, clearScope } from '$lib/tidy.svelte';
@@ -52,7 +53,10 @@
 			onchange={() => setScopeLimit(Number(limit) || 1)}
 		/>
 	</label>
-	<button type="button" class="btn" onclick={pickScopeFolder}>{t('tidy.pickFolder')}</button>
+	<!-- A phone has one music folder and no folder dialog. -->
+	{#if !onPhone}
+		<button type="button" class="btn" onclick={pickScopeFolder}>{t('tidy.pickFolder')}</button>
+	{/if}
 	{#if held}
 		<button type="button" class="btn" onclick={clearScope}>{t('tidy.clearFolder')}</button>
 	{/if}

@@ -18,6 +18,7 @@
 	import type { MessageKey } from '$lib/i18n/dictionary';
 	import { closeOverlays, layout } from '$lib/layout.svelte';
 	import { library, scanSummary, setQuery } from '$lib/library.svelte';
+	import { onPhone } from '$lib/backend';
 	import { addToPlaylist, playlists } from '$lib/playlists.svelte';
 	import { carry, dropTarget, type Carried } from '$lib/carry.svelte';
 	import Icon from './Icon.svelte';
@@ -51,12 +52,17 @@
 			kinds: ['playlists', 'playlist']
 		},
 		{ view: { kind: 'tidy' }, label: 'nav.tidy', icon: 'pencil', kinds: ['tidy'] },
-		{
-			view: { kind: 'downloads' },
-			label: 'nav.downloads',
-			icon: 'download',
-			kinds: ['downloads']
-		}
+		// Downloading runs yt-dlp, which only the desktop has.
+		...(onPhone
+			? []
+			: [
+					{
+						view: { kind: 'downloads' },
+						label: 'nav.downloads',
+						icon: 'download',
+						kinds: ['downloads']
+					} satisfies Entry
+				])
 	];
 
 	const settingsPages: Entry[] = (
