@@ -2703,3 +2703,48 @@ Ditulis di SPEC §15 sebagai A1–A7 (shell Android yang terkompilasi, termasuk 
 `online.rs` untuk `cfg(mobile)`; susunan HP; background dan layar kunci; sinkron HP–laptop;
 membaca folder musik HP; DAC USB; rilis Android), dengan urutan yang disarankan. Belum ada yang
 dikerjakan. Menunggu keputusan pemilik proyek tentang urutannya (SPEC §16).
+
+## 2026-12-07 · A1: shell Android yang terkompilasi
+
+Dikerjakan atas keputusan pemilik proyek 2026-12-07 (Android sebelum v1.7; urutan A1 → A2 → A3 →
+A4 → A7, lalu A5, A6). Rinciannya di DECISIONS dengan tanggal yang sama.
+
+- `online.rs` dipisah: command `program_*` dan pengelola program ada di `desktop/programs.rs`. Di HP
+  pencocokan memakai fingerprinter yang "tidak ada".
+- `onsa-downloader`, souvlaki, dan `tauri-plugin-single-instance` hanya dibangun untuk desktop. Tiga
+  command pemilih folder hanya ada di desktop.
+- Di HP, folder library adalah `Music` di folder data aplikasi
+  (`/data/user/0/io.github.mufuyumoku.onsa/Music`), dibuat dan dipindai setiap start. UI
+  menyembunyikan pemilih folder dan melewati layar pertama di Android.
+- Crate library bernama `onsa_lib` (staticlib, cdylib, rlib) dengan `tauri::mobile_entry_point`.
+  `minSdkVersion` 29. tauri naik ke 2.12.5 supaya AAudio bisa dibuka.
+- CI: job `android (clippy, debug APK)` menjalankan `cargo check` crate inti, clippy shell untuk
+  `aarch64-linux-android`, `tauri android init`, dan build APK debug aarch64 sebagai artefak
+  `onsa-android-debug`. Percobaan di cabang sementara hijau (run 47736628766).
+
+**Pemeriksaan desktop** (Windows): `cargo fmt --check` bersih; clippy workspace bersih;
+`cargo test --workspace` 478 lulus, 0 gagal; tes patokan lulus **tanpa diperbarui**; `npm run check`
+0/0; tes antarmuka 56 lulus; `cargo deny check licenses` lulus.
+
+**Uji emulator** (laptop ini, Android SDK command-line tools, NDK 30.0.16248370, emulator AVD
+`onsa-api34`: Pixel 6, Android 14, google_apis x86_64, akselerasi WHPX). APK debug x86_64 dibangun
+lokal dan dipasang dengan `adb install`:
+- Aplikasi terbuka, database dibuat (migrasi 1–8), folder `Music` ditambahkan.
+- `sinus-440.wav` (sinus 440 Hz, 20 detik, 44,1 kHz 16-bit stereo, dibuat saat uji) disalin ke
+  `Music` lewat `adb push` dan `run-as`. Sesudah aplikasi dibuka ulang, log mencatat
+  `scan finished seen=1 read=1`, dan lagunya tampil di daftar (0:20).
+- Ketuk dua kali di barisnya: lagu terputar. Layar menunjukkan 0:04 dari 0:20, sinyal
+  "WAV 44.1 kHz 16-bit" dengan resampler aktif, dan log mencatat
+  `output opened device=Default Device rate=48000 channels=2 format=f32`. `dumpsys audio`
+  menunjukkan stream AAudio milik aplikasi berstatus `started`.
+- Layar diambil dengan `adb exec-out screencap`, dan ketukan dengan `adb shell input tap`.
+  Computer use sedang dipakai sesi lain.
+
+**Tertunda**:
+- **Android 10 belum diuji.** Izin pemilik proyek hanya mencakup satu system image (Android 14),
+  jadi kriteria "terbuka di emulator Android 10" belum terpenuhi. Butuh izin untuk mengunduh
+  `system-images/android-29/google_apis/x86_64`.
+- Susunan di HP masih susunan desktop. Itu A2.
+- Gambar sampul di Android belum diperiksa. `protocolUrl` mungkin perlu bentuk `http://onsa.localhost`
+  di webview Android, dan itu dikerjakan di A2.
+- Gradle mengunduh Build-Tools 35 sendiri dari Google saat build pertama.

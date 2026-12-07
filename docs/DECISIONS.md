@@ -1688,3 +1688,51 @@ aplikasi.
     Archive.
 - **Alasan**: memakai jalur override yang sudah ada memberi pratinjau, penulisan aman, dan
   urungkan tanpa membangunnya dua kali.
+
+## 2026-12-07 · Shell Android yang terkompilasi (A1)
+
+- **Konteks**: keputusan pemilik proyek 2026-12-07 menaruh Android sebelum v1.7, mulai dari A1.
+  SPEC §15 A1 meminta `src-tauri` bisa dibangun untuk Android tanpa fitur baru, dengan tes
+  patokan desktop lulus tanpa diperbarui.
+- **Keputusan**:
+  - Command `program_*` dan pengelola program pindah ke `desktop/programs.rs`. Pencocokan
+    meminta fingerprinter lewat satu fungsi: `fpcalc` di desktop, dan di HP fingerprinter yang
+    selalu "tidak ada" (pesan yang sama dengan desktop tanpa fpcalc).
+  - Dependensi khusus desktop memakai tabel target
+    `cfg(not(any(target_os = "android", target_os = "ios")))`, bukan hanya `android` seperti
+    tertulis di SPEC, supaya sama persis dengan `cfg(desktop)` dan dengan `trash` di
+    `onsa-library`.
+  - Tiga command pemilih folder (`pick_folder`, `folders_pick`, `tidy_pick_folder`) hanya
+    dibangun di desktop, karena `blocking_pick_folder` di tauri-plugin-dialog memang khusus
+    desktop.
+  - Folder library di HP adalah `Music` di dalam folder data aplikasi, bukan folder data itu
+    sendiri, supaya `library.db` dan `bin/` tidak ikut dipindai. Folder ini dibuat dan
+    ditambahkan di setiap start (menambah folder yang sudah ada tidak mengubah apa-apa, lalu
+    memindai ulang).
+  - UI mengenali Android dari `navigator.userAgent` (`onPhone` di `backend.ts`), seperti
+    deteksi Windows yang sudah ada, supaya tidak ada perubahan tipe IPC. Layar pertama dilewati
+    di HP, dan tombol tambah/pindah/kecualikan folder disembunyikan.
+  - Alamat sampul (`protocolUrl`) belum diubah untuk Android, karena tes patokan
+    `cover-address.txt` menjaganya dan A1 mensyaratkan patokan tidak diperbarui. Kalau webview
+    Android butuh bentuk `http://onsa.localhost`, itu dikerjakan di A2.
+  - Nama crate library menjadi `onsa_lib` dengan `crate-type = ["staticlib", "cdylib", "rlib"]`
+    (pola templat Tauri). Nama program tetap `onsa`. Tanpa nama berbeda, Windows menulis
+    `onsa.pdb` dua kali. Arahan log debug mendapat `onsa_lib=debug`.
+  - Proyek Android (`src-tauri/gen/android`) dibuat ulang di CI dengan `tauri android init`,
+    belum disimpan di repo, sampai ada milestone yang perlu mengubahnya (A3).
+  - `minSdkVersion` 29 di `tauri.conf.json`. Bawaan Tauri adalah 24, dan di bawah API 26 NDK
+    tidak punya `libaaudio`, sehingga linker gagal.
+  - tauri dinaikkan dari 2.11.5 ke 2.12.5 (dan `@tauri-apps/api` ke 2.12.5). Di tao 0.35, yang
+    dipakai tauri 2.11, `ndk-context` tidak pernah diisi, jadi cpal panic saat membuka AAudio dan
+    mesin audio berhenti. tao 0.37 mengisinya saat activity dibuat. tauri 2.13 tidak dipilih
+    karena ia menaikkan gtk ke 0.19 dan bentrok dengan tauri-plugin-dialog 2.7. Lisensi
+    dependensi baru lolos `cargo deny`.
+  - CLI Tauri untuk Android dijalankan lewat `npm run tauri` dari `ui/`, dengan
+    `TAURI_APP_PATH`/`TAURI_FRONTEND_PATH`. Sesudah `android init`, `rootDirRel` di
+    `app/build.gradle.kts` diarahkan ke `ui/`, karena Gradle memanggil CLI lagi dari folder itu
+    dan `src-tauri/` tidak punya `package.json`.
+  - Uji emulator dikerjakan lewat `adb` (`screencap`, `input tap`, `run-as`), yang hanya bekerja
+    di dalam emulator. Computer use sedang dipakai sesi lain saat uji berjalan. Ini juga tetap
+    di dalam aturan CLAUDE.md tentang tidak mengendalikan aplikasi lain.
+- **Alasan**: perubahan terkecil yang membuat shell terkompilasi untuk Android tanpa mengubah
+  command, event, atau tipe IPC desktop.
