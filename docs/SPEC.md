@@ -678,6 +678,7 @@ Untuk semua milestone A berlaku syarat yang sama dengan I0–I6: perilaku deskto
 Membuat `src-tauri` bisa dibangun untuk Android, tanpa fitur baru.
 
 - `tauri android init`, minimum Android 10 (API 29), satu target `aarch64` dulu.
+- **Syarat WebView** (keputusan pemilik proyek 2026-12-07): Android 10+ dengan Android System WebView **111 atau lebih baru**, yang diperbarui lewat Play Store. Antarmuka memakai `color-mix()` (Chrome 111) dan dibangun Vite dengan target `chrome111`; container query dan `:has()` butuh 105, `?.` dan `??` butuh 80. WebView yang lebih tua mendapat halaman pesan "Perbarui Android System WebView di Play Store" (`ui/static/webview-check.js`), bukan layar kosong.
 - **Membereskan `online.rs` untuk `cfg(mobile)`**: bagian MusicBrainz dan Cover Art Archive (status, mulai, sampul) dipakai bersama. Command `program_*`, `Fpcalc`, dan semua yang memakai `onsa-downloader` pindah ke `desktop/`. Di HP, `onsa_core::acoustid::Fingerprinter` diisi implementasi "tidak ada fingerprinter", jadi pencocokan berjalan lewat tag dan nama berkas saja (sampai §17.5 mengganti fpcalc dengan `rusty-chromaprint`).
 - Dependensi yang hanya untuk desktop (`onsa-downloader`, souvlaki, `tauri-plugin-single-instance`) dipindah ke tabel `[target.'cfg(not(target_os = "android"))'.dependencies]`, dan pemakaiannya diberi `cfg`.
 - Folder data aplikasi dipakai sebagai satu-satunya folder library (§17.4, keputusan 2026-12-04 no. 4). Pemilih folder disembunyikan di HP.

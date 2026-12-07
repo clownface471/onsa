@@ -1770,3 +1770,25 @@ aplikasi.
     aturan penumpuk. Ini juga terjadi di desktop dengan jendela sempit.
 - **Alasan**: memakai sistem susunan yang sudah ada, tanpa tipe IPC baru dan tanpa mengubah
   perilaku desktop di lebar biasa.
+
+## 2026-12-07 · Android 10 dengan WebView 111 atau lebih baru
+
+- **Konteks**: uji A1 di emulator Android 10 menunjukkan mesin jalan tetapi layar kosong. Image
+  `google_apis` Android 10 membawa Android System WebView 74, yang tidak bisa diperbarui di
+  emulator. Pemilik proyek memutuskan (2026-12-07): **terima**, catat syaratnya di SPEC, jangan
+  unduh WebView dari luar dl.google.com, dan tampilkan pesan, bukan layar kosong.
+- **Keputusan**:
+  - Versi minimum **111**, dari fitur yang benar-benar dipakai: `color-mix()` di enam berkas gaya
+    (Chrome 111), dan target build bawaan Vite 8 (`baseline-widely-available`, yaitu
+    `chrome111`), yang berarti sintaks JS di bundel tidak diturunkan di bawah 111. Fitur lain
+    lebih rendah: container query, `cqw`, dan `:has()` 105; `?.` dan `??` 80. Target Vite tidak
+    diturunkan, karena `color-mix()` tetap mengikat di 111.
+  - Pengaman di `ui/static/webview-check.js`, dimuat lewat `<script src>` di `<head>` sebelum
+    aplikasi (CSP hanya mengizinkan skrip `'self'`). Ditulis ES5, membaca `Chrome/<versi>` dari
+    user agent; tanpa `Chrome/` (WebKitGTK) atau di 111 ke atas ia tidak berbuat apa-apa. Di
+    bawah 111 isi `<body>` diganti judul dan satu paragraf.
+  - Pengecualian aturan: teks pesan (id/en, dipilih dari `navigator.language`) dan warnanya
+    ditulis langsung di berkas itu, bukan lewat kamus i18n dan variabel tema, karena kamus dan
+    tema ada di bundel yang justru tidak bisa jalan di WebView setua itu.
+- **Alasan**: WebView di HP Android 10 sungguhan diperbarui Play Store, jadi menurunkan target
+  build demi WebView 74 tidak sebanding. Pesan yang jelas lebih baik daripada layar kosong.

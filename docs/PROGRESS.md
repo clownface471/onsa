@@ -2752,8 +2752,11 @@ lokal dan dipasang dengan `adb install`:
   `??`, method privat, dan container query (diperiksa langsung di halaman lewat port
   debugging). Antarmuka Onsa butuh WebView yang jauh lebih baru. HP Android 10 sungguhan
   memperbarui WebView lewat Play Store; image `google_apis` tidak bisa. Jadi kriteria "terbuka
-  di Android 10" baru terpenuhi untuk shell dan mesinnya, belum untuk antarmuka. Menunggu
-  keputusan pemilik proyek (lihat laporan).
+  di Android 10" baru terpenuhi untuk shell dan mesinnya, belum untuk antarmuka. Pemilik proyek
+  menerima ini (2026-12-07): syaratnya WebView 111+, dan WebView yang lebih tua kini mendapat
+  halaman pesan. Diuji: di emulator Android 10 (WebView 74) tampil "Update Android System
+  WebView in the Play Store" dengan versi 74 disebut; di Android 14 (WebView 113) aplikasi
+  tampil seperti biasa.
 - Susunan di HP masih susunan desktop. Itu A2.
 - Gambar sampul di Android: dikerjakan di A2 (`protocolUrl` memakai `http://onsa.localhost`).
 - Gradle mengunduh Build-Tools 35 sendiri dari Google saat build pertama.
