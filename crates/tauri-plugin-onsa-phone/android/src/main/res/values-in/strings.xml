@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onsa_channel">Pemutaran</string>
+    <string name="onsa_previous">Sebelumnya</string>
+    <string name="onsa_play">Putar</string>
+    <string name="onsa_pause">Jeda</string>
+    <string name="onsa_next">Berikutnya</string>
+</resources>

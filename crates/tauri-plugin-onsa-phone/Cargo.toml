@@ -1,0 +1,16 @@
+[package]
+name = "tauri-plugin-onsa-phone"
+description = "Onsa's Android side: the media notification, lock screen controls, audio focus and the screen's insets (SPEC §15 A3)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+# Lets the Tauri build find the Kotlin project in android/.
+links = "tauri-plugin-onsa-phone"
+
+[dependencies]
+serde.workspace = true
+tauri = "2"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

@@ -3593,6 +3593,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
+ "tauri-plugin-onsa-phone",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tracing",
@@ -5761,6 +5762,15 @@ dependencies = [
  "thiserror 2.0.20",
  "toml 1.1.5+spec-1.1.0",
  "url",
+]
+
+[[package]]
+name = "tauri-plugin-onsa-phone"
+version = "1.6.1"
+dependencies = [
+ "serde",
+ "tauri",
+ "tauri-plugin",
 ]
 
 [[package]]

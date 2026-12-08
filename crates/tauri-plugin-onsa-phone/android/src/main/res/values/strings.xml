@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onsa_channel">Playback</string>
+    <string name="onsa_previous">Previous</string>
+    <string name="onsa_play">Play</string>
+    <string name="onsa_pause">Pause</string>
+    <string name="onsa_next">Next</string>
+</resources>

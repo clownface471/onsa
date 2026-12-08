@@ -1,0 +1,5 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "What the Onsa window may ask of the phone: how much of the screen the system bars cover."
+permissions = ["allow-insets"]

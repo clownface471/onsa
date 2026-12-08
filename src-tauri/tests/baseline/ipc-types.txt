@@ -1,7 +1,8 @@
-// Every type serde reads or writes (139), reduced to what decides its JSON.
+// Every type serde reads or writes (141), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum SortKey{Title,Artist,Album,Year,Duration,DateAdded}
+#[derive(Deserialize)]#[serde(rename_all="camelCase")]struct Action{kind:String,position_ms:Option<i64>}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct ChangeDto{track_id:i64,field:String,value:Option<String>}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct CoverPick{track_id:i64,key:String}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct DownloadRequest{url:String,title:String}
@@ -90,6 +91,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Meter{peak_db:[f32;2],clip:bool,limiting:bool,bands:Vec<u8>,peaks:Vec<u8>,centroid_hz:f32}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct MoveDto{track_id:i64,from:String,to:String,clash:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct NameCountDto{name:String,track_count:u32}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct NowPlaying{title:String,artist:Option<String>,album:Option<String>,cover:Option<String>,duration_ms:Option<i64>,position_ms:i64,state:String,line:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct OutputStage{name:String,backend:&'static str,sample_rate:u32,channels:usize}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct PlanDto{moves:Vec<MoveDto>,summary:SummaryDto}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct PlaylistDto{id:i64,name:String,kind:PlaylistKind,rules:Option<Rules>,track_count:usize,created_at:i64,updated_at:i64}

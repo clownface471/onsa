@@ -8,6 +8,7 @@ members = [
     "crates/onsa-core",
     "crates/onsa-scrobble",
     "crates/onsa-cli",
+    "crates/tauri-plugin-onsa-phone",
     "src-tauri",
 ]
 
@@ -24,6 +25,7 @@ onsa-downloader = { path = "crates/onsa-downloader" }
 onsa-library = { path = "crates/onsa-library" }
 onsa-lyrics = { path = "crates/onsa-lyrics" }
 onsa-scrobble = { path = "crates/onsa-scrobble" }
+tauri-plugin-onsa-phone = { path = "crates/tauri-plugin-onsa-phone" }
 
 anyhow = "1"
 # Unpacking what the outside programs are published as (SPEC §7.1, M10b):

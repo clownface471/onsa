@@ -1,0 +1,335 @@
+package io.github.mufuyumoku.onsa.phone
+
+import android.app.Activity
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.Icon
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Build
+import android.view.WindowInsets
+import android.webkit.WebView
+import androidx.appcompat.app.AppCompatActivity
+import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
+import app.tauri.annotation.TauriPlugin
+import app.tauri.plugin.Invoke
+import app.tauri.plugin.JSObject
+import app.tauri.plugin.Plugin
+
+/** What the Rust side reports as playing (`NowPlaying` in lib.rs). */
+@InvokeArg
+class NowPlaying {
+  var title: String = ""
+  var artist: String? = null
+  var album: String? = null
+  var cover: String? = null
+  var durationMs: Long? = null
+  var positionMs: Long = 0
+  var state: String = "stopped"
+  var line: String? = null
+}
+
+/**
+ * The phone's side of playback (SPEC §15 A3): a media session for the lock
+ * screen, headsets and the notification; a foreground service so the
+ * music outlives the screen; audio focus, so a call pauses and resumes; and
+ * the "becoming noisy" signal, so unplugged headphones pause.
+ *
+ * Every press becomes an action the Rust side collects with `nextAction`,
+ * one at a time. The engine is Rust's, so nothing here touches the sound.
+ */
+@TauriPlugin
+class PhonePlugin(private val activity: Activity) : Plugin(activity) {
+  companion object {
+    private const val CHANNEL = "onsa.playback"
+    private const val ACTION_PREFIX = "io.github.mufuyumoku.onsa.phone."
+    /** Presses kept while the Rust side is busy; older ones are dropped. */
+    private const val MOST_KEPT = 32
+  }
+
+  private val context: Context = activity.applicationContext
+  private val audio = context.getSystemService(AudioManager::class.java)
+  private val notifications = context.getSystemService(NotificationManager::class.java)
+
+  private val lock = Any()
+  private val actions = ArrayDeque<JSObject>()
+  private var waiting: Invoke? = null
+
+  private var session: MediaSession? = null
+  private var focus: AudioFocusRequest? = null
+  private var playing = false
+  private var resumeOnGain = false
+  private var serviceRunning = false
+  private var coverPath: String? = null
+  private var coverImage: Bitmap? = null
+
+  @Volatile
+  private var insetTop = 0f
+  @Volatile
+  private var insetBottom = 0f
+
+  private val receiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      when (val action = intent.action) {
+        AudioManager.ACTION_AUDIO_BECOMING_NOISY -> if (playing) send("pause")
+        null -> {}
+        else -> if (action.startsWith(ACTION_PREFIX)) send(action.removePrefix(ACTION_PREFIX))
+      }
+    }
+  }
+
+  private val focusChange = AudioManager.OnAudioFocusChangeListener { change ->
+    when (change) {
+      AudioManager.AUDIOFOCUS_LOSS -> {
+        resumeOnGain = false
+        if (playing) send("pause")
+      }
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> if (playing) {
+        resumeOnGain = true
+        send("pause")
+      }
+      AudioManager.AUDIOFOCUS_GAIN -> if (resumeOnGain) {
+        resumeOnGain = false
+        send("play")
+      }
+      // Ducking is left to the system, which lowers the volume by itself.
+      else -> {}
+    }
+  }
+
+  override fun load(webView: WebView) {
+    notifications.createNotificationChannel(
+      NotificationChannel(CHANNEL, context.getString(R.string.onsa_channel), NotificationManager.IMPORTANCE_LOW)
+    )
+
+    session = MediaSession(context, "Onsa").apply {
+      setCallback(object : MediaSession.Callback() {
+        override fun onPlay() = send("play")
+        override fun onPause() = send("pause")
+        override fun onSkipToNext() = send("next")
+        override fun onSkipToPrevious() = send("previous")
+        override fun onStop() = send("stop")
+        override fun onSeekTo(pos: Long) = send("seek", pos)
+      })
+      isActive = true
+    }
+
+    val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+    listOf("previous", "toggle", "next").forEach { filter.addAction(ACTION_PREFIX + it) }
+    if (Build.VERSION.SDK_INT >= 33) {
+      context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+    } else {
+      context.registerReceiver(receiver, filter)
+    }
+
+    // The page is drawn under the status and gesture bars (edge to edge),
+    // and the webview does not always say how much they cover.
+    val decor = activity.window.decorView
+    decor.setOnApplyWindowInsetsListener { view, windowInsets ->
+      val density = view.resources.displayMetrics.density
+      if (Build.VERSION.SDK_INT >= 30) {
+        val bars = windowInsets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+        insetTop = bars.top / density
+        insetBottom = bars.bottom / density
+      } else {
+        @Suppress("DEPRECATION")
+        insetTop = windowInsets.systemWindowInsetTop / density
+        @Suppress("DEPRECATION")
+        insetBottom = windowInsets.systemWindowInsetBottom / density
+      }
+      view.onApplyWindowInsets(windowInsets)
+    }
+    decor.requestApplyInsets()
+  }
+
+  override fun onDestroy(activity: AppCompatActivity) {
+    synchronized(lock) {
+      waiting?.reject("closing")
+      waiting = null
+    }
+    try {
+      context.unregisterReceiver(receiver)
+    } catch (_: IllegalArgumentException) {
+    }
+    focus?.let { audio.abandonAudioFocusRequest(it) }
+    stopService()
+    notifications.cancel(PlaybackService.NOTIFICATION_ID)
+    session?.release()
+    session = null
+  }
+
+  /** How much of the screen the status bar (top) and gesture bar (bottom) cover, in CSS pixels. */
+  @Command
+  fun insets(invoke: Invoke) {
+    invoke.resolve(JSObject().apply {
+      put("top", insetTop.toDouble())
+      put("bottom", insetBottom.toDouble())
+    })
+  }
+
+  /** Hands the Rust side the next press, waiting for one if there is none yet. */
+  @Command
+  fun nextAction(invoke: Invoke) {
+    synchronized(lock) {
+      val next = actions.removeFirstOrNull()
+      if (next != null) {
+        invoke.resolve(next)
+      } else {
+        waiting?.reject("replaced")
+        waiting = invoke
+      }
+    }
+  }
+
+  @Command
+  fun update(invoke: Invoke) {
+    val now = invoke.parseArgs(NowPlaying::class.java)
+    val wasPlaying = playing
+    playing = now.state == "playing"
+    if (playing && !wasPlaying) takeFocus()
+    if (now.state == "stopped") {
+      dropFocus()
+      stopService()
+      notifications.cancel(PlaybackService.NOTIFICATION_ID)
+      // Otherwise the lock screen and headsets still think it is playing.
+      session?.setPlaybackState(
+        PlaybackState.Builder()
+          .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_PAUSE)
+          .setState(PlaybackState.STATE_STOPPED, now.positionMs, 0f)
+          .build()
+      )
+    }
+
+    val media = session
+    if (media != null && now.state != "stopped") {
+      media.setMetadata(metadata(now))
+      media.setPlaybackState(
+        PlaybackState.Builder()
+          .setActions(
+            PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+              PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT or
+              PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO or
+              PlaybackState.ACTION_STOP
+          )
+          .setState(
+            if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+            now.positionMs,
+            if (playing) 1f else 0f
+          )
+          .build()
+      )
+      val shown = notification(now, media)
+      PlaybackService.notification = shown
+      if (playing && !serviceRunning) {
+        context.startForegroundService(Intent(context, PlaybackService::class.java))
+        serviceRunning = true
+      } else if (serviceRunning) {
+        // A queue restored paused at start shows nothing until it plays.
+        notifications.notify(PlaybackService.NOTIFICATION_ID, shown)
+      }
+    }
+    invoke.resolve()
+  }
+
+  private fun metadata(now: NowPlaying): MediaMetadata {
+    if (now.cover != coverPath) {
+      coverPath = now.cover
+      coverImage = now.cover?.let { BitmapFactory.decodeFile(it) }
+    }
+    val builder = MediaMetadata.Builder()
+      .putString(MediaMetadata.METADATA_KEY_TITLE, now.title)
+      .putString(MediaMetadata.METADATA_KEY_ARTIST, now.artist)
+      .putString(MediaMetadata.METADATA_KEY_ALBUM, now.album)
+      .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, now.line ?: now.artist)
+    now.durationMs?.let { builder.putLong(MediaMetadata.METADATA_KEY_DURATION, it) }
+    coverImage?.let { builder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it) }
+    return builder.build()
+  }
+
+  private fun notification(now: NowPlaying, media: MediaSession): Notification {
+    val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+      it.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+      PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
+    }
+    val builder = Notification.Builder(context, CHANNEL)
+      .setSmallIcon(android.R.drawable.ic_media_play)
+      .setContentTitle(now.title)
+      // The line being sung, where there is one (SPEC §17.4).
+      .setContentText(now.line ?: now.artist)
+      .setSubText(now.album)
+      .setLargeIcon(coverImage)
+      .setContentIntent(open)
+      .setOngoing(playing)
+      .setShowWhen(false)
+      .setVisibility(Notification.VISIBILITY_PUBLIC)
+      .addAction(button("previous", android.R.drawable.ic_media_previous, R.string.onsa_previous))
+      .addAction(
+        if (playing) button("toggle", android.R.drawable.ic_media_pause, R.string.onsa_pause)
+        else button("toggle", android.R.drawable.ic_media_play, R.string.onsa_play)
+      )
+      .addAction(button("next", android.R.drawable.ic_media_next, R.string.onsa_next))
+      .setStyle(Notification.MediaStyle().setMediaSession(media.sessionToken).setShowActionsInCompactView(0, 1, 2))
+    return builder.build()
+  }
+
+  private fun button(kind: String, icon: Int, label: Int): Notification.Action {
+    val intent = Intent(ACTION_PREFIX + kind).setPackage(context.packageName)
+    val pending = PendingIntent.getBroadcast(context, kind.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE)
+    return Notification.Action.Builder(Icon.createWithResource(context, icon), context.getString(label), pending).build()
+  }
+
+  private fun takeFocus() {
+    val request = focus ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+      .setAudioAttributes(
+        AudioAttributes.Builder()
+          .setUsage(AudioAttributes.USAGE_MEDIA)
+          .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+          .build()
+      )
+      .setOnAudioFocusChangeListener(focusChange)
+      .build()
+      .also { focus = it }
+    audio.requestAudioFocus(request)
+  }
+
+  private fun dropFocus() {
+    resumeOnGain = false
+    focus?.let { audio.abandonAudioFocusRequest(it) }
+  }
+
+  private fun stopService() {
+    if (!serviceRunning) return
+    context.stopService(Intent(context, PlaybackService::class.java))
+    serviceRunning = false
+  }
+
+  private fun send(kind: String, positionMs: Long? = null) {
+    val action = JSObject().apply {
+      put("kind", kind)
+      if (positionMs != null) put("positionMs", positionMs)
+    }
+    synchronized(lock) {
+      val taker = waiting
+      if (taker != null) {
+        waiting = null
+        taker.resolve(action)
+      } else {
+        if (actions.size >= MOST_KEPT) actions.removeFirst()
+        actions.addLast(action)
+      }
+    }
+  }
+}
