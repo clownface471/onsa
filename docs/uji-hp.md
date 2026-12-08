@@ -37,3 +37,26 @@ atau Bluetooth yang punya tombol, dan HP lain untuk menelepon.
 | 3.9 | Angkat telepon, bicara sebentar, lalu tutup. | Sesudah telepon ditutup, lagu lanjut sendiri. | | |
 | 3.10 | Putar lagu, buka daftar aplikasi terbaru, lalu usap Onsa ke luar. | Catat apa yang terjadi: lagu berhenti atau terus, notifikasi hilang atau tetap. | | |
 | 3.11 | Sesudah 3.10, buka Onsa lagi. | Onsa terbuka normal; antrean masih ada. | | |
+
+## A4 · Sinkron dengan laptop lewat Wi-Fi
+
+Siapkan dulu: laptop dengan Onsa (build biasa, bukan build uji) dan library berisi minimal 100
+lagu, sebagian dengan sampul folder dan `.lrc`; HP dan laptop di Wi-Fi yang sama; minimal satu
+playlist di laptop. Di emulator, penemuan otomatis tidak bisa diuji (jaringan emulator tidak
+meneruskan siaran UDP), jadi langkah 4.3 hanya bisa dicoba di sini.
+
+| No | Langkah | Yang seharusnya terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 4.1 | Di laptop: Pengaturan → Sinkron, centang "izinkan HP menyalin library". | Muncul nama laptop dan alamatnya (mis. `192.168.x.x:52741`). | | |
+| 4.2 | Kalau Windows menampilkan dialog firewall, izinkan untuk jaringan **Privat**. | Dialog hilang; sinkron tetap menyala. Catat apakah dialognya muncul. | | |
+| 4.3 | Di HP: Pengaturan → Sinkron → **Cari laptop**. | Laptop muncul dalam beberapa detik dengan namanya. Kalau tidak muncul, catat, lalu ketik alamat dari 4.1 secara manual. | | |
+| 4.4 | Di laptop tekan **Tampilkan kode**. Di HP ketik kode yang salah dulu, lalu kode yang benar. | Kode salah ditolak dengan pesan; kode benar memasangkan HP. Nama HP muncul di daftar laptop. | | |
+| 4.5 | Di HP tekan **Sinkron sekarang**. Catat berapa lama untuk 100 lagu. | Bilah kemajuan bergerak; semua lagu, sampul, lirik, dan playlist ada di HP sesudahnya. | | |
+| 4.6 | Putar beberapa lagu hasil sinkron di HP. | Lagu berbunyi utuh; sampul dan lirik tampil. | | |
+| 4.7 | Tambah satu lagu dan ubah satu playlist di laptop, lalu sinkron lagi dari HP. | Hanya lagu baru yang diunduh; playlist di HP ikut berubah. | | |
+| 4.8 | Taruh satu berkas besar (≥ 200 MB) di laptop. Sinkron, dan matikan Wi-Fi HP di tengah unduhan. | Sinkron berhenti dengan pesan "laptop tidak bisa dihubungi"; tidak ada lagu rusak di library HP. | | |
+| 4.9 | Nyalakan Wi-Fi lagi, sinkron lagi. | Unduhan melanjutkan dari titik terakhir (tidak mulai dari nol); lagu utuh, tidak dobel. | | |
+| 4.10 | Di laptop pindahkan lebih dari 20 lagu ke luar folder library, lalu sinkron dari HP. | HP bertanya dulu sebelum menghapus. Pilih **Jangan hapus**: lagunya tetap ada di HP. | | |
+| 4.11 | Kembalikan lagu-lagu itu, sinkron lagi. | Tidak ada yang diunduh ulang. | | |
+| 4.12 | Matikan sinkron di laptop, lalu tekan Sinkron di HP. | Muncul pesan bahwa laptop tidak bisa dihubungi; HP tidak macet. | | |
+| 4.13 | Nyalakan lagi, lalu di laptop **Lupakan** HP ini. Sinkron dari HP. | Ditolak dengan pesan; HP perlu dipasangkan ulang. | | |

@@ -702,7 +702,11 @@ Membuat `src-tauri` bisa dibangun untuk Android, tanpa fitur baru.
 #### A4. Sinkron HP–laptop (§17.3)
 - Pasangan perangkat lewat kode QR, lewat Wi-Fi lokal, tanpa server.
 - Yang disinkron: berkas lagu, thumbnail, lirik, playlist, dan statistik dengar. Laptop yang mengunduh; HP hanya menerima.
-- Perlu keputusan pemilik proyek sebelum mulai (§16): protokolnya (HTTP lokal dengan kunci hasil pairing, atau yang lain), arah sinkron statistik, dan apa yang terjadi bila lagu dihapus di salah satu sisi.
+- **Keputusan pemilik proyek (2026-12-08)**:
+  - Protokol: HTTP lokal tanpa enkripsi; setiap permintaan ditandatangani HMAC-SHA256 dengan kunci hasil pairing, jadi perangkat yang belum dipasangkan ditolak.
+  - Statistik dua arah. Jumlah putar dijumlah: HP mengirim selisih sejak sinkron terakhir, bukan total, supaya tidak dobel. Rating memakai yang terakhir diubah, dan "terakhir diputar" memakai tanggal paling baru.
+  - Laptop adalah sumber. Lagu yang dihapus di laptop dihapus dari HP pada sinkron berikutnya; menghapus di HP hanya berlaku di HP. Kalau satu sinkron akan menghapus lebih dari 20 lagu atau lebih dari 10% lagu dari laptop, HP bertanya dulu, karena folder library yang tidak terbaca terlihat persis seperti itu.
+  - Pairing lewat kode 6 digit dan alamat laptop (ditemukan otomatis di Wi-Fi yang sama, atau diketik). Kode QR beserta pemindai kamera di HP menjadi milestone tersendiri nanti.
 
 **Selesai bila:** HP yang baru dipasangkan menerima satu folder berisi 100 lagu beserta sampul dan liriknya; perubahan di laptop (lagu baru, playlist diubah) sampai ke HP pada sinkron berikutnya tanpa mengirim ulang yang sudah ada; sinkron yang terputus di tengah bisa dilanjutkan; dan perangkat yang belum dipasangkan ditolak.
 
@@ -734,7 +738,7 @@ Hal-hal di bawah tidak menghalangi milestone M0–M11. Tanyakan ke pemilik proye
 - **Ikon final: selesai** (2026-10-24). Ikon final dibuat Claude Code dari sketsa pemilik proyek, atas keputusan pemilik proyek (keputusan 2026-09-25 bahwa pemilik proyek sendiri yang membuatnya diganti pemilik proyek pada 2026-10-24). Bentuknya: dua not berbalok yang naik ke kanan, mahkota berarsir silang yang dipakai tangkai kiri, dan quaver berkepala bolong di dalamnya; pemilik proyek memilih varian "padat" (tinta di atas gading). Gambar besar ada di `assets/icon.svg`. Versi 16 dan 32 px (`assets/icon-16.png`, `assets/icon-32.png`) digambar terpisah per piksel dan **tidak diturunkan dari gambar besar**; di 16 px arsiran mahkota dihilangkan dan quaver kecilnya tanpa bendera. Keduanya dipakai di `icon.ico` aplikasi, `src-tauri/icons/32x32.png`, dan favicon situs.
 - Distribusi tambahan: Flatpak/Flathub, AUR, winget.
 - Analisis loudness EBU R128 dan ListenBrainz.
-- **Aplikasi Android** (usulan di §15, A1–A7): urutannya terhadap v1.7 "Video", protokol sinkron HP–laptop (A4), dan cara distribusi APK (A7).
+- **Aplikasi Android** (§15, A1–A7): urutan sudah diputuskan (sebelum v1.7 "Video", 2026-12-07) dan protokol sinkron A4 juga (2026-12-08). Yang tersisa: cara distribusi APK (A7) dan kapan pemindai QR untuk pairing dibuat.
 
 ---
 

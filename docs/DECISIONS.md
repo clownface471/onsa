@@ -1838,3 +1838,74 @@ aplikasi.
   berkas itu.
 - **Alasan**: hanya pemilik proyek yang punya HP sungguhan; satu sesi uji sebelum rilis lebih
   hemat daripada satu sesi per milestone, dan A7 (rilis) memang butuh HP sungguhan juga.
+
+## 2026-12-08 · Sinkron HP–laptop (A4)
+
+- **Konteks**: SPEC §15 A4. Pemilik proyek memutuskan (2026-12-08): HTTP lokal dengan kunci hasil
+  pairing; statistik dua arah (jumlah putar dikirim sebagai selisih, rating yang terakhir diubah,
+  "terakhir diputar" yang paling baru); lagu yang hilang dari laptop dihapus dari HP, tetapi HP
+  bertanya dulu bila lebih dari 20 lagu atau lebih dari 10%; pairing dengan kode dulu, QR nanti.
+  Pemilik proyek juga meminta jalur sambung manual bila penemuan otomatis tidak jalan di jaringan
+  emulator.
+- **Keputusan**:
+  - **Batas crate**: crate baru `onsa-sync` hanya mengurus pengiriman (HTTP/1.1 kecil di atas
+    `std::net`, tanda tangan HMAC-SHA256, unduhan yang bisa dilanjutkan, penemuan lewat UDP).
+    Ia tidak bergantung pada crate Onsa lain, supaya kelak bisa dipakai Komaya dan MyuDAW
+    (SPEC §17.7). Isi sinkron (manifest, statistik, migrasi V9) ada di `onsa-library::sync`.
+    Keduanya disatukan di `onsa-core::sync` (laptop dan HP), dan `src-tauri/src/sync.rs` hanya
+    berisi command.
+  - **Tanpa crate server dan tanpa mDNS**: server HTTP-nya ±250 baris di atas `std::net` (satu
+    permintaan per sambungan, `Content-Length`, `Range: bytes=N-`). Penemuan otomatis memakai
+    siaran UDP biasa di port 52741, bukan mDNS: tanpa crate tambahan, dan HP boleh mengirim
+    siaran tanpa *multicast lock* yang diminta Android untuk menerima multicast. Dependensi baru
+    satu saja: `getrandom` (sudah ada di tree lewat `rand`) untuk kunci dan kode.
+  - **Port tetap 52741** (TCP untuk HTTP, UDP untuk ditemukan). Sinkron di laptop **mati sampai
+    dinyalakan** di Pengaturan → Sinkron, dan pilihan itu diingat.
+  - **Pairing**: laptop menampilkan kode 6 digit yang berlaku 5 menit untuk satu HP; 5 kode
+    salah mengakhiri pairing. HP mengirim kode dan namanya (merek + model dari Kotlin); laptop
+    menjawab id perangkat dan kunci 32 byte acak. Batasnya: kunci itu lewat jaringan tanpa
+    enkripsi satu kali, saat pairing, jadi penyadap di Wi-Fi yang sama pada detik itu bisa
+    mencatatnya. QR nanti menutup celah ini: kuncinya ada di layar, tidak lewat jaringan.
+  - **Tanda tangan**: `HMAC(kunci, metode \n path \n waktu \n sha256(isi))`, waktu boleh
+    berselisih 5 menit. Jawaban laptop tidak ditandatangani (keputusan "tanpa enkripsi" menerima
+    itu).
+  - **Yang boleh diminta HP**: hanya berkas yang disebut manifest terakhir untuk HP itu, dicari
+    lewat peta di laptop, jadi path dari HP tidak pernah menjadi path di laptop. Kalau berkasnya
+    berubah (ukuran atau waktu ubah) sejak manifest dibuat, laptop menjawab 409 dan HP
+    mengambilnya di sinkron berikutnya.
+  - **Di HP**: lagu masuk ke `Music/Laptop/<nama folder library>/...` di folder aplikasi.
+    Path dari laptop diperiksa per bagian; `..`, path absolut, dan drive ditolak. Unduhan ditulis
+    ke `<nama>.part` (tidak dipindai karena ekstensinya) lalu diganti nama setelah ukurannya
+    pas, jadi berkas rusak tidak pernah masuk library dan unduhan yang terputus dilanjutkan dari
+    byte terakhir. Lagu yang dipindah di laptop dipindah juga di HP tanpa dikirim ulang.
+  - **Yang ikut**: berkas lagu, sampul folder (`cover/folder/front.*`), `.lrc` di samping lagu,
+    editan yang disimpan di Onsa (termasuk sampul pilihan, yang gambarnya diambil terpisah),
+    lirik dari internet beserta geseran waktunya, statistik, dan playlist (manual dan pintar).
+    Playlist dari laptop menimpa salinannya di HP; playlist buatan HP sendiri tidak disentuh.
+  - **Statistik tanpa dobel**: HP membuat satu "batch" berisi selisih sejak sinkron terakhir dan
+    menyimpannya sebelum dikirim; laptop mencatat batch terakhir per HP dan tidak menambahkan
+    batch yang sama dua kali. Batch yang jawabannya hilang dikirim ulang dengan nama yang sama.
+    Rating sekarang menyimpan kapan diberikan (`stats.rating_at`, migrasi V9).
+  - **Bertanya sebelum menghapus**: HP berhenti sebelum mengubah apa pun dan menanyakan; pilihan
+    "Jangan hapus" tetap menjalankan sisa sinkron dan membiarkan lagunya.
+  - **Lagu dikenali dari tempatnya dulu**: id lagu di laptop bisa bergeser (folder dihapus lalu
+    ditambah lagi memberi id baru). Karena itu HP mencocokkan lebih dulu lewat path relatif,
+    ukuran, dan waktu ubah; kalau sama, berkasnya dipakai dengan id yang baru ("adopt") tanpa
+    diunduh. Sebuah lagu baru dianggap "dipindah" hanya bila path lamanya tidak diminta lagi dan
+    path barunya kosong, dan HP hanya menghapus path yang tidak ada lagi di manifest. Setiap
+    selisih statistik membawa path-nya; laptop melewatkan selisih yang id-nya kini menunjuk ke
+    lagu lain, jadi jumlah putar tidak pernah tercatat di lagu yang salah.
+  - **Sampul dan `.lrc` diambil lebih dulu** daripada lagu. Kalau tidak, pemindai di HP sempat
+    mengindeks lagu sebelum `cover.png`-nya ada, dan di uji emulator hanya 2 dari 100 lagu yang
+    bersampul.
+  - **Temuan**: aplikasi belum pernah memanggil `record_play`, `record_skip`, atau `set_rating`;
+    tidak ada antarmuka yang mencatat putaran atau memberi rating. Sinkron statistik sudah jalan
+    dan diuji lewat tes Rust, tapi di aplikasi belum ada angka yang bisa dikirim sampai pencatatan
+    itu disambung (di luar A4, perlu keputusan pemilik proyek kapan).
+  - **Uji**: build uji boleh membatasi server ke mesin sendiri dengan `ONSA_SYNC_BIND=127.0.0.1`
+    (hanya dengan `--features test-harness`), supaya tidak memunculkan dialog firewall Windows.
+    Emulator mencapai laptop lewat `10.0.2.2`, yang diteruskan ke 127.0.0.1 laptop.
+  - Tes patokan desktop bertambah 11 command, 2 event (`sync://laptop`, `sync://progress`), dan
+    tipe-tipe sinkron; skema library naik ke versi 9. Perubahan ini memang dimaksud A4.
+- **Alasan**: protokol sesederhana mungkin yang tetap menolak perangkat asing dan tidak pernah
+  membuat berkas rusak atau dobel; tanpa dependensi besar.

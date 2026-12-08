@@ -2867,3 +2867,56 @@ Pemilik proyek menerima A3 sebagai "selesai di emulator" (DECISIONS 2026-12-08).
 sungguhan dipindah ke satu sesi uji pemilik proyek sebelum A7; daftar centangnya
 `docs/uji-hp.md` (bagian A3: 30 menit layar mati, headset dicabut, tombol headset, panggilan
 sungguhan, usap dari aplikasi terbaru, data perangkat).
+
+## 2026-12-08 · A4: sinkron HP–laptop lewat Wi-Fi
+
+Rinciannya di DECISIONS dengan tanggal yang sama ("Sinkron HP–laptop (A4)").
+
+- Crate baru `onsa-sync`: HTTP/1.1 kecil di atas `std::net`, tanda tangan HMAC-SHA256, unduhan
+  yang bisa dilanjutkan (`Range`), penemuan lewat siaran UDP di port 52741.
+- `onsa-library::sync` dan migrasi V9: perangkat terpasang, berkas hasil sinkron, playlist hasil
+  sinkron, `stats.rating_at`; manifest di laptop, rencana dan penerapan di HP.
+- `onsa-core::sync`: laptop (server, pairing dengan kode 6 digit) dan HP (cari, pasangkan,
+  sinkron); dua kode galat baru, `unreachable` dan `refused`.
+- Plugin HP: nama perangkat (merek + model). `src-tauri`: 11 command, 2 event.
+- Antarmuka: Pengaturan → Sinkron, untuk laptop (nyalakan, kode, daftar HP) dan HP (cari,
+  alamat dan kode manual, sinkron, kemajuan, pertanyaan sebelum menghapus).
+- Sidebar tema Jendela Biru tidak lagi memotong kotak grupnya saat isinya bertambah; panelnya
+  bergulir.
+
+**Pemeriksaan**: `cargo fmt --check` bersih; clippy workspace dan clippy
+`--target x86_64-linux-android -p onsa` bersih; `cargo test --workspace` lulus (termasuk uji
+ujung-ke-ujung laptop + HP lewat loopback di `crates/onsa-core/tests/sync.rs`); tes patokan lulus
+dengan pembaruan yang disengaja (11 command, 2 event, tipe sinkron, skema versi 9);
+`npm run check` 0/0; tes antarmuka lulus; `cargo deny check licenses` lulus. Pemeriksa tata letak
+desktop: 288 tampilan, 0 temuan. Pemeriksa tata letak HP (`--phone --port 9242` di emulator):
+204 tampilan, 0 temuan.
+
+**Uji emulator** (AVD `onsa-api34`, Android 14; laptop = build uji di mesin ini dengan
+`ONSA_SYNC_BIND=127.0.0.1`; HP mencapainya lewat `10.0.2.2:52741`):
+- Penemuan otomatis: tidak menemukan apa pun (NAT emulator tidak meneruskan siaran). Jalur
+  manual (alamat + kode) dipakai dan bekerja; penemuan otomatis masuk `docs/uji-hp.md` (4.3).
+- Kode salah ditolak, kode benar memasangkan; nama HP tampil di laptop.
+- Sinkron pertama: 144 berkas (100 lagu, 10 sampul, 34 `.lrc`); 100 dari 100 lagu bersampul;
+  urutan playlist sama dengan laptop; lirik dibaca dari `.lrc`; tidak ada `.part` tersisa.
+- Sinkron tanpa perubahan: 0 berkas diunduh. Satu lagu baru + playlist ditambah/dikurangi/diganti
+  nama: 1 berkas diunduh, playlist di HP ikut berubah.
+- Terputus di antara berkas (aplikasi dihentikan paksa): sinkron berikutnya melanjutkan dan
+  selesai, 117 lagu.
+- Terputus di tengah berkas WAV 200 MB (dihentikan paksa di ±120 MB): `.part` berisi 90,9 MB,
+  sinkron berikutnya melanjutkan dari situ; sha256 di laptop dan HP sama; 128 lagu, tidak dobel.
+- Satu lagu dihapus di laptop: terhapus di HP tanpa bertanya. Lima album (50 dari 127 lagu)
+  dipindah keluar: HP bertanya dulu (tangkapan layar); "Jangan hapus" membiarkan semuanya.
+  Album dikembalikan: 0 berkas diunduh.
+- Server sinkron di laptop menyala lagi sendiri saat aplikasi dibuka ulang.
+- Catatan: emulator sempat mati sendiri sekali di tengah pemeriksa tata letak HP; dinyalakan ulang
+  (cold boot), pemeriksaan diulang dan lulus.
+
+**Tertunda / batas**:
+- Penemuan otomatis, Wi-Fi sungguhan, dan dialog firewall Windows belum diuji: masuk
+  `docs/uji-hp.md` bagian A4.
+- Statistik hanya terbukti lewat tes Rust: aplikasi belum mencatat putaran atau rating sama
+  sekali (lihat temuan di DECISIONS). Perlu keputusan pemilik proyek kapan itu disambung.
+- Kunci pairing lewat jaringan tanpa enkripsi satu kali, saat pairing; QR nanti menutupnya.
+- Sampul yang diedit di HP lalu ditimpa editan dari laptop: laptop yang menang (sinkron satu
+  arah untuk editan).
