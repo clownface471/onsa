@@ -18,8 +18,9 @@ impl onsa_core::player::Host for Shell {
     fn now_playing(&self, snapshot: &Snapshot) {
         #[cfg(desktop)]
         crate::media::update(&self.0, snapshot);
-        // A phone has no media display yet (SPEC §15 A3).
-        #[cfg(not(desktop))]
+        #[cfg(target_os = "android")]
+        crate::android::media::update(snapshot);
+        #[cfg(not(any(desktop, target_os = "android")))]
         let _ = snapshot;
     }
 

@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Everything the Onsa window is allowed to do. Kept as small as possible; each milestone adds only what it needs.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "onsa-phone:default"]
 }

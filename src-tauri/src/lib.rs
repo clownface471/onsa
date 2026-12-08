@@ -6,6 +6,8 @@
 
 #![warn(missing_docs)]
 
+#[cfg(target_os = "android")]
+mod android;
 mod commands;
 #[cfg(desktop)]
 mod desktop;
@@ -76,6 +78,8 @@ pub fn run() -> Result<()> {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        // The phone's notification, lock screen and system bars (SPEC §15 A3).
+        .plugin(tauri_plugin_onsa_phone::init())
         .register_uri_scheme_protocol("onsa", library::cover_protocol)
         .setup(|app| setup(app).map_err(Into::into))
         .invoke_handler(tauri::generate_handler![
@@ -414,6 +418,8 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     // The system's media keys and media display (SPEC §13).
     #[cfg(desktop)]
     media::start(app.handle());
+    #[cfg(target_os = "android")]
+    android::media::start(app.handle());
 
     // Files given on the command line, as "Open with Onsa" does.
     #[cfg(desktop)]

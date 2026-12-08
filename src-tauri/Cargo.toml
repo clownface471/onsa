@@ -39,6 +39,8 @@ serde_json.workspace = true
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-dialog = "2.7"
 tauri-plugin-opener = "2.5"
+# Registered on every platform so its permission is known; it only acts on Android.
+tauri-plugin-onsa-phone.workspace = true
 tracing.workspace = true
 tracing-appender.workspace = true
 tracing-subscriber.workspace = true
