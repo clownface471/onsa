@@ -1352,7 +1352,64 @@ const id = {
 	'delete.cannotTell':
 		'Onsa tidak bisa memastikan menghapus di sini tidak permanen, jadi berkasnya dibiarkan.',
 	'delete.notThere': 'Berkasnya sudah tidak ada di sana.',
-	'delete.neverForGood': 'Onsa tidak pernah menghapus permanen.'
+	'delete.neverForGood': 'Onsa tidak pernah menghapus permanen.',
+	'settings.sync': 'Sinkron',
+	'error.unreachable':
+		'Laptop tidak bisa dihubungi. Pastikan HP dan laptop di Wi-Fi yang sama dan sinkron menyala di laptop.',
+	'error.refused':
+		'Laptop menolak: kode salah atau sudah kedaluwarsa, atau HP ini sudah tidak dipasangkan.',
+	'sync.laptopTitle': 'Sinkron dengan HP',
+	'sync.laptopEnable': 'Izinkan HP yang dipasangkan menyalin library dari laptop ini',
+	'sync.laptopHint':
+		'Lewat Wi-Fi lokal, tanpa server dan tanpa internet. Hanya HP yang dipasangkan yang dilayani. Sambungannya tidak dienkripsi: orang lain di Wi-Fi yang sama bisa melihat lagu yang lewat.',
+	'sync.laptopFailed': 'Sinkron tidak bisa dinyalakan: port 52741 sedang dipakai program lain.',
+	'sync.pairTitle': 'Pasangkan HP',
+	'sync.laptopName': 'Nama laptop',
+	'sync.laptopAddress': 'Alamat',
+	'sync.pairHint':
+		'Di HP, buka Pengaturan → Sinkron, lalu ketik alamat di atas dan kode yang muncul sesudah kamu menekan tombol ini.',
+	'sync.pairStart': 'Tampilkan kode',
+	'sync.pairCodeHint': 'Ketik kode ini di HP. Berlaku {time} lagi, dan hanya untuk satu HP.',
+	'sync.pairCancel': 'Batalkan',
+	'sync.devices': 'HP yang dipasangkan',
+	'sync.devicesNone': 'Belum ada HP yang dipasangkan.',
+	'sync.lastSync': 'Terakhir sinkron {when}',
+	'sync.neverSynced': 'Belum pernah sinkron',
+	'sync.forget': 'Lupakan',
+	'sync.forgetTitle': 'Lupakan HP ini?',
+	'sync.forgetWhat':
+		'{name} tidak bisa sinkron lagi sampai dipasangkan ulang. Lagu yang sudah ada di HP itu tetap di sana.',
+	'sync.phonePairTitle': 'Pasangkan dengan laptop',
+	'sync.phonePairHint':
+		'Di laptop, buka Pengaturan → Sinkron, nyalakan sinkron, lalu tekan Tampilkan kode. HP dan laptop harus di Wi-Fi yang sama.',
+	'sync.find': 'Cari laptop',
+	'sync.finding': 'Mencari…',
+	'sync.foundNone': 'Tidak ada laptop yang menjawab. Ketik alamat yang tampil di laptop.',
+	'sync.choose': 'Pakai',
+	'sync.address': 'Alamat laptop',
+	'sync.code': 'Kode dari laptop',
+	'sync.pair': 'Pasangkan',
+	'sync.phoneTitle': 'Sinkron dengan laptop',
+	'sync.laptop': 'Laptop',
+	'sync.now': 'Sinkron sekarang',
+	'sync.stop': 'Hentikan',
+	'sync.progressLabel': 'Kemajuan sinkron',
+	'sync.progress': '{done} dari {files} berkas · {bytes}',
+	'sync.done': 'Selesai: {fetched} berkas diterima, {moved} dipindah, {removed} dihapus.',
+	'sync.changedLater':
+		'{n} berkas berubah di laptop saat dikirim; sinkron berikutnya mengambilnya.',
+	'sync.phoneHint':
+		'Lagu, sampul, lirik, playlist, dan statistik dengar diambil dari laptop. Lagu yang sudah ada tidak dikirim ulang, dan sinkron yang terputus dilanjutkan dari tempat berhentinya.',
+	'sync.forgetLaptop': 'Lupakan laptop',
+	'sync.forgetLaptopTitle': 'Lupakan laptop ini?',
+	'sync.forgetLaptopWhat':
+		'HP ini berhenti sinkron sampai dipasangkan lagi. Lagu yang sudah diterima tetap ada.',
+	'sync.askTitle': 'Hapus lagu dari HP?',
+	'sync.askWhat': 'Laptop tidak lagi punya {songs} dari {of} lagu yang ada di HP ini.',
+	'sync.askWhy':
+		'Kalau folder library di laptop sedang tidak terbaca (diska dicabut, folder dipindah), pilih Jangan hapus: sisanya tetap disinkron, dan lagunya tetap di HP.',
+	'sync.askKeep': 'Jangan hapus',
+	'sync.askRemove': 'Hapus dari HP'
 } as const;
 
 export type MessageKey = keyof typeof id;
@@ -2691,7 +2748,64 @@ const en: Record<MessageKey, string> = {
 	'delete.cannotTell':
 		'Onsa cannot make sure that deleting here is not permanent, so the file was left alone.',
 	'delete.notThere': 'There is no file there any more.',
-	'delete.neverForGood': 'Onsa never deletes for good.'
+	'delete.neverForGood': 'Onsa never deletes for good.',
+	'settings.sync': 'Sync',
+	'error.unreachable':
+		'The laptop cannot be reached. Make sure the phone and the laptop are on the same Wi-Fi and sync is on on the laptop.',
+	'error.refused':
+		'The laptop said no: the code is wrong or has run out, or this phone is no longer paired.',
+	'sync.laptopTitle': 'Sync with a phone',
+	'sync.laptopEnable': 'Let paired phones copy the library from this laptop',
+	'sync.laptopHint':
+		'Over the local Wi-Fi, with no server and no internet. Only paired phones are served. The connection is not encrypted: others on the same Wi-Fi could see the songs going past.',
+	'sync.laptopFailed': 'Sync cannot be turned on: another program is using port 52741.',
+	'sync.pairTitle': 'Pair a phone',
+	'sync.laptopName': 'Laptop name',
+	'sync.laptopAddress': 'Address',
+	'sync.pairHint':
+		'On the phone, open Settings → Sync, then type the address above and the code that appears once you press this button.',
+	'sync.pairStart': 'Show a code',
+	'sync.pairCodeHint': 'Type this code on the phone. It works for {time} more, for one phone.',
+	'sync.pairCancel': 'Cancel',
+	'sync.devices': 'Paired phones',
+	'sync.devicesNone': 'No phone is paired yet.',
+	'sync.lastSync': 'Last synced {when}',
+	'sync.neverSynced': 'Never synced',
+	'sync.forget': 'Forget',
+	'sync.forgetTitle': 'Forget this phone?',
+	'sync.forgetWhat':
+		'{name} can no longer sync until it is paired again. The songs already on it stay there.',
+	'sync.phonePairTitle': 'Pair with a laptop',
+	'sync.phonePairHint':
+		'On the laptop, open Settings → Sync, turn sync on, then press Show a code. The phone and the laptop must be on the same Wi-Fi.',
+	'sync.find': 'Find the laptop',
+	'sync.finding': 'Looking…',
+	'sync.foundNone': 'No laptop answered. Type the address the laptop shows.',
+	'sync.choose': 'Use',
+	'sync.address': 'Laptop address',
+	'sync.code': 'Code from the laptop',
+	'sync.pair': 'Pair',
+	'sync.phoneTitle': 'Sync with the laptop',
+	'sync.laptop': 'Laptop',
+	'sync.now': 'Sync now',
+	'sync.stop': 'Stop',
+	'sync.progressLabel': 'Sync progress',
+	'sync.progress': '{done} of {files} files · {bytes}',
+	'sync.done': 'Done: {fetched} files received, {moved} moved, {removed} removed.',
+	'sync.changedLater':
+		'{n} files changed on the laptop while being sent; the next sync fetches them.',
+	'sync.phoneHint':
+		'Songs, covers, lyrics, playlists and listening statistics come from the laptop. Songs already here are not sent again, and a sync that was cut off carries on where it stopped.',
+	'sync.forgetLaptop': 'Forget the laptop',
+	'sync.forgetLaptopTitle': 'Forget this laptop?',
+	'sync.forgetLaptopWhat':
+		'This phone stops syncing until it is paired again. The songs it received stay.',
+	'sync.askTitle': 'Remove songs from the phone?',
+	'sync.askWhat': 'The laptop no longer has {songs} of the {of} songs on this phone.',
+	'sync.askWhy':
+		'If the library folder on the laptop cannot be read right now (a drive unplugged, a folder moved), choose Keep them: the rest still syncs, and the songs stay on the phone.',
+	'sync.askKeep': 'Keep them',
+	'sync.askRemove': 'Remove from the phone'
 };
 
 export const dictionaries: Record<Locale, Record<MessageKey, string>> = { id, en };

@@ -444,7 +444,9 @@ const ERROR_KEYS: Record<string, MessageKey> = {
 	download: 'error.download',
 	no_folder: 'error.no_folder',
 	not_that_program: 'error.not_that_program',
-	would_replace: 'error.would_replace'
+	would_replace: 'error.would_replace',
+	unreachable: 'error.unreachable',
+	refused: 'error.refused'
 };
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -1205,7 +1207,9 @@ export const EVENTS = {
 	binary: 'downloads://binary',
 	downloads: 'downloads://progress',
 	lyrics: 'lyrics://arrived',
-	lyricsBatch: 'lyrics://batch'
+	lyricsBatch: 'lyrics://batch',
+	syncLaptop: 'sync://laptop',
+	syncProgress: 'sync://progress'
 } as const;
 
 /** URL of a cover thumbnail, served by the backend's `onsa` protocol. */
@@ -1234,4 +1238,86 @@ function protocolUrl(path: string): string {
 	// Windows and Android webviews reach custom schemes only as http://<scheme>.localhost.
 	const http = typeof navigator !== 'undefined' && /Windows|Android/i.test(navigator.userAgent);
 	return http ? `http://onsa.localhost/${path}` : `onsa://localhost/${path}`;
+}
+
+// ---- Sync between a laptop and a phone (SPEC section 15, A4) ----
+
+/** A code being shown for a phone to pair with. */
+export interface Pairable {
+	code: string;
+	secondsLeft: number;
+}
+
+/** A phone paired with this laptop. */
+export interface SyncDevice {
+	id: string;
+	name: string;
+	pairedAt: number;
+	lastSync: number | null;
+}
+
+/** The laptop's side of sync. */
+export interface LaptopSync {
+	enabled: boolean;
+	failed: boolean;
+	name: string;
+	address: string | null;
+	devices: SyncDevice[];
+	pairing: Pairable | null;
+}
+
+export const syncLaptopState = () => call<LaptopSync>('sync_laptop_state');
+export const syncLaptopEnable = (enabled: boolean) =>
+	call<LaptopSync>('sync_laptop_enable', { enabled });
+export const syncPairStart = () => call<LaptopSync>('sync_pair_start');
+export const syncPairStop = () => call<LaptopSync>('sync_pair_stop');
+export const syncDeviceForget = (id: string) => call<LaptopSync>('sync_device_forget', { id });
+
+/** A laptop found on the network. */
+export interface FoundLaptop {
+	address: string;
+	name: string;
+}
+
+/** How far a sync is. */
+export interface SyncProgress {
+	filesDone: number;
+	files: number;
+	bytesDone: number;
+	bytes: number;
+}
+
+/** How a sync ended. */
+export type SyncOutcome =
+	| { kind: 'done'; fetched: number; moved: number; removed: number; changed: number }
+	| { kind: 'askRemoval'; songs: number; of: number };
+
+/** The current or last sync on the phone. */
+export interface SyncReport {
+	running: boolean;
+	progress: SyncProgress;
+	outcome: SyncOutcome | null;
+	error: { code: string } | null;
+}
+
+/** The phone's side of sync. */
+export interface PhoneSync {
+	laptop: { name: string; address: string; lastSync: number | null } | null;
+	sync: SyncReport | null;
+}
+
+/** What to do when the laptop no longer has many of the phone's songs. */
+export type SyncRemoval = 'ask' | 'allow' | 'keep';
+
+export const syncPhoneState = () => call<PhoneSync>('sync_phone_state');
+export const syncFind = () => call<FoundLaptop[]>('sync_find');
+export const syncPair = (address: string, code: string) =>
+	call<PhoneSync>('sync_pair', { address, code });
+export const syncForgetLaptop = () => call<PhoneSync>('sync_forget_laptop');
+export const syncStart = (removal: SyncRemoval) => call<void>('sync_start', { removal });
+export const syncStop = () => call<void>('sync_stop');
+
+/** The dictionary key for an error code a sync report carries. */
+export function syncErrorKey(error: { code: string }): MessageKey {
+	return errorKey(error);
 }

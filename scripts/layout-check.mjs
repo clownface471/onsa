@@ -63,17 +63,19 @@ const screen = (size) => ({ ...size, deviceScaleFactor: PHONE ? 0 : 1, mobile: P
 /** The least a finger can land on (SPEC §15 A2). */
 const TOUCH = 48;
 /** The Appearance page's place in the sidebar: eight library pages, then
- *  output, DSP, library, metadata, lyrics, appearance. A phone has no
- *  Downloads page, so one fewer. */
+ *  output, DSP, library, metadata, lyrics, appearance, sync. A phone has
+ *  no Downloads page, so one fewer. */
 const APPEARANCE_ITEM = PHONE ? 12 : 13;
 const LYRICS_ITEM = PHONE ? 11 : 12;
+const SYNC_ITEM = APPEARANCE_ITEM + 1;
 /** Pages each layout is looked at on: by their place in the sidebar. */
 const PAGES = [
 	{ name: 'now-playing', nowPlaying: true },
 	{ name: 'tracks', item: 0 },
 	{ name: 'albums', item: 1 },
 	{ name: 'lyrics', item: LYRICS_ITEM },
-	{ name: 'appearance', item: APPEARANCE_ITEM }
+	{ name: 'appearance', item: APPEARANCE_ITEM },
+	{ name: 'sync', item: SYNC_ITEM }
 ];
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

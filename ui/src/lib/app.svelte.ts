@@ -35,6 +35,7 @@ export type SettingsSection =
 	| 'metadata'
 	| 'lyrics'
 	| 'appearance'
+	| 'sync'
 	| 'about';
 
 /** What the main area shows. */

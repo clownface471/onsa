@@ -8,6 +8,7 @@
 	import LyricsSettings from './LyricsSettings.svelte';
 	import MetadataSettings from './MetadataSettings.svelte';
 	import OutputSettings from './OutputSettings.svelte';
+	import SyncSettings from './SyncSettings.svelte';
 
 	let { section }: { section: SettingsSection } = $props();
 </script>
@@ -25,6 +26,8 @@
 		<LyricsSettings />
 	{:else if section === 'appearance'}
 		<AppearanceSettings />
+	{:else if section === 'sync'}
+		<SyncSettings />
 	{:else}
 		<AboutSettings />
 	{/if}

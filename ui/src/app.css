@@ -919,6 +919,8 @@ input[type='checkbox'] {
 
 :root .shell.window > .sidebar .group {
 	display: block;
+	/* Boxes keep their height; the panel scrolls when they do not fit. */
+	flex-shrink: 0;
 	overflow: hidden;
 	padding-bottom: 4px;
 	border-radius: 3px 3px 0 0;

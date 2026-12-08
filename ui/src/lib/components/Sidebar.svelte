@@ -73,6 +73,7 @@
 			['metadata', 'settings.metadata', 'info'],
 			['lyrics', 'settings.lyrics', 'info'],
 			['appearance', 'settings.appearance', 'palette'],
+			['sync', 'settings.sync', 'shelf'],
 			['about', 'settings.about', 'info']
 		] as const
 	).map(([section, label, icon]) => ({
