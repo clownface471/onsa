@@ -15,12 +15,13 @@
 		trackCoverExport,
 		trackCoverRemove,
 		trackFields,
+		trackRate,
 		trackWrite,
 		type TrackFields,
 		type TypedField
 	} from '$lib/backend';
 	import { db } from '$lib/format';
-	import { t } from '$lib/i18n/index.svelte';
+	import { currentLocale, t } from '$lib/i18n/index.svelte';
 	import type { MessageKey } from '$lib/i18n/dictionary';
 	import Modal from './Modal.svelte';
 
@@ -151,6 +152,23 @@
 		}
 	}
 
+	/** Rates the song at once; the same star again takes the rating away. */
+	async function rate(stars: number): Promise<void> {
+		if (!track) return;
+		const rating = track.stats.rating === stars ? 0 : stars;
+		try {
+			await trackRate(track.trackId, rating);
+			track.stats.rating = rating;
+			failure = null;
+		} catch (error) {
+			failure = failureKey(error);
+		}
+	}
+
+	function when(stamp: number): string {
+		return new Date(stamp).toLocaleString(currentLocale() === 'id' ? 'id-ID' : 'en-GB');
+	}
+
 	/** Puts a field back to what the file says, by clearing Onsa's value. */
 	async function revert(name: string): Promise<void> {
 		if (!track) return;
@@ -227,6 +245,33 @@
 					>
 				</div>
 			</div>
+		</section>
+
+		<section class="stats">
+			<h3 class="label">{t('editor.stats')}</h3>
+			<dl>
+				<dt class="label">{t('field.play_count')}</dt>
+				<dd class="numeric">{track.stats.playCount}</dd>
+				<dt class="label">{t('field.last_played')}</dt>
+				<dd class="numeric">
+					{track.stats.lastPlayed === null ? t('editor.neverPlayed') : when(track.stats.lastPlayed)}
+				</dd>
+				<dt class="label">{t('field.rating')}</dt>
+				<dd>
+					<div class="stars" role="group" aria-label={t('field.rating')}>
+						{#each [1, 2, 3, 4, 5] as stars (stars)}
+							<button
+								type="button"
+								class="star"
+								class:lit={stars <= track.stats.rating}
+								aria-pressed={stars <= track.stats.rating}
+								aria-label={t('editor.stars', { count: stars })}
+								onclick={() => rate(stars)}>★</button
+							>
+						{/each}
+					</div>
+				</dd>
+			</dl>
 		</section>
 
 		<section class="gain">
@@ -344,7 +389,8 @@
 	}
 
 	.gain,
-	.cover {
+	.cover,
+	.stats {
 		margin-top: 16px;
 	}
 
@@ -369,13 +415,15 @@
 	}
 
 	.gain h3,
-	.cover h3 {
+	.cover h3,
+	.stats h3 {
 		margin: 0 0 6px;
 		font-size: 11px;
 		font-weight: 500;
 	}
 
-	.gain dl {
+	.gain dl,
+	.stats dl {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		gap: 4px 14px;
@@ -383,9 +431,46 @@
 		font-size: 12.5px;
 	}
 
-	.gain dd {
+	.gain dd,
+	.stats dd {
 		margin: 0;
 		color: var(--onsa-role-adjustable);
+	}
+
+	.stars {
+		display: flex;
+		gap: 2px;
+	}
+
+	.star {
+		min-width: 28px;
+		min-height: 28px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--onsa-role-label);
+		font-size: 18px;
+		line-height: 1;
+		cursor: pointer;
+		opacity: 0.45;
+	}
+
+	.star.lit {
+		color: var(--onsa-role-active);
+		opacity: 1;
+	}
+
+	/* Five 48 px stars do not fit beside a label on a phone. */
+	@container content (max-width: 560px) {
+		.stats dl {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	/* A finger needs 48 px (SPEC §15 A2). */
+	:global(:root[data-onsa-touch]) .star {
+		min-width: 48px;
+		min-height: 48px;
 	}
 
 	.note {

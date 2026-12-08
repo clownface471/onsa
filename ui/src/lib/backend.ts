@@ -1042,6 +1042,16 @@ export interface TrackFields {
 	/** The cover Onsa shows for the song, if any. */
 	coverId: number | null;
 	anyUnwritten: boolean;
+	stats: TrackStats;
+}
+
+/** How often a song was heard, and its rating. */
+export interface TrackStats {
+	playCount: number;
+	/** Milliseconds since 1970, or null when never played. */
+	lastPlayed: number | null;
+	/** 0 (none) to 5. */
+	rating: number;
 }
 
 /** One value the listener typed. */
@@ -1051,6 +1061,8 @@ export interface TypedField {
 }
 
 export const trackFields = (trackId: number) => call<TrackFields>('track_fields', { trackId });
+export const trackRate = (trackId: number, rating: number) =>
+	call<void>('track_rate', { trackId, rating });
 export const trackPreview = (trackId: number, fields: TypedField[]) =>
 	call<TidySummary>('track_preview', { trackId, fields });
 export const trackApply = (note: string, trackId: number, fields: TypedField[]) =>
