@@ -1826,3 +1826,15 @@ aplikasi.
     lewat antara Rust dan Kotlin, bukan ke jendela; patokan memang mencatat semua tipe serde.
 - **Alasan**: kontrol media yang tetap jalan saat layar mati harus hidup di luar WebView; API
   bawaan Android cukup untuk itu tanpa menambah pustaka.
+
+## 2026-12-08 · A3 diterima sebagai "selesai di emulator" (keputusan pemilik proyek)
+
+- **Konteks**: kriteria selesai A3 (SPEC §15) meminta uji di HP sungguhan: 30 menit layar mati,
+  kontrol layar kunci dan headset, panggilan masuk, merek HP dicatat. Semua yang bisa diuji di
+  emulator Android 14 lolos (PROGRESS 2026-12-08 · A3).
+- **Keputusan**: A3 diterima sebagai selesai di emulator. Uji di HP sungguhan tidak menahan A4;
+  semuanya dikumpulkan menjadi **satu sesi uji pemilik proyek sebelum A7**, dengan daftar
+  centang di `docs/uji-hp.md`. Setiap milestone A berikutnya menambah bagiannya sendiri ke
+  berkas itu.
+- **Alasan**: hanya pemilik proyek yang punya HP sungguhan; satu sesi uji sebelum rilis lebih
+  hemat daripada satu sesi per milestone, dan A7 (rilis) memang butuh HP sungguhan juga.

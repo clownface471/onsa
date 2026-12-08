@@ -2860,3 +2860,10 @@ Bukan perubahan kode. Ruang disk laptop menipis, jadi lingkungan uji Android dir
   dengan Extended controls → Snapshots → Settings → *Auto-save current state to Quickboot: No*).
   Untuk sekali jalan tanpa mengubah config: `emulator -avd onsa-api34 -no-snapshot-save`.
   Akibatnya emulator selalu cold boot (lebih lambat menyala, tapi tidak menyimpan ±2,5 GB).
+
+## 2026-12-08 · A3 diterima (di emulator)
+
+Pemilik proyek menerima A3 sebagai "selesai di emulator" (DECISIONS 2026-12-08). Uji di HP
+sungguhan dipindah ke satu sesi uji pemilik proyek sebelum A7; daftar centangnya
+`docs/uji-hp.md` (bagian A3: 30 menit layar mati, headset dicabut, tombol headset, panggilan
+sungguhan, usap dari aplikasi terbaru, data perangkat).
