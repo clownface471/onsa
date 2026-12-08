@@ -53,6 +53,15 @@ impl<R: Runtime> Phone<R> {
         self.0.run_mobile_plugin::<()>("update", now)
     }
 
+    /// The phone's maker and model.
+    pub fn device_name(&self) -> Result<String, tauri::plugin::mobile::PluginInvokeError> {
+        #[derive(Deserialize)]
+        struct Device {
+            name: String,
+        }
+        Ok(self.0.run_mobile_plugin::<Device>("device", ())?.name)
+    }
+
     /// Waits for the next press. Blocks until there is one.
     pub fn next_action(&self) -> Result<Action, tauri::plugin::mobile::PluginInvokeError> {
         self.0.run_mobile_plugin("nextAction", ())

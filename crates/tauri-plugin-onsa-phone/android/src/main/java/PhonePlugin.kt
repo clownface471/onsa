@@ -180,6 +180,15 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
     })
   }
 
+  /** The phone's maker and model, for the laptop's list of paired phones. */
+  @Command
+  fun device(invoke: Invoke) {
+    val model = Build.MODEL ?: ""
+    val maker = Build.MANUFACTURER ?: ""
+    val name = if (model.startsWith(maker, ignoreCase = true)) model else "$maker $model"
+    invoke.resolve(JSObject().apply { put("name", name.trim()) })
+  }
+
   /** Hands the Rust side the next press, waiting for one if there is none yet. */
   @Command
   fun nextAction(invoke: Invoke) {
