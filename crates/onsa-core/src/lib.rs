@@ -18,6 +18,7 @@ pub mod events;
 pub mod folders;
 pub mod keys;
 pub mod library;
+pub mod listening;
 pub mod lyrics;
 pub mod matching;
 pub mod musicbrainz;

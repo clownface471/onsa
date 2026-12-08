@@ -52,6 +52,18 @@ pub struct FieldDto {
     pub unwritten: bool,
 }
 
+/// How often a song was heard, and its rating (SPEC §5.1 `stats`).
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatsDto {
+    /// Times played (heard for half its length or four minutes).
+    pub play_count: u32,
+    /// When it was last played, in milliseconds since 1970.
+    pub last_played: Option<i64>,
+    /// 0 (none) to 5.
+    pub rating: u8,
+}
+
 /// What a file says about its own loudness. Read only (SPEC §8).
 #[derive(Debug, Clone, Copy, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -82,6 +94,8 @@ pub struct TrackFieldsDto {
     pub cover_id: Option<i64>,
     /// Whether anything Onsa holds has yet to reach the file.
     pub any_unwritten: bool,
+    /// Plays and rating.
+    pub stats: StatsDto,
 }
 
 /// One value the listener typed.
@@ -160,7 +174,13 @@ pub fn fields<E>(library: &LibraryService<E>, track_id: i64) -> Result<TrackFiel
         });
     }
 
+    let stats = library.read(|library| library.stats(track_id))?;
     Ok(TrackFieldsDto {
+        stats: StatsDto {
+            play_count: stats.play_count,
+            last_played: stats.last_played,
+            rating: stats.rating,
+        },
         track_id,
         path: track.path.clone(),
         cover_id: track.cover_id,
@@ -210,6 +230,11 @@ pub fn preview<E>(
     Ok(library
         .read(|library| library.preview_edits(&scope, &changes))?
         .into())
+}
+
+/// Rates a song, 0 (none) to 5. Kept in Onsa only, not in the file.
+pub fn rate<E>(library: &LibraryService<E>, track_id: i64, rating: u8) -> Result<(), ErrorCode> {
+    library.write(|library| library.set_rating(track_id, rating))
 }
 
 /// Writes what Onsa holds into the file itself (SPEC §8).

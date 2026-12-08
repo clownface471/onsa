@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use crate::dto::{QueueEntryDto, TrackDto};
 use crate::error::ErrorCode;
 use crate::events::Events;
+use crate::listening::{self, Listen};
 use crate::queue::{Queue, QueuePlace};
 use crate::session::{self, QueueState};
 use crate::settings::{DspPrefs, EqKind, OutputPrefs, PlaybackPrefs, RepeatKind, RgMode};
@@ -60,6 +61,9 @@ pub trait Host: Events + Send + Sync + 'static {
     /// A track could not be played because its file is not there any more;
     /// the library should know.
     fn track_gone(&self, path: &Path);
+    /// A song was heard long enough to count as played
+    /// ([`crate::listening`]); the library records it.
+    fn track_played(&self, track_id: i64, started_at: i64, listened_ms: i64);
 }
 
 /// The player kept in the application state.
@@ -110,6 +114,8 @@ struct State {
     /// Playback paused at the end of the entry it was told to end after,
     /// and nobody has asked about it yet.
     ended_after: bool,
+    /// The song being listened to, until it counts as played.
+    listen: Option<Listen>,
 }
 
 /// What the interface has on screen that needs the analysis tap. Nothing on
@@ -321,6 +327,7 @@ impl<H: Host> Player<H> {
                     ..AnalysisSettings::default()
                 },
                 ended_after: false,
+                listen: None,
             }),
         });
         shared.open_engine();
@@ -849,12 +856,28 @@ impl<H: Host> Shared<H> {
                     });
                     state.source = Some(info);
                     state.failed_track = None;
+                    state.listen = state.queue.current_row().map(|row| {
+                        Listen::new(row.id, index, listening::now_ms(), at, state.duration)
+                    });
                 }
                 self.emit_state();
                 self.remember_queue();
             }
             Event::Position { index, seconds } | Event::Seeked { index, seconds } => {
-                lock(&self.state).position = seconds;
+                let seeked = matches!(event, Event::Seeked { .. });
+                let played = {
+                    let mut state = lock(&self.state);
+                    state.position = seconds;
+                    let listen = state.listen.as_mut();
+                    listen.and_then(|listen| {
+                        listen
+                            .position(index, seconds, seeked)
+                            .then(|| (listen.track_id, listen.started_at, listen.heard_ms()))
+                    })
+                };
+                if let Some((track_id, started_at, heard)) = played {
+                    self.host.track_played(track_id, started_at, heard);
+                }
                 let _ = self.host.emit(POSITION_EVENT, Position { index, seconds });
                 self.remember_position(false);
             }

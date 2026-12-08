@@ -421,6 +421,7 @@ mod tests {
         fn now_playing(&self, _: &Snapshot) {}
         fn remember<T: Serialize>(&self, _: &str, _: &T) {}
         fn track_gone(&self, _: &Path) {}
+        fn track_played(&self, _: i64, _: i64, _: i64) {}
     }
 
     impl Host for Recorder {
