@@ -37,6 +37,20 @@ pub enum ErrorCode {
     /// Saving would put something else in place of what is there, and the
     /// listener has not agreed to that yet.
     WouldReplace,
+    /// The other device could not be reached (SPEC §15 A4).
+    Unreachable,
+    /// The other device said no: a wrong pairing code, or no longer paired.
+    Refused,
+}
+
+impl From<onsa_sync::Error> for ErrorCode {
+    fn from(error: onsa_sync::Error) -> Self {
+        tracing::warn!("sync: {error}");
+        match error {
+            onsa_sync::Error::Status(401 | 403 | 429) => Self::Refused,
+            _ => Self::Unreachable,
+        }
+    }
 }
 
 impl From<onsa_library::Error> for ErrorCode {
