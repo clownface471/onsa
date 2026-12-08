@@ -1792,3 +1792,37 @@ aplikasi.
     tema ada di bundel yang justru tidak bisa jalan di WebView setua itu.
 - **Alasan**: WebView di HP Android 10 sungguhan diperbarui Play Store, jadi menurunkan target
   build demi WebView 74 tidak sebanding. Pesan yang jelas lebih baik daripada layar kosong.
+
+## 2026-12-08 · Putar di latar belakang dan kontrol media di Android (A3)
+
+- **Konteks**: SPEC §15 A3 meminta plugin Tauri berbahasa Kotlin untuk *foreground service*,
+  `MediaSession`, kontrol di notifikasi dan layar kunci, *audio focus*, headset dicabut, dan
+  baris lirik di notifikasi. Pemilik proyek (2026-12-07) juga meminta inset bawah diambil dari
+  Kotlin, karena WebView tidak melaporkan garis gestur.
+- **Keputusan**:
+  - Plugin baru `crates/tauri-plugin-onsa-phone` (Rust + `android/` Kotlin), dibuat dengan pola
+    plugin resmi Tauri (`tauri-plugin` sebagai build-dependency, `links`). Kotlin hanya memakai
+    API Android bawaan (`android.media.session.MediaSession`, `Notification.MediaStyle`,
+    `AudioFocusRequest`), ditambah appcompat yang sudah dipakai tauri-plugin-dialog. Tidak ada
+    dependensi baru selain itu.
+  - Arah komunikasi tanpa WebView, karena WebView dijeda saat layar mati: Rust memanggil
+    `update` (apa yang diputar), dan satu thread Rust menunggu `nextAction` yang dijawab Kotlin
+    saat tombol ditekan. Tombol diteruskan ke `Player` seperti di `desktop/media.rs`.
+  - Baris lirik dihitung di Rust (`android/media.rs`, aturan yang sama dengan `line_at`) setiap
+    250 ms selama memutar, dari lirik yang sudah ada (`assemble` tanpa memulai pencarian).
+    Android 14 punya tempat resmi untuknya: teks kedua kartu media (diuji di emulator).
+  - Notifikasi baru muncul saat lagu pertama kali diputar, bukan saat antrean dipulihkan dalam
+    keadaan jeda. Service latar depan hidup sejak mulai memutar sampai pemutaran berhenti.
+  - Fokus audio: kehilangan sementara (panggilan) menjeda lalu melanjutkan; kehilangan permanen
+    hanya menjeda; *ducking* diserahkan ke sistem.
+  - Teks notifikasi (nama kanal, label tombol) memakai string resource Android (`values`,
+    `values-in`), bukan kamus i18n antarmuka, karena dibaca oleh sistem, bukan oleh halaman.
+  - Inset: Kotlin membaca `WindowInsets` (bilah sistem dan potongan layar) dalam piksel CSS.
+    Halaman memintanya lewat perintah plugin `insets` saat mulai dan saat ukuran berubah, lalu
+    `body` memakai yang lebih besar antara itu dan `env(safe-area-inset-*)`. Izinnya
+    (`onsa-phone:default`) masuk capability `default`; plugin didaftarkan di semua platform
+    supaya izin itu dikenal, dan di desktop ia tidak berbuat apa-apa.
+  - Tes patokan `ipc-types.txt` bertambah dua tipe plugin (`NowPlaying`, `Action`). Keduanya
+    lewat antara Rust dan Kotlin, bukan ke jendela; patokan memang mencatat semua tipe serde.
+- **Alasan**: kontrol media yang tetap jalan saat layar mati harus hidup di luar WebView; API
+  bawaan Android cukup untuk itu tanpa menambah pustaka.

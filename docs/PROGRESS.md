@@ -2800,3 +2800,49 @@ licences).
 - Pemeriksa tata letak desktop (`layout-check.mjs` tanpa `--phone`) tidak dijalankan ulang.
 - "Bisa dipakai dengan jari" diperiksa lewat ukuran target dan tumpang-tindih, bukan dengan
   jari sungguhan.
+
+## 2026-12-08 · Sebelum A3: pengaman WebView dan pemeriksa desktop
+
+- Keputusan pemilik proyek 2026-12-07: Android 10+ dengan WebView 111+ (SPEC §15 A1).
+  Pengaman `ui/static/webview-check.js` diuji: Android 10 (WebView 74) menampilkan pesan
+  "perbarui WebView"; Android 14 (WebView 113) normal.
+- Pemeriksa tata letak **desktop** dijalankan ulang (build uji `--features test-harness`, profil
+  baru, enam sinus FLAC di folder `音楽 テスト`, lagu diputar): **240 tampilan, 0 temuan**.
+  Jendela uji ditutup sesudahnya.
+
+## 2026-12-08 · A3: latar belakang, layar kunci, dan notifikasi
+
+Rinciannya di DECISIONS dengan tanggal yang sama.
+
+- Plugin `tauri-plugin-onsa-phone`: `MediaSession`, notifikasi media, service latar depan
+  `mediaPlayback`, fokus audio, headset dicabut, dan inset bilah sistem.
+- `src-tauri/src/android/media.rs`: notifikasi mengikuti pemain (termasuk baris lirik), tombol
+  diteruskan ke pemain.
+- Bar transport tidak lagi tertutup garis gestur.
+
+**Pemeriksaan desktop** (Windows): `cargo fmt --check` bersih; clippy workspace bersih, dan
+clippy `--target x86_64-linux-android` untuk `onsa` dan plugin bersih; `cargo test --workspace`
+478 lulus, 0 gagal; tes patokan lulus dengan satu pembaruan yang disengaja (`ipc-types.txt`, dua
+tipe plugin); `npm run check` 0/0; tes antarmuka 57 lulus; `cargo deny check licenses` lulus.
+
+**Uji emulator** (AVD `onsa-api34`, Android 14, APK debug x86_64, lewat `adb`):
+- Saat memutar: `PlaybackService` berjalan sebagai service latar depan (tipe `mediaPlayback`),
+  MediaSession aktif `PLAYING`, notifikasi media ada.
+- Layar dimatikan (`KEYCODE_SLEEP`): lagu terus jalan dan antrean pindah ke lagu berikutnya;
+  baris lirik di notifikasi terus berganti selama layar mati.
+- Layar kunci (PIN sementara di emulator, dihapus sesudahnya): kartu media tampil; ketuk
+  berikutnya mengganti lagu, jeda dan putar bekerja.
+- Panel notifikasi: kartu media menampilkan judul, baris lirik dari `.lrc` di samping lagu, dan
+  sampul `folder.jpg`; ketuk berikutnya mengganti lagu.
+- Panggilan masuk (`adb emu gsm call`): lagu jeda; setelah panggilan dibatalkan, lagu lanjut.
+- Antrean habis: sesi menjadi `STOPPED`, notifikasi dan service hilang.
+- Inset dari Kotlin: atas 49 px, bawah 24 px; tombol transport di atas garis gestur
+  (tangkapan layar).
+
+**Tertunda**:
+- **Kriteria SPEC A3 menuntut HP sungguhan**: 30 menit dengan layar mati, headset, panggilan
+  sungguhan, dan merek HP dicatat. Belum ada; di emulator hanya diuji beberapa menit.
+- Headset dicabut (`ACTION_AUDIO_BECOMING_NOISY`) belum diuji: siaran itu dilindungi sistem dan
+  tidak bisa dikirim dari `adb`.
+- Tombol headset fisik belum diuji (MediaSession meneruskannya ke `onPlay`/`onPause` bawaan).
+- Kalau Onsa diusap dari daftar aplikasi terbaru, perilakunya belum diperiksa.
