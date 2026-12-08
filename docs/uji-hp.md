@@ -60,3 +60,18 @@ meneruskan siaran UDP), jadi langkah 4.3 hanya bisa dicoba di sini.
 | 4.11 | Kembalikan lagu-lagu itu, sinkron lagi. | Tidak ada yang diunduh ulang. | | |
 | 4.12 | Matikan sinkron di laptop, lalu tekan Sinkron di HP. | Muncul pesan bahwa laptop tidak bisa dihubungi; HP tidak macet. | | |
 | 4.13 | Nyalakan lagi, lalu di laptop **Lupakan** HP ini. Sinkron dari HP. | Ditolak dengan pesan; HP perlu dipasangkan ulang. | | |
+
+## A4b · Statistik dengar
+
+Siapkan dulu: HP sudah dipasangkan dan sudah sinkron (bagian A4). Pilih dua lagu yang panjangnya
+lebih dari 3 menit: lagu **X** dan lagu **Y**.
+
+| No | Langkah | Yang seharusnya terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 4b.1 | Di HP, putar lagu X sampai lewat separuhnya (atau 4 menit). Tekan lama lagunya → Sunting tag → Statistik. | Jumlah putar 1, "Terakhir diputar" jam tadi. | | |
+| 4b.2 | Di HP, putar lagu Y, geser ke dekat akhir, dengarkan 10 detik, lalu hentikan. | Jumlah putar Y tetap 0 (lompatan tidak dihitung). | | |
+| 4b.3 | Di editor lagu X di HP, ketuk bintang ketiga. | Tiga bintang menyala. | | |
+| 4b.4 | Sinkron dari HP. Di laptop buka editor lagu X. | Jumlah putar bertambah 1 dari sebelumnya, rating 3 bintang. | | |
+| 4b.5 | Sinkron sekali lagi tanpa memutar apa pun. | Angka di laptop tidak berubah (tidak dobel). | | |
+| 4b.6 | Di laptop putar lagu X sampai lewat separuh, dan beri 5 bintang. Sinkron dari HP. | Di HP: jumlah putar X sama dengan di laptop, rating 5. | | |
+| 4b.7 | Matikan layar HP saat memutar lagu Z sampai habis, lalu buka editornya. | Jumlah putar Z bertambah 1 (lagu yang didengar dengan layar mati juga dihitung). | | |

@@ -1909,3 +1909,35 @@ aplikasi.
     tipe-tipe sinkron; skema library naik ke versi 9. Perubahan ini memang dimaksud A4.
 - **Alasan**: protokol sesederhana mungkin yang tetap menolak perangkat asing dan tidak pernah
   membuat berkas rusak atau dobel; tanpa dependensi besar.
+
+## 2026-12-08 · Kunci pairing tanpa enkripsi diterima sampai pairing QR
+
+- **Konteks**: di A4, kunci hasil pairing lewat jaringan tanpa enkripsi satu kali, saat pairing.
+- **Keputusan** (pemilik proyek): batas ini diterima sampai pairing lewat kode QR ada. Sarannya:
+  pasangkan HP di Wi-Fi rumah, bukan di Wi-Fi umum. Laptop sudah punya tombol **Lupakan
+  perangkat** di Pengaturan → Sinkron, yang menghapus kunci HP itu; permintaan dari HP itu
+  sesudahnya ditolak (diuji di `crates/onsa-core/tests/sync.rs`). Labelnya diganti dari
+  "Lupakan" menjadi "Lupakan perangkat" supaya jelas.
+- **Alasan**: celahnya hanya ada pada detik pairing, dan kunci yang bocor bisa dicabut dari laptop.
+
+## 2026-12-08 · A4b: statistik dengar dicatat aplikasi
+
+- **Konteks**: temuan A4: aplikasi belum pernah mencatat putaran atau rating. Pemilik proyek
+  menjadikannya milestone sebelum A7, dengan aturan hitung "didengar minimal 50% atau 4 menit".
+- **Keputusan**:
+  - Yang dihitung adalah waktu yang **benar-benar didengar**: posisi pemutar yang maju sedikit
+    demi sedikit (paling jauh 2 detik per langkah). Seek, atau lompatan lain, tidak dihitung.
+    Durasi yang tidak diketahui memakai batas 4 menit saja. Tanpa syarat panjang minimal (beda
+    dengan aturan scrobble §11 yang meminta lagu lebih dari 30 detik), karena pemilik proyek tidak
+    menyebutnya.
+  - Dicatat sekali, saat batasnya tercapai, bukan saat lagu selesai: menutup aplikasi sesudah
+    itu tidak menghilangkan hitungan. Logikanya di `onsa-core::listening` (diuji tersendiri),
+    dipanggil pemutar lewat `Host::track_played`, lalu `Library::record_play`.
+  - Jumlah skip **tidak** dicatat: aturannya belum diputuskan.
+  - Rating diberikan di editor lagu (bagian Statistik, lima bintang; mengetuk bintang yang sama
+    menghapus rating) dan langsung tersimpan, tidak menunggu "Simpan di Onsa", karena rating
+    tidak pernah ditulis ke berkas. Di layar sempit bagian itu disusun satu kolom supaya lima
+    bintang 48 px muat.
+  - Tes patokan bertambah satu command (`track_rate`) dan field `stats` di `TrackFieldsDto`.
+- **Alasan**: perubahan terkecil yang membuat statistik ada di kedua sisi, memakai API library
+  yang sudah ada.

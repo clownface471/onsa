@@ -710,6 +710,14 @@ Membuat `src-tauri` bisa dibangun untuk Android, tanpa fitur baru.
 
 **Selesai bila:** HP yang baru dipasangkan menerima satu folder berisi 100 lagu beserta sampul dan liriknya; perubahan di laptop (lagu baru, playlist diubah) sampai ke HP pada sinkron berikutnya tanpa mengirim ulang yang sudah ada; sinkron yang terputus di tengah bisa dilanjutkan; dan perangkat yang belum dipasangkan ditolak.
 
+#### A4b. Statistik dengar (keputusan pemilik proyek 2026-12-08)
+Sebelum A7. Aplikasi mencatat sendiri jumlah putar, terakhir diputar, dan rating, di desktop dan di HP, supaya sinkron statistik A4 punya angka untuk dikirim.
+
+- Lagu dihitung diputar kalau **didengar** minimal 50% durasinya atau 4 menit, mana yang lebih dulu. Lompatan (seek) tidak dihitung sebagai mendengar. Satu kali diputar dihitung satu kali.
+- Rating 0–5 diberikan di editor lagu, yang juga menampilkan jumlah putar dan terakhir diputar.
+
+**Selesai bila:** di emulator, lagu yang diputar di HP dan diberi rating di HP muncul dengan angka yang sama di laptop sesudah sinkron, dan sebaliknya; sinkron ulang tidak menggandakan jumlah putar; rating yang terakhir diubah yang menang.
+
 #### A5. Membaca folder musik di HP (§17.4)
 - Membaca musik lewat `MediaStore` atau folder yang dipilih pengguna (alamat `content://`), dengan izin yang diminta saat dibutuhkan.
 - Pemindai `onsa-library` mendapat sumber berkas kedua di samping `PathBuf`. Penulisan tag, ganti nama, dan hapus berkas mati untuk lagu dari sumber ini sampai ada keputusan lain.
@@ -726,7 +734,7 @@ Membuat `src-tauri` bisa dibangun untuk Android, tanpa fitur baru.
 
 **Selesai bila:** APK rilis dari tag versi terpasang di HP bersih (Android 10 dan 14), dan memperbarui ke versi berikutnya tidak menghapus library.
 
-**Urutan yang disarankan**: A1 → A2 → A3, lalu A4 (pembeda utama §17.3) → A7, lalu A5 dan A6. A1–A3 menghasilkan pemutar HP yang bisa dipakai dengan lagu yang disalin ke folder aplikasi. Tanpa A4, lagu di HP hanya datang lewat salin manual.
+**Urutan yang disarankan**: A1 → A2 → A3, lalu A4 (pembeda utama §17.3) → A4b → A7, lalu A5 dan A6. A1–A3 menghasilkan pemutar HP yang bisa dipakai dengan lagu yang disalin ke folder aplikasi. Tanpa A4, lagu di HP hanya datang lewat salin manual.
 
 ---
 

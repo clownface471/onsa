@@ -2920,3 +2920,37 @@ desktop: 288 tampilan, 0 temuan. Pemeriksa tata letak HP (`--phone --port 9242` 
 - Kunci pairing lewat jaringan tanpa enkripsi satu kali, saat pairing; QR nanti menutupnya.
 - Sampul yang diedit di HP lalu ditimpa editan dari laptop: laptop yang menang (sinkron satu
   arah untuk editan).
+
+## 2026-12-08 · CI A4 dan A4b: statistik dengar
+
+CI run 48076616427 (commit A4) hijau di semua job.
+
+Rinciannya di DECISIONS dengan tanggal yang sama ("Kunci pairing tanpa enkripsi…" dan "A4b").
+
+- Tombol "Lupakan perangkat" di laptop sudah ada sejak A4 dan mencabut kunci HP; labelnya
+  diperjelas.
+- `onsa-core::listening`: lagu dihitung diputar sesudah didengar 50% atau 4 menit; seek tidak
+  dihitung. Pemutar mencatatnya lewat `Library::record_play`.
+- Editor lagu: bagian Statistik (jumlah putar, terakhir diputar, rating lima bintang).
+
+**Uji emulator** (AVD `onsa-api34`; laptop = build uji di mesin ini; lagu uji 2 detik):
+- Lima lagu yang diputar di HP masing-masing tercatat satu kali; lagu yang diputar di laptop
+  tercatat di laptop.
+- Sinkron: angka dari HP (jumlah putar, rating 4) sampai di laptop, dan angka dari laptop (jumlah
+  putar, rating 3) sampai di HP, untuk lagu yang sama menurut path.
+- Sinkron ulang tanpa memutar: angka tidak berubah. Lagu yang sama diputar sekali di HP dan
+  sekali di laptop, lalu sinkron: 3 di kedua sisi (1 + 1 + 1), tidak dobel.
+- Rating terakhir menang, dua arah: laptop 5 lalu HP 2 → keduanya 2; HP 1 lalu laptop 4 →
+  keduanya 4.
+- Rating lewat ketukan sungguhan di HP (`adb input tap` pada bintang ketiga): tersimpan 3, dan
+  sampai di laptop sesudah sinkron. Tangkapan layar editor di HP dan desktop diperiksa; bintang
+  kelima sempat terpotong di HP dan sudah diperbaiki (satu kolom di layar sempit).
+
+**Pemeriksaan**: lihat commit; fmt, clippy desktop + Android, tes Rust, tes patokan (pembaruan
+yang disengaja: `track_rate`, `stats`), `npm run check`, tes antarmuka, dan lisensi dijalankan
+sebelum push. Pemeriksa tata letak tidak dijalankan ulang: perubahan antarmukanya hanya di dalam
+editor lagu, yang tidak dibuka oleh pemeriksa; editor itu diperiksa lewat tangkapan layar.
+
+**Tertunda**:
+- Jumlah skip belum dicatat (aturannya belum diputuskan).
+- Uji di HP sungguhan: `docs/uji-hp.md` bagian A4b.
