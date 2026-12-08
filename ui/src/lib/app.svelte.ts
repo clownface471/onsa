@@ -10,6 +10,7 @@ import {
 	failureKey,
 	on,
 	onPhone,
+	phoneInsets,
 	setLocaleSetting,
 	setMini,
 	startupTrouble,
@@ -140,11 +141,30 @@ export async function start(root: HTMLElement): Promise<void> {
 		// kept for it only means anything under that order.
 		adoptStoredSort();
 		await refreshTray();
+		if (onPhone) followInsets(root);
 		failure = null;
 		ready = true;
 	} catch (error) {
 		failure = failureKey(error);
 	}
+}
+
+/**
+ * Keeps the page clear of the phone's status and gesture bars. The webview
+ * does not always report them (`env(safe-area-inset-*)` is 0 for the gesture
+ * bar on WebView 113), so the Kotlin side measures them; app.css takes the
+ * larger of the two. They change when the screen turns, which resizes.
+ */
+function followInsets(root: HTMLElement): void {
+	const read = () =>
+		phoneInsets()
+			.then(({ top, bottom }) => {
+				root.style.setProperty('--onsa-inset-top', `${top}px`);
+				root.style.setProperty('--onsa-inset-bottom', `${bottom}px`);
+			})
+			.catch(() => {});
+	void read();
+	window.addEventListener('resize', read);
 }
 
 /** Switches the interface language and remembers it. */

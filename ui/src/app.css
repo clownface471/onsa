@@ -79,9 +79,10 @@ body {
 	/* The window is the application; only panels scroll. */
 	overflow: hidden;
 	/* Android draws the status and gesture bars over the page (edge to
-	   edge); everywhere else these are zero. */
-	padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-		env(safe-area-inset-left);
+	   edge); everywhere else these are zero. The --onsa-inset-* values come
+	   from the phone itself (app.svelte.ts), for webviews that report 0. */
+	padding: max(env(safe-area-inset-top), var(--onsa-inset-top, 0px)) env(safe-area-inset-right)
+		max(env(safe-area-inset-bottom), var(--onsa-inset-bottom, 0px)) env(safe-area-inset-left);
 }
 
 /* Digits must not wobble as they count (SPEC section 9.1). */

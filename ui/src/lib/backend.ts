@@ -1226,6 +1226,10 @@ export function proposedCoverUrl(key: string, size: 128 | 512): string {
 /** Whether this is the Android build, which has no folder picker (SPEC §15 A1). */
 export const onPhone = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 
+/** How much of the phone's screen the status and gesture bars cover, in CSS pixels (SPEC §15 A3). */
+export const phoneInsets = () =>
+	call<{ top: number; bottom: number }>('plugin:onsa-phone|insets');
+
 function protocolUrl(path: string): string {
 	// Windows and Android webviews reach custom schemes only as http://<scheme>.localhost.
 	const http = typeof navigator !== 'undefined' && /Windows|Android/i.test(navigator.userAgent);
