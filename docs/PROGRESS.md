@@ -2823,7 +2823,8 @@ Rinciannya di DECISIONS dengan tanggal yang sama.
 **Pemeriksaan desktop** (Windows): `cargo fmt --check` bersih; clippy workspace bersih, dan
 clippy `--target x86_64-linux-android` untuk `onsa` dan plugin bersih; `cargo test --workspace`
 478 lulus, 0 gagal; tes patokan lulus dengan satu pembaruan yang disengaja (`ipc-types.txt`, dua
-tipe plugin); `npm run check` 0/0; tes antarmuka 57 lulus; `cargo deny check licenses` lulus.
+tipe plugin); `npm run check` 0/0; tes antarmuka 57 lulus; `cargo deny check licenses` lulus. CI run
+47953920923 di `main` hijau (termasuk job android).
 
 **Uji emulator** (AVD `onsa-api34`, Android 14, APK debug x86_64, lewat `adb`):
 - Saat memutar: `PlaybackService` berjalan sebagai service latar depan (tipe `mediaPlayback`),
