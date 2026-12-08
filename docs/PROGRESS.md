@@ -2847,3 +2847,16 @@ tipe plugin); `npm run check` 0/0; tes antarmuka 57 lulus; `cargo deny check lic
   tidak bisa dikirim dari `adb`.
 - Tombol headset fisik belum diuji (MediaSession meneruskannya ke `onPlay`/`onPause` bawaan).
 - Kalau Onsa diusap dari daftar aplikasi terbaru, perilakunya belum diperiksa.
+
+## 2026-12-08 · Pemeliharaan emulator (laptop ini)
+
+Bukan perubahan kode. Ruang disk laptop menipis, jadi lingkungan uji Android dirampingkan:
+- AVD `onsa-api29` dan image `system-images;android-29;google_apis;x86_64` dihapus; uji A1 di
+  Android 10 sudah selesai. Kalau perlu lagi: `android sdk install` image yang sama (dari
+  dl.google.com), lalu buat ulang AVD sebagai salinan `onsa-api34` dengan image Android 10.
+- AVD `onsa-api34` tetap ada untuk A4. Snapshot Quick Boot-nya (`snapshots/default_boot`,
+  ±2,5 GB) dihapus, dan penyimpanan snapshot saat emulator ditutup dimatikan supaya tidak tumbuh
+  lagi: `~/.android/avd/onsa-api34.avd/quickbootChoice.ini` berisi `saveOnExit = false` (sama
+  dengan Extended controls → Snapshots → Settings → *Auto-save current state to Quickboot: No*).
+  Untuk sekali jalan tanpa mengubah config: `emulator -avd onsa-api34 -no-snapshot-save`.
+  Akibatnya emulator selalu cold boot (lebih lambat menyala, tapi tidak menyimpan ±2,5 GB).
