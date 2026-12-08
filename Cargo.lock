@@ -3586,6 +3586,7 @@ dependencies = [
  "onsa-core",
  "onsa-downloader",
  "onsa-library",
+ "onsa-sync",
  "reqwest",
  "serde",
  "serde_json",
@@ -3629,10 +3630,12 @@ dependencies = [
 name = "onsa-core"
 version = "1.6.1"
 dependencies = [
+ "image",
  "lofty",
  "onsa-audio",
  "onsa-library",
  "onsa-lyrics",
+ "onsa-sync",
  "reqwest",
  "serde",
  "serde_json",
@@ -3688,6 +3691,17 @@ name = "onsa-scrobble"
 version = "1.6.1"
 dependencies = [
  "thiserror 2.0.20",
+]
+
+[[package]]
+name = "onsa-sync"
+version = "1.6.1"
+dependencies = [
+ "getrandom 0.4.3",
+ "reqwest",
+ "sha2 0.10.9",
+ "thiserror 2.0.20",
+ "tracing",
 ]
 
 [[package]]
