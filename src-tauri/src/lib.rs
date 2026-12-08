@@ -249,6 +249,7 @@ pub fn run() -> Result<()> {
             lyrics::lyrics_batch_report,
             lyrics::lyrics_batch_clear,
             editor::track_fields,
+            editor::track_rate,
             editor::track_preview,
             editor::track_apply,
             editor::track_write,

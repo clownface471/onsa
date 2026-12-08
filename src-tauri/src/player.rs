@@ -51,4 +51,16 @@ impl onsa_core::player::Host for Shell {
             Err(code) => tracing::warn!("the library could not be told: {code:?}"),
         }
     }
+
+    fn track_played(&self, track_id: i64, started_at: i64, listened_ms: i64) {
+        let Some(library) = self.0.try_state::<crate::library::LibraryService>() else {
+            return;
+        };
+        let recorded = library.write(|library: &mut onsa_library::Library| {
+            library.record_play(track_id, started_at, listened_ms)
+        });
+        if let Err(code) = recorded {
+            tracing::warn!(track_id, "a play could not be recorded: {code:?}");
+        }
+    }
 }

@@ -20,6 +20,16 @@ pub fn track_fields(
     core::fields(&library, track_id)
 }
 
+/// Rates a song, 0 (none) to 5.
+#[tauri::command]
+pub fn track_rate(
+    library: State<'_, LibraryService>,
+    track_id: i64,
+    rating: u8,
+) -> Result<(), ErrorCode> {
+    core::rate(&library, track_id, rating)
+}
+
 /// Puts what was typed into the database, as a run that can be taken back.
 #[tauri::command]
 pub fn track_apply(

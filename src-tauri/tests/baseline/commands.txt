@@ -1,4 +1,4 @@
-// Commands the interface may call (159 registered in lib.rs), with the
+// Commands the interface may call (160 registered in lib.rs), with the
 // arguments it sends and what they answer. Arguments Tauri fills in
 // itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
 acoustid_test()->Result<KeyTest,ErrorCode>
@@ -157,6 +157,7 @@ track_cover_export(track_id:i64, title:String, filter_name:String)->Result<bool,
 track_cover_remove(note:String, track_id:i64)->Result<ReportDto,ErrorCode>
 track_fields(track_id:i64)->Result<TrackFieldsDto,ErrorCode>
 track_preview(track_id:i64, fields:Vec<TypedDto>)->Result<SummaryDto,ErrorCode>
+track_rate(track_id:i64, rating:u8)->Result<(),ErrorCode>
 track_write(note:String, track_id:i64)->Result<ReportDto,ErrorCode>
 tray_setup(labels:TrayLabels)->Result<(),ErrorCode>
 window_set_mini(mini:bool)->Result<bool,ErrorCode>

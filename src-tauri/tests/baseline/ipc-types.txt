@@ -1,4 +1,4 @@
-// Every type serde reads or writes (167), reduced to what decides its JSON.
+// Every type serde reads or writes (168), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum Removal{Ask,Allow,Keep}
@@ -141,6 +141,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SourceDto{name:String,broken:bool,music:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SourceStage{codec:Option<String>,sample_rate:u32,bit_depth:Option<u8>,channels:usize}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SourcesDto{available:bool,version:Option<String>,sources:Vec<SourceDto>}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct StatsDto{play_count:u32,last_played:Option<i64>,rating:u8}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Status{armed:bool,seconds_left:Option<f64>,tracks_left:Option<u32>,plan:Option<Plan>,fading:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Step{fraction:Option<f64>,speed:Option<f64>,eta:Option<f64>,name:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SuggestionDto{track_id:i64,path:String,field:String,current:Option<String>,value:String,reasons:Vec<String>}
@@ -149,7 +150,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SyncReport{running:bool,progress:Progress,outcome:Option<Outcome>,error:Option<ErrorCode>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Theme{id:String,name:LocalizedName,version:u32,builtin:bool,base:Base,fonts:Fonts,color:Colors,shape:Shape,variants:Variants,effects:Effects,motion:Motion,tone_color:ToneColor,ornament:Vec<String>,decor:Vec<Decoration>,signature:Option<Signature>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct TrackDto{id:i64,path:String,title:Option<String>,artist:Option<String>,album:Option<String>,album_artist:Option<String>,track_number:Option<u32>,disc_number:Option<u32>,year:Option<i32>,genre:Option<String>,duration_ms:Option<i64>,album_id:Option<i64>,cover_id:Option<i64>,status:String}
-#[derive(Serialize)]#[serde(rename_all="camelCase")]struct TrackFieldsDto{track_id:i64,path:String,fields:Vec<FieldDto>,gain:GainDto,cover_id:Option<i64>,any_unwritten:bool}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct TrackFieldsDto{track_id:i64,path:String,fields:Vec<FieldDto>,gain:GainDto,cover_id:Option<i64>,any_unwritten:bool,stats:StatsDto}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct TroubleDto{kind:Trouble,database:String,folder:String,said:String}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Trouble{file:String,why:TroubleWhy,said:String,used:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct UndoDto{restored:usize,failed:Vec<String>}
