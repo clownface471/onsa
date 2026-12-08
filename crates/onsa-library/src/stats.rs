@@ -60,12 +60,14 @@ impl Library {
         Ok(())
     }
 
-    /// Sets the rating, 0 (none) to 5; higher values are capped at 5.
+    /// Sets the rating, 0 (none) to 5; higher values are capped at 5. When
+    /// it was given is kept too: a sync keeps the newer of two ratings.
     pub fn set_rating(&self, track_id: i64, rating: u8) -> Result<()> {
         self.conn.execute(
-            "INSERT INTO stats (track_id, rating) VALUES (?1, ?2)
-             ON CONFLICT(track_id) DO UPDATE SET rating = excluded.rating",
-            params![track_id, rating.min(5)],
+            "INSERT INTO stats (track_id, rating, rating_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(track_id) DO UPDATE SET rating = excluded.rating,
+                 rating_at = excluded.rating_at",
+            params![track_id, rating.min(5), crate::edits::now_ms()],
         )?;
         Ok(())
     }

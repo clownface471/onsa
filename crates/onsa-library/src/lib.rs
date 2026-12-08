@@ -29,6 +29,7 @@ pub mod schema;
 pub mod search;
 pub mod smart;
 pub mod stats;
+pub mod sync;
 pub mod tags;
 pub mod watch;
 pub mod write;

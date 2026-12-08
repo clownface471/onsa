@@ -9,14 +9,15 @@
 //! can be taken back again (M7), and version 4 lets that record hold a
 //! cover as well, version 5 holds the lyrics (M8), version 6 the
 //! subfolders left out of scanning (M13), version 7 the download queue
-//! (v1.4.1), and version 8 the songs a lyrics run is going through (M17). The scrobble queue arrives as a later migration with the
+//! (v1.4.1), version 8 the songs a lyrics run is going through (M17), and version 9 the
+//! phone sync (A4). The scrobble queue arrives as a later migration with the
 //! milestone that uses it.
 //!
 //! The numbers follow the order the work was done in, not the milestone
 //! numbers (see `docs/DECISIONS.md`).
 
 /// The migrations, in order. Index 0 is version 1.
-pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7, V8];
+pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7, V8, V9];
 
 const V1: &str = r#"
 CREATE TABLE folders (
@@ -292,4 +293,41 @@ CREATE TABLE lyrics_batch (
 -- Only the songs still to do: finding the next one never walks past the
 -- songs already done.
 CREATE INDEX lyrics_batch_todo ON lyrics_batch(seq) WHERE kind IS NULL;
+"#;
+
+/// Version 9 (A4): sync between a laptop and a phone (SPEC §15 A4).
+///
+/// The laptop keeps the phones it is paired with; the phone keeps what it
+/// received, so the next sync sends only what changed, and how many plays
+/// it has already handed over, so a play is never counted twice. A rating
+/// now says when it was given: the newer of two ratings wins.
+const V9: &str = r#"
+-- Laptop side: the phones that may sync.
+CREATE TABLE sync_devices (
+    id          TEXT PRIMARY KEY,         -- chosen at pairing, random hex
+    name        TEXT NOT NULL,
+    key         TEXT NOT NULL,            -- the shared key, hex
+    paired_at   INTEGER NOT NULL,
+    last_sync   INTEGER,
+    last_batch  TEXT                      -- the last statistics batch applied
+);
+
+-- Phone side: every file that came from the laptop.
+CREATE TABLE sync_files (
+    rel_path    TEXT PRIMARY KEY,         -- below the sync folder, '/' between parts
+    local_path  TEXT NOT NULL,            -- where it is on the phone
+    size        INTEGER NOT NULL,         -- as the laptop had it
+    mtime       INTEGER NOT NULL,
+    remote_id   INTEGER UNIQUE,           -- the track's id on the laptop; NULL for a cover image or .lrc
+    plays_base  INTEGER NOT NULL DEFAULT 0, -- the play count the laptop already knows about
+    skips_base  INTEGER NOT NULL DEFAULT 0
+);
+
+-- Phone side: playlists that came from the laptop, by the laptop's id.
+CREATE TABLE sync_playlists (
+    remote_id   INTEGER PRIMARY KEY,
+    playlist_id INTEGER NOT NULL UNIQUE REFERENCES playlists(id) ON DELETE CASCADE
+);
+
+ALTER TABLE stats ADD COLUMN rating_at INTEGER;   -- when the rating was given
 "#;

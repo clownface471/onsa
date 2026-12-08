@@ -1,5 +1,5 @@
 // The database a new library is created with. RENCANA-INTI I0.
-user_version 8
+user_version 9
 index edit_steps_batch on edit_steps: CREATE INDEX edit_steps_batch ON edit_steps(batch_id, position)
 index folder_exclusions_folder on folder_exclusions: CREATE INDEX folder_exclusions_folder ON folder_exclusions(folder_id)
 index lyrics_batch_todo on lyrics_batch: CREATE INDEX lyrics_batch_todo ON lyrics_batch(seq) WHERE kind IS NULL
@@ -22,7 +22,10 @@ table playlist_items on playlist_items: CREATE TABLE playlist_items ( playlist_i
 table playlists on playlists: CREATE TABLE playlists ( id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('manual', 'smart')), rules TEXT, -- JSON, smart playlists only created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL )
 table plays on plays: CREATE TABLE plays ( id INTEGER PRIMARY KEY, track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, started_at INTEGER NOT NULL, listened_ms INTEGER NOT NULL )
 table settings on settings: CREATE TABLE settings ( key TEXT PRIMARY KEY, value TEXT NOT NULL -- JSON )
-table stats on stats: CREATE TABLE stats ( track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE, play_count INTEGER NOT NULL DEFAULT 0, skip_count INTEGER NOT NULL DEFAULT 0, last_played INTEGER, rating INTEGER NOT NULL DEFAULT 0 CHECK (rating BETWEEN 0 AND 5) )
+table stats on stats: CREATE TABLE stats ( track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE, play_count INTEGER NOT NULL DEFAULT 0, skip_count INTEGER NOT NULL DEFAULT 0, last_played INTEGER, rating INTEGER NOT NULL DEFAULT 0 CHECK (rating BETWEEN 0 AND 5) , rating_at INTEGER)
+table sync_devices on sync_devices: CREATE TABLE sync_devices ( id TEXT PRIMARY KEY, -- chosen at pairing, random hex name TEXT NOT NULL, key TEXT NOT NULL, -- the shared key, hex paired_at INTEGER NOT NULL, last_sync INTEGER, last_batch TEXT -- the last statistics batch applied )
+table sync_files on sync_files: CREATE TABLE sync_files ( rel_path TEXT PRIMARY KEY, -- below the sync folder, '/' between parts local_path TEXT NOT NULL, -- where it is on the phone size INTEGER NOT NULL, -- as the laptop had it mtime INTEGER NOT NULL, remote_id INTEGER UNIQUE, -- the track's id on the laptop; NULL for a cover image or .lrc plays_base INTEGER NOT NULL DEFAULT 0, -- the play count the laptop already knows about skips_base INTEGER NOT NULL DEFAULT 0 )
+table sync_playlists on sync_playlists: CREATE TABLE sync_playlists ( remote_id INTEGER PRIMARY KEY, playlist_id INTEGER NOT NULL UNIQUE REFERENCES playlists(id) ON DELETE CASCADE )
 table tracks on tracks: CREATE TABLE tracks ( id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE, mtime INTEGER NOT NULL, -- milliseconds since the Unix epoch size INTEGER NOT NULL, duration_ms INTEGER, codec TEXT, sample_rate INTEGER, bit_depth INTEGER, channels INTEGER, bitrate INTEGER, -- kbit/s title TEXT, artist TEXT, album TEXT, album_artist TEXT, track_number INTEGER, track_total INTEGER, disc_number INTEGER, disc_total INTEGER, year INTEGER, genre TEXT, composer TEXT, rg_track_gain REAL, rg_track_peak REAL, rg_album_gain REAL, rg_album_peak REAL, album_id INTEGER REFERENCES albums(id) ON DELETE SET NULL, cover_id INTEGER REFERENCES covers(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'ok' CHECK (status IN ('ok', 'missing', 'failed')), added_at INTEGER NOT NULL )
 table tracks_fts on tracks_fts: CREATE VIRTUAL TABLE tracks_fts USING fts5( title, artist, album, album_artist, genre, tokenize = 'unicode61 remove_diacritics 2' )
 table tracks_fts_config on tracks_fts_config: CREATE TABLE 'tracks_fts_config'(k PRIMARY KEY, v) WITHOUT ROWID
