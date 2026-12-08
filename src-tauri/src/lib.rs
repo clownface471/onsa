@@ -25,6 +25,7 @@ mod player;
 mod session;
 mod sleep;
 mod startup;
+mod sync;
 mod tidy;
 
 // What only the desktop has, under the names it had before it moved there.
@@ -253,6 +254,28 @@ pub fn run() -> Result<()> {
             editor::track_write,
             editor::track_cover_remove,
             editor::track_cover_export,
+            #[cfg(desktop)]
+            sync::sync_laptop_state,
+            #[cfg(desktop)]
+            sync::sync_laptop_enable,
+            #[cfg(desktop)]
+            sync::sync_pair_start,
+            #[cfg(desktop)]
+            sync::sync_pair_stop,
+            #[cfg(desktop)]
+            sync::sync_device_forget,
+            #[cfg(mobile)]
+            sync::sync_phone_state,
+            #[cfg(mobile)]
+            sync::sync_find,
+            #[cfg(mobile)]
+            sync::sync_pair,
+            #[cfg(mobile)]
+            sync::sync_forget_laptop,
+            #[cfg(mobile)]
+            sync::sync_start,
+            #[cfg(mobile)]
+            sync::sync_stop,
         ])
         .run(context())
         .context("the application window could not be started")
@@ -409,6 +432,11 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     // What was left unfinished when Onsa was last closed (SPEC §7.3).
     #[cfg(desktop)]
     downloads::restore(app.handle());
+    // Phones sync from the laptop only when the listener turned it on (A4).
+    #[cfg(desktop)]
+    sync::restore(app.handle());
+    #[cfg(mobile)]
+    app.manage(sync::Syncing::default());
 
     #[cfg(desktop)]
     if let Some(main) = app.get_webview_window(session::MAIN_WINDOW) {

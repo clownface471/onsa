@@ -1,4 +1,4 @@
-// Every event the backend sends (14). RENCANA-INTI I0.
+// Every event the backend sends (16). RENCANA-INTI I0.
 downloads://binary
 downloads://progress
 library://changed
@@ -12,4 +12,6 @@ player://position
 player://queue
 player://sleep
 player://state
+sync://laptop
+sync://progress
 window://mode

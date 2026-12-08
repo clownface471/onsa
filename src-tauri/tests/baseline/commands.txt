@@ -1,4 +1,4 @@
-// Commands the interface may call (148 registered in lib.rs), with the
+// Commands the interface may call (159 registered in lib.rs), with the
 // arguments it sends and what they answer. Arguments Tauri fills in
 // itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
 acoustid_test()->Result<KeyTest,ErrorCode>
@@ -121,6 +121,17 @@ sleep_status()->Status
 smart_preview(rules:Rules, limit:usize)->Result<Vec<TrackDto>,ErrorCode>
 startup_open_folder()->Result<(),ErrorCode>
 startup_trouble()->Option<TroubleDto>
+sync_device_forget(id:String)->Result<LaptopState,ErrorCode>
+sync_find()->Vec<Found>
+sync_forget_laptop()->Result<PhoneState,ErrorCode>
+sync_laptop_enable(enabled:bool)->Result<LaptopState,ErrorCode>
+sync_laptop_state()->Result<LaptopState,ErrorCode>
+sync_pair(address:String, code:String)->Result<PhoneState,ErrorCode>
+sync_pair_start()->Result<LaptopState,ErrorCode>
+sync_pair_stop()->Result<LaptopState,ErrorCode>
+sync_phone_state()->Result<PhoneState,ErrorCode>
+sync_start(removal:Removal)->Result<(),ErrorCode>
+sync_stop()
 theme_copy_builtin(id:String, name:String)->Result<String,ErrorCode>
 theme_get(id:String)->Result<Theme,ErrorCode>
 theme_list()->Vec<Theme>
