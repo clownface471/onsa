@@ -1964,3 +1964,16 @@ aplikasi.
   dengan `debug_assertions` atau fitur `devtools`, dan keduanya tidak aktif). Di HP sungguhan
   (build `user`) port itu seharusnya tidak ada; diperiksa di `docs/uji-hp.md` (A7).
 - **Alasan**: jalur paling sederhana, tanpa akun toko, dan kunci tidak pernah dipegang pihak lain.
+
+## 2026-12-09 · Draf v1.6.1 dipindah ke main dan membawa APK
+
+- **Konteks**: draf v1.6.1 menunjuk `04cad95` (6 Des), sebelum ada kode Android, jadi APK
+  bertanda tangan tidak bisa dibangun dari sana.
+- **Keputusan** (pemilik proyek): target draf dipindah ke `main` (`d6eb315`), dan semua lampirannya
+  (installer Windows, .deb, AppImage, APK, berkas sha256) dibangun ulang dari commit itu. Jadi v1.6.1
+  juga berisi aplikasi Android, sinkron (A4), dan statistik dengar (A4b); catatan rilisnya ditambah.
+  Rilis tetap draf; pemilik proyek memasangnya dulu, lalu menerbitkannya sendiri.
+- **Cara**: Release build dijalankan lewat *Run workflow* di `d6eb315` (run 48242145011, ketiga job
+  hijau), artefaknya diunduh, sha256-nya dicocokkan, lalu diunggah ke draf dengan
+  `gh release upload --clobber`. Tidak lewat tag, supaya tidak ada tag `v1.6.1` sebelum diterbitkan;
+  tag dibuat GitHub saat draf diterbitkan, di target tadi.

@@ -2981,3 +2981,19 @@ kunci rilis; `apksigner` mengenali sertifikatnya):
   `release (android)` hijau dan sidik jari sertifikatnya.
 - Kriteria SPEC A7 meminta APK **dari tag versi** di HP bersih Android 10 dan 14; itu butuh tag
   rilis (v1.6.1 masih draf) dan HP sungguhan: `docs/uji-hp.md` bagian A7.
+
+## 2026-12-09 · Draf v1.6.1 dengan APK bertanda tangan
+
+Pemilik proyek mengisi empat secret Android. Release build run 48242145011 di `d6eb315` hijau untuk
+Windows, Linux, dan Android. Draf v1.6.1 kini menunjuk `d6eb315` dan berisi installer Windows,
+.deb, AppImage, `onsa-1.6.1-android-arm64.apk` (versionCode 1006001), dan tiga berkas sha256;
+semuanya dari run itu dan sha256-nya cocok setelah diunduh. Masih **draf**; tag `v1.6.1` belum ada.
+
+- Sertifikat APK: `CN=Onsa`, SHA-256
+  `00aec7e7de6c48173e907fd4cc7d4c5e2269a30bd9b69cf8e61b772a7df1637b`. Rilis berikutnya harus
+  menunjukkan sidik jari yang sama.
+- Catatan kecil: karena alias kunci (`onsa`) disimpan sebagai secret, GitHub menyamarkan setiap
+  kata "onsa" di log Actions menjadi `***`. Nama berkas yang diunggah tidak terpengaruh.
+
+**Tertunda**: pemilik proyek memasang di laptop dan HP (`docs/uji-hp.md` bagian A7), lalu
+menerbitkan draf. Kriteria A7 "dari tag versi" terpenuhi saat draf diterbitkan.
