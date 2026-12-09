@@ -1,5 +1,6 @@
 package io.github.mufuyumoku.onsa.phone
 
+import android.Manifest
 import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
@@ -9,6 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
@@ -18,12 +20,17 @@ import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.provider.Settings
 import android.view.WindowInsets
 import android.webkit.WebView
 import androidx.appcompat.app.AppCompatActivity
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
+import app.tauri.annotation.Permission
+import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
@@ -51,7 +58,14 @@ class NowPlaying {
  * Every press becomes an action the Rust side collects with `nextAction`,
  * one at a time. The engine is Rust's, so nothing here touches the sound.
  */
-@TauriPlugin
+@TauriPlugin(
+  permissions = [
+    // Reading the phone's own Music folder (SPEC §15 A5): one permission
+    // from Android 13 on, the older, wider one before it.
+    Permission(strings = [Manifest.permission.READ_MEDIA_AUDIO], alias = "musicNew"),
+    Permission(strings = [Manifest.permission.READ_EXTERNAL_STORAGE], alias = "musicOld"),
+  ]
+)
 class PhonePlugin(private val activity: Activity) : Plugin(activity) {
   companion object {
     private const val CHANNEL = "onsa.playback"
@@ -178,6 +192,49 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
       put("top", insetTop.toDouble())
       put("bottom", insetBottom.toDouble())
     })
+  }
+
+  private val musicNew = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+  private val musicPermission =
+    if (musicNew) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+
+  private fun musicState() = JSObject().apply {
+    put("granted", context.checkSelfPermission(musicPermission) == PackageManager.PERMISSION_GRANTED)
+    put(
+      "folder",
+      Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC).absolutePath
+    )
+  }
+
+  /** Whether Onsa may read the phone's Music folder, and where that is. */
+  @Command
+  fun music(invoke: Invoke) {
+    invoke.resolve(musicState())
+  }
+
+  /** Asks for the permission to read music, unless it is there already. */
+  @Command
+  fun askMusic(invoke: Invoke) {
+    if (context.checkSelfPermission(musicPermission) == PackageManager.PERMISSION_GRANTED) {
+      invoke.resolve(musicState())
+    } else {
+      requestPermissionForAlias(if (musicNew) "musicNew" else "musicOld", invoke, "musicAsked")
+    }
+  }
+
+  @PermissionCallback
+  fun musicAsked(invoke: Invoke) {
+    invoke.resolve(musicState())
+  }
+
+  /** Opens Onsa's page in the system settings, where a refused permission is given. */
+  @Command
+  fun openAppSettings(invoke: Invoke) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+      .setData(Uri.fromParts("package", context.packageName, null))
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    activity.startActivity(intent)
+    invoke.resolve()
   }
 
   /** The phone's maker and model, for the laptop's list of paired phones. */

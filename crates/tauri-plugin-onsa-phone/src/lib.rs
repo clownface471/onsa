@@ -42,6 +42,16 @@ pub struct Action {
     pub position_ms: Option<i64>,
 }
 
+/// Whether the phone's Music folder may be read (SPEC §15 A5).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MusicAccess {
+    /// The permission is given.
+    pub granted: bool,
+    /// The phone's Music folder.
+    pub folder: String,
+}
+
 /// The way into the Kotlin half. Managed as state on Android only.
 #[cfg(target_os = "android")]
 pub struct Phone<R: Runtime>(tauri::plugin::PluginHandle<R>);
@@ -60,6 +70,23 @@ impl<R: Runtime> Phone<R> {
             name: String,
         }
         Ok(self.0.run_mobile_plugin::<Device>("device", ())?.name)
+    }
+
+    /// Whether Onsa may read the phone's Music folder, and where it is.
+    pub fn music(&self) -> Result<MusicAccess, tauri::plugin::mobile::PluginInvokeError> {
+        self.0.run_mobile_plugin("music", ())
+    }
+
+    /// Asks the listener for that permission (the system's own question).
+    /// Returns once they answered; at once when it is there already, or
+    /// when Android will not ask again.
+    pub fn ask_music(&self) -> Result<MusicAccess, tauri::plugin::mobile::PluginInvokeError> {
+        self.0.run_mobile_plugin("askMusic", ())
+    }
+
+    /// Opens Onsa's page in the system settings.
+    pub fn open_app_settings(&self) -> Result<(), tauri::plugin::mobile::PluginInvokeError> {
+        self.0.run_mobile_plugin("openAppSettings", ())
     }
 
     /// Waits for the next press. Blocks until there is one.

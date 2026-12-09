@@ -3,8 +3,16 @@
     <!-- Playing on with the screen off: a media playback foreground service. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Reading the phone's own Music folder (SPEC §15 A5), asked for when the
+         listener turns it on. Only read: nothing there is ever written. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
 
-    <application>
+    <!-- Android 10 lets an app read shared folders by path only with this;
+         from Android 11 a media permission is enough, and the flag is ignored. -->
+    <application android:requestLegacyExternalStorage="true">
         <service
             android:name="io.github.mufuyumoku.onsa.phone.PlaybackService"
             android:exported="false"
