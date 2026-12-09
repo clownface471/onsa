@@ -22,6 +22,16 @@
 	import Icon from './Icon.svelte';
 
 	const signal = $derived(player.snapshot?.signal ?? null);
+	/** Bit-perfect playback leaves ReplayGain, EQ and limiter out. */
+	const bp = $derived(signal?.bitPerfect ?? null);
+	const bpWhy = $derived(
+		bp && !bp.achieved && bp.reason
+			? t(`signal.why.${bp.reason}`, {
+					rate: rate(bp.refusedRate ?? 0),
+					to: rate(signal?.output?.sampleRate ?? 0)
+				})
+			: ''
+	);
 	const dsp = $derived(settings.value?.dsp ?? null);
 
 	/** Width of the strip itself. */
@@ -99,7 +109,24 @@
 		</button>
 	{/if}
 
-	{#if !folded}
+	{#if bp}
+		<span class="sep"></span>
+		<button
+			type="button"
+			class="stage bp"
+			class:on={bp.achieved}
+			class:caution={!bp.achieved}
+			onclick={(event) => show('output', event)}
+			oncontextmenu={(event) => show('output', event)}
+			use:tip={bp.achieved ? t('signal.bitPerfectHint') : bpWhy}
+		>
+			{bp.achieved ? t('signal.bitPerfect') : t('signal.notBitPerfect')}{#if detailed && bpWhy}<em
+					>{bpWhy}</em
+				>{/if}
+		</button>
+	{/if}
+
+	{#if !folded && !bp}
 		<span class="sep"></span>
 		<button
 			type="button"
@@ -117,6 +144,7 @@
 		</button>
 	{/if}
 
+	{#if !bp}
 	<span class="sep"></span>
 	<button
 		type="button"
@@ -129,8 +157,9 @@
 	>
 		{t('signal.eq')}{#if detailed && eqDetail}<em>{eqDetail}</em>{/if}
 	</button>
+	{/if}
 
-	{#if !folded}
+	{#if !folded && !bp}
 		<span class="sep"></span>
 		<button
 			type="button"
@@ -162,7 +191,7 @@
 		{/if}
 	</button>
 
-	{#if folded}
+	{#if folded && !bp}
 		<button
 			type="button"
 			class="stage fold"
@@ -236,8 +265,9 @@
 		opacity: 0.5;
 	}
 
-	/* The two stages that carry a name of their own give up room first. */
+	/* The stages that carry a name of their own give up room first. */
 	.stage.source,
+	.stage.bp,
 	.stage.output {
 		min-width: 0;
 		overflow: hidden;
@@ -246,7 +276,8 @@
 		line-height: 1.6;
 	}
 
-	.stage.output {
+	.stage.output,
+	.stage.bp {
 		flex: 0 1 auto;
 	}
 
@@ -306,6 +337,12 @@
 		white-space: nowrap;
 		cursor: pointer;
 		opacity: 0.6;
+	}
+
+	/* Not bit-perfect while it was asked for: said plainly, not greyed out. */
+	.stage.bp.caution {
+		color: var(--onsa-role-caution);
+		opacity: 1;
 	}
 
 	.stage.static {

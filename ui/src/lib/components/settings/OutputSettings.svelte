@@ -4,6 +4,7 @@
 	import { db, rate, secondsLabel } from '$lib/format';
 	import { t } from '$lib/i18n/index.svelte';
 	import type { MessageKey } from '$lib/i18n/dictionary';
+	import { onPhone } from '$lib/backend';
 	import { player } from '$lib/player.svelte';
 	import {
 		loadDevices,
@@ -41,6 +42,7 @@
 
 	const value = $derived(settings.value);
 	const output = $derived(player.snapshot?.signal.output ?? null);
+	const bitPerfect = $derived(player.snapshot?.signal.bitPerfect ?? null);
 
 	// Slider values follow the pointer; the setting is sent when it is let go.
 	let crossfade = $state(0);
@@ -74,7 +76,7 @@
 				<span>{t('output.sampleRate')}</span>
 				<select
 					class="field"
-					disabled={value.output.matchSource}
+					disabled={value.output.matchSource || value.output.bitPerfect}
 					value={value.output.sampleRate === null ? '' : String(value.output.sampleRate)}
 					onchange={(event) =>
 						updateOutput({
@@ -96,6 +98,25 @@
 				{t('output.matchSource')}
 			</label>
 			<p class="muted note">{t('output.matchSourceHint')}</p>
+			{#if !onPhone}
+				<label class="check">
+					<input
+						type="checkbox"
+						checked={value.output.bitPerfect}
+						onchange={(event) => updateOutput({ bitPerfect: event.currentTarget.checked })}
+					/>
+					{t('output.bitPerfect')}
+				</label>
+				<p class="muted note">{t('output.bitPerfectHint')}</p>
+				{#if bitPerfect && !bitPerfect.achieved && bitPerfect.reason}
+					<p class="note caution-text" role="status">
+						{t(`signal.why.${bitPerfect.reason}`, {
+							rate: rate(bitPerfect.refusedRate ?? 0),
+							to: rate(output?.sampleRate ?? 0)
+						})}
+					</p>
+				{/if}
+			{/if}
 			<p class="muted note numeric">
 				{output ? t('output.current', { name: output.name, rate: rate(output.sampleRate) }) : t('output.none')}
 			</p>

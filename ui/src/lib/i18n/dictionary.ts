@@ -105,6 +105,14 @@ const id = {
 	'signal.more': 'Tahap lainnya',
 	'signal.eq': 'EQ',
 	'signal.limiter': 'Limiter',
+	'signal.bitPerfect': 'Bit-perfect',
+	'signal.bitPerfectHint':
+		'Setiap sampel berkas sampai ke perangkat tanpa diubah. ReplayGain, EQ, limiter, volume, dan crossfade dilewati.',
+	'signal.notBitPerfect': 'Bukan bit-perfect',
+	'signal.why.rate': 'Perangkat tidak mendukung {rate}: keluaran biasa, di-resample ke {to}',
+	'signal.why.shared': 'Mode eksklusif tidak tersedia: lewat mixer sistem',
+	'signal.why.lossy': 'Berkas lossy: tidak ada sampel asli yang bisa dipertahankan',
+	'signal.why.narrow': 'Format perangkat lebih sempit dari berkas',
 	'signal.bands': '{n} band',
 	'signal.filters': '{n} filter',
 	'signal.album': 'album',
@@ -298,6 +306,9 @@ const id = {
 	'output.matchSource': 'Samakan dengan sumber',
 	'output.matchSourceHint':
 		'Perangkat dibuka ulang mengikuti sample rate tiap lagu, kalau perangkatnya mendukung.',
+	'output.bitPerfect': 'Bit-perfect',
+	'output.bitPerfectHint':
+		'Sampel berkas dikirim apa adanya: sample rate mengikuti lagu, dan ReplayGain, EQ, limiter, volume, serta crossfade dilewati. Atur volume di perangkat. Di Windows memakai mode eksklusif; di Linux pilih perangkat hw:. Bila perangkat tidak mendukung sample rate lagu, Onsa memberi tahu dan memakai keluaran biasa.',
 	'quality.fast': 'Cepat',
 	'quality.balanced': 'Seimbang',
 	'quality.best': 'Terbaik',
@@ -1524,6 +1535,14 @@ const en: Record<MessageKey, string> = {
 	'signal.more': 'The other stages',
 	'signal.eq': 'EQ',
 	'signal.limiter': 'Limiter',
+	'signal.bitPerfect': 'Bit-perfect',
+	'signal.bitPerfectHint':
+		'Every sample of the file reaches the device unchanged. ReplayGain, EQ, limiter, volume and crossfade are left out.',
+	'signal.notBitPerfect': 'Not bit-perfect',
+	'signal.why.rate': 'The device does not support {rate}: ordinary output, resampled to {to}',
+	'signal.why.shared': 'Exclusive mode is not available: through the system mixer',
+	'signal.why.lossy': 'Lossy file: there are no original samples to keep',
+	'signal.why.narrow': 'The device format is narrower than the file',
 	'signal.bands': '{n} bands',
 	'signal.filters': '{n} filters',
 	'signal.album': 'album',
@@ -1717,6 +1736,9 @@ const en: Record<MessageKey, string> = {
 	'output.matchSource': 'Match the source',
 	'output.matchSourceHint':
 		'The device reopens at each track\'s own sample rate, when it supports it.',
+	'output.bitPerfect': 'Bit-perfect',
+	'output.bitPerfectHint':
+		"The file's samples go out as they are: the sample rate follows each track, and ReplayGain, EQ, limiter, volume and crossfade are left out. Set the volume on the device. Windows uses exclusive mode; on Linux, pick an hw: device. When the device does not support a track's sample rate, Onsa says so and uses the ordinary output.",
 	'quality.fast': 'Fast',
 	'quality.balanced': 'Balanced',
 	'quality.best': 'Best',

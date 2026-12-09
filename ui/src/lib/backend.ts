@@ -239,7 +239,24 @@ export interface SignalPath {
 	replaygain: { mode: RgMode; album: boolean; gainDb: number | null };
 	eq: { enabled: boolean; kind: EqKind; bands: number; preampDb: number; autoPreamp: boolean };
 	limiter: { enabled: boolean };
-	output: { name: string; backend: string; sampleRate: number; channels: number } | null;
+	output: {
+		name: string;
+		backend: string;
+		sampleRate: number;
+		channels: number;
+		/** Nothing between Onsa and the hardware (exclusive mode, ALSA hw:). */
+		direct: boolean;
+		bits: number | null;
+	} | null;
+	/** Present while bit-perfect playback is on. */
+	bitPerfect: BitPerfect | null;
+}
+
+/** Whether the file reaches the device unchanged; if not, why. */
+export interface BitPerfect {
+	achieved: boolean;
+	reason: 'rate' | 'shared' | 'lossy' | 'narrow' | null;
+	refusedRate: number | null;
 }
 
 export interface PlayerSnapshot {
@@ -301,6 +318,8 @@ export interface OutputPrefs {
 	deviceId: string | null;
 	sampleRate: number | null;
 	matchSource: boolean;
+	/** Follow each track's rate, change no sample, exclusive mode on Windows. */
+	bitPerfect: boolean;
 }
 
 export interface PlaybackPrefs {
