@@ -3613,6 +3613,7 @@ dependencies = [
  "symphonia",
  "thiserror 2.0.20",
  "tracing",
+ "windows 0.62.2",
 ]
 
 [[package]]

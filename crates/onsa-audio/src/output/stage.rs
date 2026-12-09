@@ -245,7 +245,12 @@ impl OutputStage {
                     self.gain_step += 1;
                 }
                 self.last.copy_from_slice(frame);
-                let gain = micro_fade_gain(self.gain_step as f32 / self.fade_frames as f32);
+                // Exactly 1 once faded in, so steady playback is bit for bit.
+                let gain = if self.gain_step == self.fade_frames {
+                    1.0
+                } else {
+                    micro_fade_gain(self.gain_step as f32 / self.fade_frames as f32)
+                };
                 let target = &mut out[(written + used) * channels..(written + used + 1) * channels];
                 for (sample, value) in target.iter_mut().zip(frame) {
                     *sample = value * gain;

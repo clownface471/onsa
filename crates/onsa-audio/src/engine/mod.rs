@@ -165,6 +165,10 @@ pub struct OutputSettings {
     pub device: DeviceChoice,
     /// Sample rate to open it at.
     pub rate: OutputRate,
+    /// Bit-perfect playback (SPEC §3.4, M11): the device follows each
+    /// track's rate, nothing changes a sample (no ReplayGain, DSP or
+    /// crossfade), and on Windows the device is opened in exclusive mode.
+    pub bit_perfect: bool,
 }
 
 /// Whether anything is playing.
@@ -240,6 +244,14 @@ pub enum Event {
         sample_rate: u32,
         /// Channel count.
         channels: usize,
+        /// Nothing sits between Onsa and the hardware: WASAPI exclusive
+        /// mode, or an ALSA `hw:` device.
+        direct: bool,
+        /// Width of the integer format the device takes; `None` for float.
+        bits: Option<u32>,
+        /// Bit-perfect playback asked for this rate and the device would not
+        /// run at it: this output is the ordinary one, and says so.
+        refused_rate: Option<u32>,
     },
     /// The output was lost; the engine keeps trying to reopen it.
     OutputLost {
@@ -276,7 +288,6 @@ pub(crate) enum Command {
     SetAnalysis(AnalysisSettings),
     DeviceFault(DeviceFault),
     SetOutput(OutputSettings),
-    MatchRate(u32),
     ReplaceOffline {
         sample_rate: u32,
         channels: usize,
@@ -530,6 +541,9 @@ pub(crate) fn offline_output(
         device: None,
         name: "offline".to_string(),
         dsp: port,
+        direct: false,
+        bits: None,
+        wanted: None,
     };
     (output, OfflineSink::new(stage, shared, sample_rate))
 }

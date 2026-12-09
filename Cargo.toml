@@ -73,6 +73,19 @@ trash = "5"
 # given about (M13). Already in the tree through tauri and notify; this adds
 # an edge, not a build.
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+# WASAPI exclusive mode (SPEC §3.4, M11), which cpal does not offer. Already
+# in the tree through cpal, at this version and with these features, so this
+# adds an edge, not a build.
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Media",
+    "Win32_Media_Audio",
+    "Win32_Media_KernelStreaming",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Threading",
+] }
 
 # Debug information is the biggest thing in `target/`, and neither the tests
 # nor a development build needs it: panics still name the functions they

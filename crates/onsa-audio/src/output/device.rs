@@ -65,9 +65,17 @@ pub struct DeviceFault {
     pub message: String,
 }
 
+/// What keeps a device stream running; held, never read.
+#[allow(dead_code)]
+enum Running {
+    Shared(Stream),
+    #[cfg(windows)]
+    Exclusive(super::wasapi::Exclusive),
+}
+
 /// A running device stream. Dropping it stops the stream.
 pub struct DeviceOutput {
-    _stream: Stream,
+    _stream: Running,
     /// Name of the device.
     pub name: String,
     /// Identifier of the device, when the backend reports one.
@@ -78,6 +86,11 @@ pub struct DeviceOutput {
     pub channels: usize,
     /// Sample format the device takes.
     pub sample_format: SampleFormat,
+    /// Bits of each sample that carry audio; `None` for float.
+    pub bits: Option<u32>,
+    /// Nothing sits between Onsa and the hardware: WASAPI exclusive mode,
+    /// or an ALSA `hw:` device.
+    pub direct: bool,
 }
 
 /// Lists the output devices of the default host.
@@ -138,13 +151,19 @@ pub fn integer_bits(format: SampleFormat) -> Option<u32> {
 /// `buffer_seconds` sizes the ring buffer between the engine and the
 /// callback; `params` are the DSP settings the stream starts with.
 /// `on_fault` runs on a backend thread, never inside the audio callback.
+///
+/// `bit_perfect` asks for the most direct way to the device: exclusive mode
+/// on Windows (shared mode when the device refuses it), and the widest
+/// format the device takes everywhere.
+#[allow(clippy::too_many_arguments)]
 pub fn open_device(
     choice: &DeviceChoice,
     rate: OutputRate,
+    bit_perfect: bool,
     buffer_seconds: f32,
     params: impl Fn(u32) -> ChainParams,
     shared: Arc<Shared>,
-    on_fault: impl Fn(DeviceFault) + Send + 'static,
+    on_fault: impl Fn(DeviceFault) + Send + Sync + 'static,
 ) -> Result<(DeviceOutput, Producer<f32>, DspPort)> {
     let host = cpal::default_host();
     let device = match choice {
@@ -160,21 +179,93 @@ pub fn open_device(
     }
     .or_else(|| host.default_output_device())
     .ok_or(Error::NoOutputDevice)?;
+    let name = device
+        .description()
+        .map(|description| description.to_string())
+        .unwrap_or_else(|_| "unknown device".to_string());
+    let id = device.id().ok().map(|id| id.to_string());
+    let on_fault = Arc::new(on_fault);
 
-    let config = pick_config(&device, rate)?;
+    #[cfg(windows)]
+    if bit_perfect {
+        let endpoint = id
+            .as_deref()
+            .and_then(|id| id.strip_prefix("wasapi:"))
+            .unwrap_or_default()
+            .to_string();
+        let wanted = match rate {
+            OutputRate::Fixed(rate) => Some(rate),
+            _ => None,
+        };
+        let faults = on_fault.clone();
+        match super::wasapi::open(endpoint, wanted, move |fault| faults(fault)) {
+            Ok(starter) => {
+                let format = starter.format();
+                let bits = u32::from(format.valid);
+                let (stage, producer, port) = plumbing(
+                    format.sample_rate,
+                    format.channels,
+                    Some(bits),
+                    buffer_seconds,
+                    &params,
+                    shared.clone(),
+                );
+                match starter.start(stage) {
+                    Ok(stream) => {
+                        return Ok((
+                            DeviceOutput {
+                                _stream: Running::Exclusive(stream),
+                                name,
+                                id,
+                                sample_rate: format.sample_rate,
+                                channels: format.channels,
+                                sample_format: if format.container == 16 {
+                                    SampleFormat::I16
+                                } else if format.container == 24 {
+                                    SampleFormat::I24
+                                } else {
+                                    SampleFormat::I32
+                                },
+                                bits: Some(bits),
+                                direct: true,
+                            },
+                            producer,
+                            port,
+                        ))
+                    }
+                    Err(error) => {
+                        tracing::warn!("exclusive mode did not start ({error}); using shared mode")
+                    }
+                }
+            }
+            Err(error) => {
+                tracing::warn!("exclusive mode is not available ({error}); using shared mode")
+            }
+        }
+    }
+
+    // Exclusive mode was refused. The system mixer would take any rate and
+    // convert it out of sight, so the ordinary output runs at the device's
+    // own rate instead: the conversion is Onsa's, and the engine says so.
+    #[cfg(windows)]
+    let rate = if bit_perfect {
+        OutputRate::FollowDevice
+    } else {
+        rate
+    };
+    let config = pick_config(&device, rate, bit_perfect)?;
     let sample_rate = config.sample_rate();
     let channels = usize::from(config.channels());
     let sample_format = config.sample_format();
-
-    let capacity = ((sample_rate as f32 * buffer_seconds) as usize).max(1024) * channels;
-    let (producer, consumer) = RingBuffer::new(capacity);
-    let (dsp, port) = dsp_plumbing(
+    let (stage, producer, port) = plumbing(
         sample_rate,
         channels,
         integer_bits(sample_format),
-        params(sample_rate),
+        buffer_seconds,
+        &params,
+        shared,
     );
-    let stage = OutputStage::new(consumer, shared, channels, sample_rate, dsp);
+    let on_fault = move |fault| on_fault(fault);
 
     let stream_config: StreamConfig = config.config();
     let stream = match sample_format {
@@ -192,44 +283,80 @@ pub fn open_device(
         .play()
         .map_err(|error| Error::Output(error.to_string()))?;
 
-    let name = device
-        .description()
-        .map(|description| description.to_string())
-        .unwrap_or_else(|_| "unknown device".to_string());
-    let id = device.id().ok().map(|id| id.to_string());
+    // An ALSA `hw:` device is the card itself; anything else may mix.
+    let direct = id.as_deref().is_some_and(|id| id.starts_with("alsa:hw:"));
     Ok((
         DeviceOutput {
-            _stream: stream,
+            _stream: Running::Shared(stream),
             name,
             id,
             sample_rate,
             channels,
             sample_format,
+            bits: integer_bits(sample_format),
+            direct,
         },
         producer,
         port,
     ))
 }
 
-fn pick_config(device: &Device, rate: OutputRate) -> Result<SupportedStreamConfig> {
+/// The ring buffer, the DSP plumbing and the stage of one output.
+fn plumbing(
+    sample_rate: u32,
+    channels: usize,
+    integer_bits: Option<u32>,
+    buffer_seconds: f32,
+    params: &impl Fn(u32) -> ChainParams,
+    shared: Arc<Shared>,
+) -> (OutputStage, Producer<f32>, DspPort) {
+    let capacity = ((sample_rate as f32 * buffer_seconds) as usize).max(1024) * channels;
+    let (producer, consumer) = RingBuffer::new(capacity);
+    let (dsp, port) = dsp_plumbing(sample_rate, channels, integer_bits, params(sample_rate));
+    let stage = OutputStage::new(consumer, shared, channels, sample_rate, dsp);
+    (stage, producer, port)
+}
+
+/// Formats preferred for bit-perfect playback, widest first: a 24-bit track
+/// fits in any of the first three unchanged.
+const WIDE: [SampleFormat; 4] = [
+    SampleFormat::I32,
+    SampleFormat::I24,
+    SampleFormat::F32,
+    SampleFormat::I16,
+];
+
+fn pick_config(device: &Device, rate: OutputRate, wide: bool) -> Result<SupportedStreamConfig> {
     let default = device
         .default_output_config()
         .map_err(|error| Error::Output(error.to_string()))?;
-    let OutputRate::Fixed(wanted) = rate else {
-        return Ok(default);
+    let wanted = match rate {
+        OutputRate::Fixed(wanted) => wanted,
+        _ if wide => default.sample_rate(),
+        _ => return Ok(default),
     };
-    if default.sample_rate() == wanted {
+    if default.sample_rate() == wanted && !wide {
         return Ok(default);
     }
-    let ranges = device
+    let ranges: Vec<_> = device
         .supported_output_configs()
-        .map_err(|error| Error::Output(error.to_string()))?;
-    let matching = ranges
-        .filter(|range| {
-            range.channels() == default.channels()
-                && range.sample_format() == default.sample_format()
-        })
-        .find_map(|range| range.try_with_sample_rate(wanted));
+        .map_err(|error| Error::Output(error.to_string()))?
+        .filter(|range| range.channels() == default.channels())
+        .collect();
+    let formats: Vec<SampleFormat> = if wide {
+        WIDE.to_vec()
+    } else {
+        vec![default.sample_format()]
+    };
+    let matching = formats.iter().find_map(|format| {
+        ranges
+            .iter()
+            .filter(|range| range.sample_format() == *format)
+            .find_map(|range| range.try_with_sample_rate(wanted))
+    });
+    if matching.is_none() && default.sample_rate() == wanted {
+        return Ok(default);
+    }
     Ok(matching.unwrap_or_else(|| {
         tracing::warn!(
             rate = wanted,

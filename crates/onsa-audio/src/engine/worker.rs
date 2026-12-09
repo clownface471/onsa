@@ -60,6 +60,12 @@ pub(crate) struct Output {
     pub name: String,
     /// The engine's end of the output's DSP plumbing.
     pub dsp: DspPort,
+    /// Nothing sits between Onsa and the hardware.
+    pub direct: bool,
+    /// Width of the device's integer format; `None` for float.
+    pub bits: Option<u32>,
+    /// The rate the output was asked to run at, if any.
+    pub wanted: Option<u32>,
 }
 
 /// Where a pushed block of audio came from.
@@ -137,6 +143,21 @@ pub(crate) struct Worker {
     analysis_thread: Option<AnalysisThread>,
     /// The entry after which playback pauses instead of going on.
     end_after: Option<QueueId>,
+    /// Bit-perfect playback: nothing changes a sample.
+    bit_perfect: bool,
+    /// A track at another rate is waiting for the previous one to be
+    /// heard to its end: the rate, the frames pushed until then, and where
+    /// the waiting track starts (queue index, source frame).
+    switch: Option<RateSwitch>,
+}
+
+/// See [`Worker::switch`].
+#[derive(Debug, Clone, Copy)]
+struct RateSwitch {
+    rate: u32,
+    after: u64,
+    queue_index: usize,
+    frame: u64,
 }
 
 impl Worker {
@@ -148,6 +169,7 @@ impl Worker {
         target: OutputTarget,
     ) -> Self {
         let now = Instant::now();
+        let bit_perfect = matches!(&target, OutputTarget::Device(output) if output.bit_perfect);
         Self {
             commands,
             self_tx,
@@ -180,6 +202,8 @@ impl Worker {
             analysis: AnalysisSettings::default(),
             analysis_thread: None,
             end_after: None,
+            bit_perfect,
+            switch: None,
         }
     }
 
@@ -196,8 +220,12 @@ impl Worker {
             return Ok(());
         };
         // Match-source opens the device at the rate of the track being
-        // played, when it knows one (SPEC §3.4).
+        // played, when it knows one (SPEC §3.4). Bit-perfect always does.
         let rate = match settings.rate {
+            _ if settings.bit_perfect => match self.source_rate {
+                Some(rate) => OutputRate::Fixed(rate),
+                None => OutputRate::FollowDevice,
+            },
             OutputRate::MatchSource => match self.source_rate {
                 Some(rate) => OutputRate::Fixed(rate),
                 None => OutputRate::FollowDevice,
@@ -206,12 +234,13 @@ impl Worker {
         };
         let shared = Arc::new(Shared::default());
         let fault_tx = self.self_tx.clone();
-        let dsp = self.dsp.clone();
+        let bit_perfect = settings.bit_perfect;
         let (device, producer, port) = open_device(
             &settings.device,
             rate,
+            bit_perfect,
             self.settings.buffer.seconds(),
-            |rate| dsp.chain_params(rate),
+            |rate| self.params(rate),
             shared.clone(),
             move |fault| {
                 let _ = fault_tx.send(Command::DeviceFault(fault));
@@ -222,6 +251,7 @@ impl Worker {
             rate = device.sample_rate,
             channels = device.channels,
             format = %device.sample_format,
+            direct = device.direct,
             "output opened"
         );
         let output = Output {
@@ -230,6 +260,12 @@ impl Worker {
             sample_rate: device.sample_rate,
             channels: device.channels,
             name: device.name.clone(),
+            direct: device.direct,
+            bits: device.bits,
+            wanted: match rate {
+                OutputRate::Fixed(rate) => Some(rate),
+                _ => None,
+            },
             device: Some(device),
             dsp: port,
         };
@@ -243,6 +279,11 @@ impl Worker {
             name: output.name.clone(),
             sample_rate: output.sample_rate,
             channels: output.channels,
+            direct: output.direct,
+            bits: output.bits,
+            refused_rate: output
+                .wanted
+                .filter(|wanted| self.bit_perfect && *wanted != output.sample_rate),
         });
         output
             .shared
@@ -274,12 +315,16 @@ impl Worker {
     /// Moves to another device or rate; playback resumes where it was.
     fn switch_output(&mut self, settings: OutputSettings) {
         let OutputTarget::Device(current) = &self.target else {
+            // An offline sink has no device, but plays bit-perfect on request.
+            self.bit_perfect = settings.bit_perfect;
+            self.send_params();
             return;
         };
         if *current == settings {
             return;
         }
         tracing::info!(?settings, "output settings changed, reopening the output");
+        self.bit_perfect = settings.bit_perfect;
         self.target = OutputTarget::Device(settings);
         self.reopen_output();
     }
@@ -315,17 +360,34 @@ impl Worker {
         }
     }
 
-    /// Follows a track's own sample rate, when that mode is on (SPEC §3.4).
-    fn match_rate(&mut self, rate: u32) {
-        self.source_rate = Some(rate);
-        if self
-            .output
-            .as_ref()
-            .is_some_and(|output| output.sample_rate != rate)
-        {
-            tracing::info!(rate, "following the track's sample rate");
-            self.reopen_output();
+    /// Follows a track's own sample rate, when that mode is on (SPEC §3.4),
+    /// once everything of the previous track in the buffer has been heard:
+    /// reopening any earlier would cut its end off, and resuming at the
+    /// playhead would start the previous track again.
+    fn finish_rate_switch(&mut self) {
+        let Some(switch) = self.switch else {
+            return;
+        };
+        if let Some(output) = &self.output {
+            if output.shared.consumed.load(Ordering::Acquire) < switch.after {
+                return;
+            }
         }
+        self.switch = None;
+        self.source_rate = Some(switch.rate);
+        tracing::info!(rate = switch.rate, "following the track's sample rate");
+        if self.output.is_some() {
+            self.drop_lanes();
+            self.analysis_thread = None;
+            self.output = None;
+        }
+        self.resume_at = Some(Playhead {
+            queue_index: switch.queue_index,
+            frame: switch.frame,
+            src_rate: switch.rate,
+        });
+        self.retry_at = Some(Instant::now());
+        self.maintain_output();
     }
 
     /// Reopens a lost output, and follows the system default device.
@@ -503,7 +565,6 @@ impl Worker {
                 }
             }
             Command::SetOutput(settings) => self.switch_output(settings),
-            Command::MatchRate(rate) => self.match_rate(rate),
             Command::ReplaceOffline {
                 sample_rate,
                 channels,
@@ -512,7 +573,7 @@ impl Worker {
                 let at = self.playhead();
                 self.drop_lanes();
                 self.analysis_thread = None;
-                let params = self.dsp.chain_params(sample_rate);
+                let params = self.params(sample_rate);
                 let (output, sink) =
                     offline_output(sample_rate, channels, self.settings.buffer, params);
                 self.attach_output(output);
@@ -546,9 +607,17 @@ impl Worker {
     /// Sends the callback-side DSP settings to the output.
     fn send_params(&mut self) {
         if let Some(output) = &self.output {
-            self.pending_params = Some(self.dsp.chain_params(output.sample_rate));
+            self.pending_params = Some(self.params(output.sample_rate));
         }
         self.flush_params();
+    }
+
+    /// The callback-side settings at `rate`; bit-perfect bypasses them all.
+    fn params(&self, rate: u32) -> ChainParams {
+        ChainParams {
+            bypass: self.bit_perfect,
+            ..self.dsp.chain_params(rate)
+        }
     }
 
     /// Delivers settings that are waiting for room in the output's queue.
@@ -567,7 +636,7 @@ impl Worker {
     /// ReplayGain for a queue entry, as a linear gain (SPEC §4.1).
     fn rg_gain(&self, index: usize) -> f32 {
         let settings = &self.dsp.replaygain;
-        if settings.mode == ReplayGainMode::Off {
+        if settings.mode == ReplayGainMode::Off || self.bit_perfect {
             return 1.0;
         }
         let tags = self
@@ -933,17 +1002,26 @@ impl Worker {
     }
 
     fn begin_lane(&mut self, track: LaneTrack) {
-        // In match-source mode a track at another rate reopens the output.
-        // It goes through the command channel, so nothing recurses here.
+        // In match-source mode a track at another rate reopens the output,
+        // once the previous track has played out ([`Self::finish_rate_switch`]).
+        // A rate the device already refused is not asked for again.
         if let OutputTarget::Device(settings) = &self.target {
             let rate = track.source.info().sample_rate;
-            if settings.rate == OutputRate::MatchSource
-                && self
-                    .output
-                    .as_ref()
-                    .is_some_and(|output| output.sample_rate != rate)
-            {
-                let _ = self.self_tx.send(Command::MatchRate(rate));
+            if let Some(output) = &self.output {
+                if (settings.rate == OutputRate::MatchSource || settings.bit_perfect)
+                    && output.sample_rate != rate
+                    && output.wanted != Some(rate)
+                {
+                    output.shared.producing.store(false, Ordering::Release);
+                    self.switch = Some(RateSwitch {
+                        rate,
+                        after: self.pushed,
+                        queue_index: track.queue_index,
+                        frame: track.source.position(),
+                    });
+                    self.current = track.queue_index;
+                    return;
+                }
             }
         }
         let Some(output) = &self.output else {
@@ -1038,7 +1116,7 @@ impl Worker {
         to_index: usize,
     ) -> f32 {
         let seconds = self.settings.crossfade_seconds.clamp(0.0, 12.0);
-        if seconds <= 0.0 {
+        if seconds <= 0.0 || self.bit_perfect {
             return 0.0;
         }
         if self.settings.album_gapless && self.consecutive_album(from, from_index, to, to_index) {
@@ -1163,6 +1241,10 @@ impl Worker {
         self.more_to_fill = false;
         let mut filled = 0usize;
         if self.state == PlayState::Stopped {
+            return;
+        }
+        if self.switch.is_some() {
+            self.finish_rate_switch();
             return;
         }
         loop {

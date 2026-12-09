@@ -112,6 +112,7 @@ impl DspSettings {
             },
             dither: self.dither,
             order: self.order,
+            bypass: false,
         }
     }
 }
@@ -134,6 +135,8 @@ pub struct ChainParams {
     pub dither: bool,
     /// Order of EQ, preamp and limiter.
     pub order: [Stage; 3],
+    /// Bit-perfect playback: the chain leaves every sample as it is.
+    pub bypass: bool,
 }
 
 /// A gain that glides to its target through two cascaded one-pole stages
@@ -194,6 +197,7 @@ pub struct Chain {
     dither_on: bool,
     quiet_frames: u32,
     quiet_after: u32,
+    bypass: bool,
 }
 
 impl Chain {
@@ -223,11 +227,15 @@ impl Chain {
             dither,
             quiet_frames: 0,
             quiet_after: (QUIET_SECONDS * sample_rate as f32) as u32,
+            bypass: params.bypass,
         }
     }
 
     /// Delay the chain adds, in frames (the limiter's look-ahead).
     pub fn latency(&self) -> usize {
+        if self.bypass {
+            return 0;
+        }
         self.limiter.latency()
     }
 
@@ -254,12 +262,16 @@ impl Chain {
         self.limiter.set_release_ms(params.limiter_release_ms);
         self.dither_on = params.dither && self.dither.is_some();
         self.order = params.order;
+        self.bypass = params.bypass;
         self.quiet_frames = 0;
     }
 
     /// Processes interleaved frames in place. Returns whether the limiter
     /// reduced the gain anywhere in the block. Real-time safe.
     pub fn process(&mut self, buffer: &mut [f32]) -> bool {
+        if self.bypass {
+            return false;
+        }
         let channels = self.channels;
         let silent_input = buffer.iter().all(|sample| *sample == 0.0);
         if silent_input {
@@ -339,7 +351,7 @@ impl Chain {
     /// Whether nothing is left ringing in the EQ or waiting in the limiter's
     /// delay, so the output is silent from here on.
     pub fn is_silent(&self) -> bool {
-        self.eq_next.is_none() && self.eq.is_quiet() && self.limiter.is_quiet()
+        self.bypass || self.eq_next.is_none() && self.eq.is_quiet() && self.limiter.is_quiet()
     }
 
     /// Whether nothing is fading, gliding or ringing.

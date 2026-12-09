@@ -35,6 +35,8 @@ pub struct TrackInfo {
     pub track_number: Option<u64>,
     /// ReplayGain tags (SPEC §4.1).
     pub replaygain: ReplayGainTags,
+    /// Bits per sample of a PCM or lossless file; `None` for lossy ones.
+    pub bits_per_sample: Option<u32>,
 }
 
 impl TrackInfo {
@@ -171,6 +173,7 @@ impl FileSource {
                 album: tags.album,
                 track_number: tags.track_number,
                 replaygain: tags.replaygain,
+                bits_per_sample: params.bits_per_sample,
             },
             map: ChannelMap::new(channels, out_channels),
             out_channels: out_channels.max(1),

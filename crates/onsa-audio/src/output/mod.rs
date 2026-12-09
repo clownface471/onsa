@@ -5,3 +5,5 @@
 pub mod device;
 pub mod offline;
 pub mod stage;
+#[cfg(windows)]
+pub mod wasapi;

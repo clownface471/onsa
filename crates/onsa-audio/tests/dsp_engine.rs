@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 use onsa_audio::dsp::db_to_gain;
 use onsa_audio::wav::{write_wav, WavFormat};
 use onsa_audio::{
-    AnalysisFrame, AnalysisSettings, DspSettings, Engine, EqMode, Event, OfflineSink, PlayState,
-    PlaybackSettings, QueueItem, ReplayGainMode, ReplayGainSettings,
+    AnalysisFrame, AnalysisSettings, DspSettings, Engine, EqMode, Event, OfflineSink,
+    OutputSettings, PlayState, PlaybackSettings, QueueItem, ReplayGainMode, ReplayGainSettings,
 };
 
 const RATE: u32 = 48_000;
@@ -405,4 +405,99 @@ fn analysis_survives_a_run_of_changes() {
     let frames = frames_during(&engine, &mut sink, Duration::from_millis(500));
     let frame = frames.last().expect("the frames stopped after the changes");
     assert!(!frame.bands.is_empty(), "the spectrum stopped");
+}
+
+// ------------------------------------------------------------ bit-perfect
+
+/// A 24-bit stereo PCM file of seeded noise at -18 dBFS, and its samples.
+fn noise_24bit(path: &Path, frames: usize) -> Vec<i32> {
+    let mut seed = 0x2545_f491_u32;
+    let samples: Vec<i32> = (0..frames * 2)
+        .map(|_| {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            (seed % (1 << 21)) as i32 - (1 << 20)
+        })
+        .collect();
+    let data: Vec<u8> = samples
+        .iter()
+        .flat_map(|sample| sample.to_le_bytes()[..3].to_vec())
+        .collect();
+    let mut file = Vec::new();
+    file.extend_from_slice(b"RIFF");
+    file.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
+    file.extend_from_slice(b"WAVEfmt ");
+    file.extend_from_slice(&16u32.to_le_bytes());
+    for value in [1u16, 2] {
+        file.extend_from_slice(&value.to_le_bytes());
+    }
+    file.extend_from_slice(&RATE.to_le_bytes());
+    file.extend_from_slice(&(RATE * 6).to_le_bytes());
+    for value in [6u16, 24] {
+        file.extend_from_slice(&value.to_le_bytes());
+    }
+    file.extend_from_slice(b"data");
+    file.extend_from_slice(&(data.len() as u32).to_le_bytes());
+    file.extend_from_slice(&data);
+    std::fs::write(path, file).expect("write fixture");
+    samples
+}
+
+/// Plays the file with every sound-changing setting on, and returns how
+/// many samples after the opening fade came out exactly as written.
+fn exact_samples(bit_perfect: bool) -> (usize, usize) {
+    let fixtures = Fixtures::new("bit-perfect");
+    let path = fixtures.dir.join("noise 24.wav");
+    let source = noise_24bit(&path, RATE as usize);
+    let mut gains = [0.0; 10];
+    gains[0] = 6.0;
+    gains[9] = -6.0;
+    let dsp = DspSettings {
+        eq_enabled: true,
+        eq: EqMode::Graphic(gains),
+        preamp_db: 3.0,
+        volume_db: -6.0,
+        replaygain: ReplayGainSettings {
+            mode: ReplayGainMode::Track,
+            fallback_db: -4.0,
+            ..ReplayGainSettings::default()
+        },
+        ..DspSettings::default()
+    };
+    let (engine, mut sink) = Engine::offline(RATE, 2, PlaybackSettings::default());
+    engine
+        .set_output(OutputSettings {
+            bit_perfect,
+            ..OutputSettings::default()
+        })
+        .expect("output");
+    engine.set_dsp(dsp).expect("dsp");
+    engine
+        .set_queue(vec![QueueItem::new(&path)], 0, 0.0, true)
+        .expect("queue");
+    assert!(sink.wait_for_audio(1024), "the engine never produced audio");
+    let out = sink.render_to_end(RATE as usize * 3);
+    // The opening micro-fade is the one place a sample may change.
+    let skip = 2 * (RATE as usize / 10);
+    let heard = &out[skip..source.len().min(out.len())];
+    let exact = heard
+        .iter()
+        .zip(&source[skip..])
+        .filter(|(got, want)| **got * 8_388_608.0 == **want as f32)
+        .count();
+    (exact, heard.len())
+}
+
+#[test]
+fn bit_perfect_leaves_every_sample_as_it_was() {
+    let (exact, total) = exact_samples(true);
+    assert!(total > RATE as usize, "too little audio: {total}");
+    assert_eq!(exact, total, "samples changed in bit-perfect playback");
+    // The same settings without it change nearly all of them.
+    let (exact, total) = exact_samples(false);
+    assert!(
+        exact < total / 100,
+        "{exact} of {total} unchanged without bit-perfect"
+    );
 }
