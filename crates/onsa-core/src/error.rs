@@ -41,6 +41,8 @@ pub enum ErrorCode {
     Unreachable,
     /// The other device said no: a wrong pairing code, or no longer paired.
     Refused,
+    /// The file is only read, never changed: a phone's own music (SPEC §15 A5).
+    ReadOnly,
 }
 
 impl From<onsa_sync::Error> for ErrorCode {

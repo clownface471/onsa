@@ -482,6 +482,13 @@ fn ask_lrclib(path: &str, query: &[(String, String)]) -> Result<serde_json::Valu
     }
 }
 
+/// Whether the song's folder may be written to (SPEC §15 A5).
+fn may_write(library: &impl Host, path: &std::path::Path) -> bool {
+    library
+        .read(|library| Ok(library.may_write(path)))
+        .unwrap_or(false)
+}
+
 /// Writes the words beside the song, when the listener asked for that.
 fn keep_beside(library: &impl Host, track_id: i64, words: &str) {
     let wanted = prefs(library)
@@ -493,6 +500,9 @@ fn keep_beside(library: &impl Host, track_id: i64, words: &str) {
     let Ok(Some(song)) = song_of(library, track_id) else {
         return;
     };
+    if !may_write(library, &song.path) {
+        return;
+    }
     match beside::write_beside(&song.path, words) {
         Ok(path) => tracing::info!("the words were written beside the song at {path:?}"),
         Err(error) => tracing::warn!("the words could not be written beside the song: {error}"),
@@ -529,6 +539,9 @@ pub fn write_beside<H: Host>(library: &H, track_id: i64) -> Result<LyricsDto, Er
     let Some(song) = song_of(library, track_id)? else {
         return Err(ErrorCode::Library);
     };
+    if !may_write(library, &song.path) {
+        return Err(ErrorCode::ReadOnly);
+    }
     let found = look_nearby(library, track_id, &song.path)?;
     let words = match found.text {
         Some(words) => words,

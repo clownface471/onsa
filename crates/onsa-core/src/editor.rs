@@ -249,6 +249,9 @@ pub fn write<E: Events + Clone + Send + 'static>(
     let Some(track) = library.read(|library| library.track(track_id))? else {
         return Err(ErrorCode::Library);
     };
+    if !library.read(|library| Ok(library.may_write(std::path::Path::new(&track.path))))? {
+        return Err(ErrorCode::ReadOnly);
+    }
     let scope = around(&track.path);
     let keep_full = keep_full_covers(library)?;
     let outcome =
