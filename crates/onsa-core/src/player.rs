@@ -91,6 +91,9 @@ struct OutputInfo {
     name: String,
     sample_rate: u32,
     channels: usize,
+    direct: bool,
+    bits: Option<u32>,
+    refused_rate: Option<u32>,
 }
 
 struct State {
@@ -184,6 +187,22 @@ pub struct SignalPath {
     pub limiter: LimiterStage,
     /// The device.
     pub output: Option<OutputStage>,
+    /// Present while bit-perfect playback is on.
+    pub bit_perfect: Option<BitPerfectStage>,
+}
+
+/// Whether bit-perfect playback is what is happening.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BitPerfectStage {
+    /// Every sample of the file reaches the device unchanged.
+    pub achieved: bool,
+    /// Why not, when not: `rate` (the device does not run at the file's
+    /// rate), `shared` (the system mixer is in the way), `lossy` (the file
+    /// has no samples to keep), `narrow` (the device's format is narrower).
+    pub reason: Option<&'static str>,
+    /// The file's rate the device would not take, for `rate`.
+    pub refused_rate: Option<u32>,
 }
 
 /// The file's format.
@@ -258,6 +277,10 @@ pub struct OutputStage {
     pub sample_rate: u32,
     /// Channels.
     pub channels: usize,
+    /// Nothing sits between Onsa and the hardware.
+    pub direct: bool,
+    /// Bits of the device's integer format; `None` for float.
+    pub bits: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -916,14 +939,20 @@ impl<H: Host> Shared<H> {
                 name,
                 sample_rate,
                 channels,
+                direct,
+                bits,
+                refused_rate,
             } => {
-                tracing::info!(device = %name, sample_rate, channels, "audio output opened");
+                tracing::info!(device = %name, sample_rate, channels, direct, ?refused_rate, "audio output opened");
                 {
                     let mut state = lock(&self.state);
                     state.output = Some(OutputInfo {
                         name,
                         sample_rate,
                         channels,
+                        direct,
+                        bits,
+                        refused_rate,
                     });
                     state.output_error = false;
                 }
@@ -962,6 +991,31 @@ fn spawn_listener<H: Host>(shared: Weak<Shared<H>>, events: Receiver<Event>) {
     }
 }
 
+/// Whether the file reaches the device unchanged, and if not, why.
+fn bit_perfect(source: Option<&SourceStage>, output: Option<&OutputInfo>) -> BitPerfectStage {
+    let reason = match (source, output) {
+        (_, Some(output)) if output.refused_rate.is_some() => Some("rate"),
+        (Some(source), Some(output)) if source.sample_rate != output.sample_rate => Some("rate"),
+        (_, Some(output)) if !output.direct => Some("shared"),
+        (Some(source), _) if source.bit_depth.is_none() => Some("lossy"),
+        (Some(source), Some(output)) => {
+            let bits = u32::from(source.bit_depth.unwrap_or(0));
+            // Float holds 24 bits exactly.
+            (bits > output.bits.unwrap_or(24)).then_some("narrow")
+        }
+        _ => None,
+    };
+    BitPerfectStage {
+        achieved: reason.is_none() && source.is_some() && output.is_some(),
+        reason,
+        refused_rate: output.and_then(|output| output.refused_rate).or_else(|| {
+            (reason == Some("rate"))
+                .then(|| source.map(|source| source.sample_rate))
+                .flatten()
+        }),
+    }
+}
+
 impl State {
     fn analysis(&self) -> AnalysisSettings {
         analysis_for(self.watching, self.window_visible, self.playback.power_save)
@@ -979,6 +1033,10 @@ impl State {
             bit_depth: row.and_then(|row| row.bit_depth),
             channels: info.channels,
         });
+        let bit_perfect = self
+            .output_prefs
+            .bit_perfect
+            .then(|| bit_perfect(source.as_ref(), self.output.as_ref()));
         let resample = match (&self.source, output_rate) {
             (Some(info), Some(to)) if info.sample_rate != to => Some(ResampleStage {
                 from: info.sample_rate,
@@ -1031,7 +1089,10 @@ impl State {
                     backend: BACKEND,
                     sample_rate: output.sample_rate,
                     channels: output.channels,
+                    direct: output.direct,
+                    bits: output.bits,
                 }),
+                bit_perfect,
             },
             output_error: self.output_error,
             failed_track: self.failed_track.clone(),

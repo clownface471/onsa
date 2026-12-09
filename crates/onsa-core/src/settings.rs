@@ -214,6 +214,8 @@ pub struct OutputPrefs {
     pub sample_rate: Option<u32>,
     /// Follow each track's own rate instead, when the device supports it.
     pub match_source: bool,
+    /// Bit-perfect playback (SPEC §3.4, M11).
+    pub bit_perfect: bool,
 }
 
 impl OutputPrefs {
@@ -229,6 +231,7 @@ impl OutputPrefs {
                 (false, Some(rate)) if (8_000..=768_000).contains(&rate) => OutputRate::Fixed(rate),
                 _ => OutputRate::FollowDevice,
             },
+            bit_perfect: self.bit_perfect,
         }
     }
 }
@@ -804,6 +807,7 @@ mod tests {
             device_id: Some(String::new()),
             sample_rate: Some(1),
             match_source: false,
+            bit_perfect: false,
         };
         assert_eq!(output.engine(), OutputSettings::default());
     }
