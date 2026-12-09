@@ -746,7 +746,7 @@ Hal-hal di bawah tidak menghalangi milestone M0–M11. Tanyakan ke pemilik proye
 - **Ikon final: selesai** (2026-10-24). Ikon final dibuat Claude Code dari sketsa pemilik proyek, atas keputusan pemilik proyek (keputusan 2026-09-25 bahwa pemilik proyek sendiri yang membuatnya diganti pemilik proyek pada 2026-10-24). Bentuknya: dua not berbalok yang naik ke kanan, mahkota berarsir silang yang dipakai tangkai kiri, dan quaver berkepala bolong di dalamnya; pemilik proyek memilih varian "padat" (tinta di atas gading). Gambar besar ada di `assets/icon.svg`. Versi 16 dan 32 px (`assets/icon-16.png`, `assets/icon-32.png`) digambar terpisah per piksel dan **tidak diturunkan dari gambar besar**; di 16 px arsiran mahkota dihilangkan dan quaver kecilnya tanpa bendera. Keduanya dipakai di `icon.ico` aplikasi, `src-tauri/icons/32x32.png`, dan favicon situs.
 - Distribusi tambahan: Flatpak/Flathub, AUR, winget.
 - Analisis loudness EBU R128 dan ListenBrainz.
-- **Aplikasi Android** (§15, A1–A7): urutan sudah diputuskan (sebelum v1.7 "Video", 2026-12-07) dan protokol sinkron A4 juga (2026-12-08). Yang tersisa: cara distribusi APK (A7) dan kapan pemindai QR untuk pairing dibuat.
+- **Aplikasi Android** (§15, A1–A7): urutan sudah diputuskan (sebelum v1.7 "Video", 2026-12-07) dan protokol sinkron A4 juga (2026-12-08). Distribusi APK diputuskan 2026-12-09: lampiran rilis GitHub saja, arm64, kunci dibuat pemilik proyek (A7). Yang tersisa: kapan pemindai QR untuk pairing dibuat.
 
 ---
 

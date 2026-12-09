@@ -1941,3 +1941,26 @@ aplikasi.
   - Tes patokan bertambah satu command (`track_rate`) dan field `stats` di `TrackFieldsDto`.
 - **Alasan**: perubahan terkecil yang membuat statistik ada di kedua sisi, memakai API library
   yang sudah ada.
+
+## 2026-12-09 · A7: rilis Android
+
+- **Konteks**: SPEC §15 A7 dan §16 menyerahkan distribusi dan kunci tanda tangan ke pemilik proyek.
+- **Keputusan** (pemilik proyek): APK dibagikan **hanya sebagai lampiran rilis GitHub**, seperti
+  installer desktop; **arm64 saja**; **kunci tanda tangan dibuat pemilik proyek sendiri** (pilihan
+  awal "Claude yang buat" direvisi). Langkahnya di `docs/rilis-android.md`.
+- **Cara**:
+  - Proyek Android tetap dibuat ulang di CI (`tauri android init`). Konfigurasi tanda tangan ada
+    di `src-tauri/android-signing.gradle.kts` dan ditempelkan ke `build.gradle.kts` hasil init
+    hanya di job rilis; kuncinya dibaca dari env (`ONSA_ANDROID_KEYSTORE_FILE`, kata sandi, alias).
+  - Job `release (android)` di `release-build.yml`: kunci dari secret (base64) ke berkas sementara,
+    APK rilis arm64, berkas kunci dihapus, `apksigner verify --print-certs`, nama
+    `onsa-<versi>-android-arm64.apk` dan `android-sha256.txt`, dilampirkan ke rilis bertag. Tanpa
+    secret, job berhenti dengan pesan yang menunjuk ke `docs/rilis-android.md`. Pengaman
+    `ONSA_KEYLESS` berlaku juga untuk APK.
+  - `versionCode` diturunkan Tauri dari versi (1.6.1 → 1006001), jadi setiap versi lebih tinggi.
+- **Temuan saat uji**: APK rilis di emulator tetap membuka soket `webview_devtools_remote`. Sebabnya
+  image emulator `userdebug` (`ro.debuggable=1`), yang membuka debugging untuk semua WebView;
+  library APK rilis tidak memanggil `setWebContentsDebuggingEnabled` (wry hanya memanggilnya
+  dengan `debug_assertions` atau fitur `devtools`, dan keduanya tidak aktif). Di HP sungguhan
+  (build `user`) port itu seharusnya tidak ada; diperiksa di `docs/uji-hp.md` (A7).
+- **Alasan**: jalur paling sederhana, tanpa akun toko, dan kunci tidak pernah dipegang pihak lain.

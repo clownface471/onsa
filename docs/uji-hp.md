@@ -75,3 +75,17 @@ lebih dari 3 menit: lagu **X** dan lagu **Y**.
 | 4b.5 | Sinkron sekali lagi tanpa memutar apa pun. | Angka di laptop tidak berubah (tidak dobel). | | |
 | 4b.6 | Di laptop putar lagu X sampai lewat separuh, dan beri 5 bintang. Sinkron dari HP. | Di HP: jumlah putar X sama dengan di laptop, rating 5. | | |
 | 4b.7 | Matikan layar HP saat memutar lagu Z sampai habis, lalu buka editornya. | Jumlah putar Z bertambah 1 (lagu yang didengar dengan layar mati juga dihitung). | | |
+
+## A7 · APK rilis
+
+Siapkan dulu: APK rilis `onsa-<versi>-android-arm64.apk` dari rilis GitHub (atau artefak
+`onsa-android-release` dari *Run workflow*), dan cocokkan sha256-nya dengan `android-sha256.txt`.
+Bila ada, satu HP Android 10 dan satu HP Android 14.
+
+| No | Langkah | Yang seharusnya terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 7.1 | Copot Onsa debug bila ada. Pasang APK rilis (izinkan "pasang dari sumber ini"). | Terpasang tanpa peringatan selain sumber tak dikenal; Onsa terbuka. | | |
+| 7.2 | Sinkron dengan laptop (bagian A4), putar satu lagu, beri rating. | Semuanya bekerja seperti di APK debug. | | |
+| 7.3 | Sambungkan HP ke laptop dengan USB debugging, buka `chrome://inspect` di Chrome laptop. | Onsa **tidak** muncul sebagai WebView yang bisa diperiksa. | | |
+| 7.4 | Pasang APK rilis versi berikutnya di atasnya (tanpa mencopot). | Terpasang sebagai pembaruan; lagu, rating, dan pasangan laptop tetap ada. | | |
+| 7.5 | Di Android 10 dengan WebView lama (kurang dari 111), buka Onsa. | Halaman "Perbarui Android System WebView", bukan layar kosong. | | |

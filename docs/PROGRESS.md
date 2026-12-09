@@ -2954,3 +2954,30 @@ editor lagu, yang tidak dibuka oleh pemeriksa; editor itu diperiksa lewat tangka
 **Tertunda**:
 - Jumlah skip belum dicatat (aturannya belum diputuskan).
 - Uji di HP sungguhan: `docs/uji-hp.md` bagian A4b.
+
+## 2026-12-09 · A7: rilis Android (menunggu kunci pemilik proyek)
+
+Rinciannya di DECISIONS 2026-12-09. CI run 48080495562 (A4b) hijau setelah job ubuntu dijalankan
+ulang (langkah apt sempat habis waktu 10 menit; bukan kesalahan kode).
+
+- `src-tauri/android-signing.gradle.kts` dan job `release (android)` di `release-build.yml`:
+  APK rilis arm64 bertanda tangan, diperiksa `apksigner`, dilampirkan ke rilis bertag.
+- `docs/rilis-android.md`: cara pemilik proyek membuat kunci dan mengisi empat secret.
+
+**Uji lokal** (APK rilis x86_64, ditandatangani **kunci uji sekali pakai** di scratchpad, bukan
+kunci rilis; `apksigner` mengenali sertifikatnya):
+- Android 14 (`onsa-api34`), setelah APK debug dicopot: 1.6.1 rilis terpasang bersih
+  (`versionCode` 1006001, tidak debuggable), dipasangkan, sinkron 183 berkas (127 lagu), satu
+  lagu diberi rating. Lalu 1.6.2 (versi dinaikkan sementara, dikembalikan) dipasang di atasnya:
+  127 lagu, rating, dan pasangan laptop tetap; sinkron berikutnya 0 berkas diunduh.
+- Android 10 (image API 29 diunduh lagi dari dl.google.com, AVD dibuat, lalu dihapus lagi
+  sesudah uji untuk menghemat disk): 1.6.1 rilis terpasang bersih dan terbuka; WebView 74 →
+  halaman "Perbarui Android System WebView" (keputusan A1). 1.6.2 terpasang di atasnya dan terbuka.
+- Pengaman `ONSA_KEYLESS` menolak build lokal karena laptop ini menyimpan key AcoustID di env;
+  di CI env itu kosong. Uji lokal dibangun tanpa pengaman itu dan tidak dibagikan.
+
+**Belum (menunggu pemilik proyek)**:
+- Kunci dan empat secret (`docs/rilis-android.md`), lalu *Run workflow* untuk melihat job
+  `release (android)` hijau dan sidik jari sertifikatnya.
+- Kriteria SPEC A7 meminta APK **dari tag versi** di HP bersih Android 10 dan 14; itu butuh tag
+  rilis (v1.6.1 masih draf) dan HP sungguhan: `docs/uji-hp.md` bagian A7.
