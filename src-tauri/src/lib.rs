@@ -277,6 +277,12 @@ pub fn run() -> Result<()> {
             sync::sync_start,
             #[cfg(mobile)]
             sync::sync_stop,
+            #[cfg(target_os = "android")]
+            android::music::phone_music,
+            #[cfg(target_os = "android")]
+            android::music::phone_music_ask,
+            #[cfg(target_os = "android")]
+            android::music::phone_music_settings,
         ])
         .run(context())
         .context("the application window could not be started")

@@ -20,8 +20,17 @@ pub type LibraryService = onsa_core::library::LibraryService<Shell>;
 /// already in the library are rescanned, which is quick for anything that
 /// did not change while Onsa was closed.
 pub fn start(app: AppHandle, db: &Path, cache: &Path) -> anyhow::Result<LibraryService> {
-    let reader = Library::open(db, cache)?;
-    let writer = Library::open(db, cache)?;
+    #[cfg_attr(not(mobile), allow(unused_mut))]
+    let mut reader = Library::open(db, cache)?;
+    #[cfg_attr(not(mobile), allow(unused_mut))]
+    let mut writer = Library::open(db, cache)?;
+    // A phone changes only its own files, those in the app's data folder;
+    // the phone's Music folder is read, never written (SPEC §15 A5).
+    #[cfg(mobile)]
+    if let Some(own) = db.parent() {
+        reader.keep_writes_under(own.to_path_buf());
+        writer.keep_writes_under(own.to_path_buf());
+    }
     let rescan = !reader.folder_paths()?.is_empty();
     let service = LibraryService::start(Shell(app), reader, writer)?;
     if rescan {

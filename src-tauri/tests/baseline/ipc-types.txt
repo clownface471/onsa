@@ -1,4 +1,4 @@
-// Every type serde reads or writes (168), reduced to what decides its JSON.
+// Every type serde reads or writes (170), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum Removal{Ask,Allow,Keep}
@@ -7,6 +7,7 @@
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct ChangeDto{track_id:i64,field:String,value:Option<String>}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct CoverPick{track_id:i64,key:String}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct DownloadRequest{url:String,title:String}
+#[derive(Deserialize)]#[serde(rename_all="camelCase")]struct MusicAccess{granted:bool,folder:String}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct TrayLabels{show:String,play:String,previous:String,next:String,quit:String}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct TypedDto{field:String,value:Option<String>}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct Watching{spectrum:bool,meters:bool}
@@ -115,6 +116,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct NowPlaying{title:String,artist:Option<String>,album:Option<String>,cover:Option<String>,duration_ms:Option<i64>,position_ms:i64,state:String,line:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct OutputStage{name:String,backend:&'static str,sample_rate:u32,channels:usize}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Pairable{code:String,seconds_left:u64}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct PhoneMusicDto{granted:bool,folder:String}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct PhoneState{laptop:Option<LaptopDto>,sync:Option<SyncReport>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct PlanDto{moves:Vec<MoveDto>,summary:SummaryDto}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct PlaylistDto{id:i64,name:String,kind:PlaylistKind,rules:Option<Rules>,track_count:usize,created_at:i64,updated_at:i64}
@@ -157,7 +159,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Variants{meter:MeterVariant,spectrum:SpectrumVariant,panel_texture:PanelTexture,stage_indicator:StageIndicator,time_display:TimeDisplay,rows:RowStyle,scrollbar:Scrollbar,tooltip:TooltipStyle,dialog:DialogStyle,progress:ProgressStyle}
 #[derive(Serialize)]#[serde(rename_all="camelCase",tag="kind")]enum Outcome{Done{fetched:usize,moved:usize,removed:usize,changed:usize},AskRemoval{songs:usize,of:usize}}
 #[derive(Serialize)]#[serde(rename_all="kebab-case")]enum$name{$($()*$variant),+}
-#[derive(Serialize)]#[serde(rename_all="snake_case",tag="code")]enum ErrorCode{ThemeNotFound,Library,Engine,NoOutput,Dialog,Io,AutoEqEmpty,Offline,Busy,Download,NoFolder,NotThatProgram,WouldReplace,Unreachable,Refused}
+#[derive(Serialize)]#[serde(rename_all="snake_case",tag="code")]enum ErrorCode{ThemeNotFound,Library,Engine,NoOutput,Dialog,Io,AutoEqEmpty,Offline,Busy,Download,NoFolder,NotThatProgram,WouldReplace,Unreachable,Refused,ReadOnly}
 #[derive(Serialize)]struct Colors{surface:SurfaceColors,text:TextColors,role:RoleColors,lit:LitColors,edge:EdgeColors,chrome:ChromeColors}
 #[derive(Serialize)]struct EdgeColors{light:String,dark:String}
 #[derive(Serialize)]struct LocalizedName{id:String,en:String}

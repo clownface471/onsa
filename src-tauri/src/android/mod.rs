@@ -1,6 +1,7 @@
 //! What only the Android build has (SPEC §15 A3).
 
 pub mod media;
+pub mod music;
 
 /// The phone's name, for the laptop's list of paired phones (SPEC §15 A4).
 pub fn device_name(app: &tauri::AppHandle) -> String {
