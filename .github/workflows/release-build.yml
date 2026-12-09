@@ -295,3 +295,121 @@ jobs:
           # The hash goes with the installer, as linux-sha256.txt does with
           # the Linux packages.
           gh release upload "$tag" target/release/bundle/nsis/windows-sha256.txt --clobber
+
+  # The Android APK (SPEC §15 A7): arm64 only, signed with the owner's key,
+  # handed out with the release like the installers (decision 2026-12-09).
+  # The key lives in the repository's secrets, never in the repo:
+  #   ONSA_ANDROID_KEYSTORE           the .jks file, base64
+  #   ONSA_ANDROID_KEYSTORE_PASSWORD  its password
+  #   ONSA_ANDROID_KEY_ALIAS          the key's alias in it
+  #   ONSA_ANDROID_KEY_PASSWORD       the key's password
+  # How the owner makes them: docs/rilis-android.md.
+  android:
+    name: release (android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TAURI_APP_PATH: ${{ github.workspace }}/src-tauri
+      TAURI_FRONTEND_PATH: ${{ github.workspace }}/ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Point the C compiler at the NDK
+        run: |
+          bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          {
+            echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME"
+            echo "ANDROID_NDK_ROOT=$ANDROID_NDK_LATEST_HOME"
+            echo "CC_aarch64_linux_android=$bin/aarch64-linux-android29-clang"
+            echo "CXX_aarch64_linux_android=$bin/aarch64-linux-android29-clang++"
+            echo "AR_aarch64_linux_android=$bin/llvm-ar"
+          } >> "$GITHUB_ENV"
+      - name: No keys in this build
+        run: |
+          set -eu
+          test "${ONSA_KEYLESS}" = "1"
+          for name in ONSA_ACOUSTID_API_KEY ONSA_LASTFM_API_KEY ONSA_LASTFM_API_SECRET; do
+            test -z "$(printenv "$name" || true)"
+          done
+      - name: npm ci
+        working-directory: ui
+        run: npm ci
+      # The Android project is generated (see ci.yml); signing is appended to
+      # it here, so it exists only in this job.
+      - name: tauri android init
+        working-directory: ui
+        run: |
+          npm run tauri -- android init --ci
+          gradle=../src-tauri/gen/android/app/build.gradle.kts
+          sed -i 's|rootDirRel = "../../../"|rootDirRel = "../../../../ui"|' "$gradle"
+          grep -q 'rootDirRel = "../../../../ui"' "$gradle"
+          cat ../src-tauri/android-signing.gradle.kts >> "$gradle"
+      - name: The signing key, from the secrets
+        env:
+          KEYSTORE: ${{ secrets.ONSA_ANDROID_KEYSTORE }}
+        run: |
+          set -eu
+          if [ -z "$KEYSTORE" ]; then
+            echo "ONSA_ANDROID_KEYSTORE is not set: see docs/rilis-android.md" >&2
+            exit 1
+          fi
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/onsa.jks"
+          echo "ONSA_ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/onsa.jks" >> "$GITHUB_ENV"
+      - name: Release APK
+        working-directory: ui
+        env:
+          ONSA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ONSA_ANDROID_KEYSTORE_PASSWORD }}
+          ONSA_ANDROID_KEY_ALIAS: ${{ secrets.ONSA_ANDROID_KEY_ALIAS }}
+          ONSA_ANDROID_KEY_PASSWORD: ${{ secrets.ONSA_ANDROID_KEY_PASSWORD }}
+        run: npm run tauri -- android build --ci --apk --target aarch64
+      # What is handed out is checked to be signed, by whom, and named for
+      # the version; the key file goes as soon as it is no longer needed.
+      - name: Check the signature and name the APK
+        run: |
+          set -eu
+          rm -f "$RUNNER_TEMP/onsa.jks"
+          apk="$(ls src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk)"
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk"
+          version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          mkdir -p out
+          cp "$apk" "out/onsa-${version}-android-arm64.apk"
+          (cd out && sha256sum *.apk > android-sha256.txt && cat android-sha256.txt)
+      - name: Keep the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: onsa-android-release
+          path: out/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish it with the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          tag="${GITHUB_REF_NAME}"
+          notes="docs/rilis/${tag}.md"
+          if [ ! -f "$notes" ]; then
+            echo "there are no release notes at $notes" >&2
+            exit 1
+          fi
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --title "Onsa $tag" --notes-file "$notes"
+          fi
+          gh release upload "$tag" out/*.apk out/android-sha256.txt --clobber
