@@ -2997,3 +2997,15 @@ semuanya dari run itu dan sha256-nya cocok setelah diunduh. Masih **draf**; tag 
 
 **Tertunda**: pemilik proyek memasang di laptop dan HP (`docs/uji-hp.md` bagian A7), lalu
 menerbitkan draf. Kriteria A7 "dari tag versi" terpenuhi saat draf diterbitkan.
+
+## 2026-12-09 · v1.6.1 terbit; A7 selesai kecuali uji HP sungguhan
+
+Pemilik proyek mencoba installer desktop v1.6.1 (normal) dan meminta rilisnya diterbitkan. Draf
+diterbitkan (2026-12-09 07:05 UTC); tag `v1.6.1` dibuat GitHub di `d6eb315`. Tag itu memicu Release
+build (run 48249109197), yang dihentikan sebelum sempat mengunggah: tanpa itu, lampiran yang sudah
+dicoba pemilik proyek akan ditimpa hasil build baru dengan sha256 lain. Lampiran sesudah terbit
+sama dengan isi draf (7 berkas, ukuran sama).
+
+**A7 selesai**, kecuali uji di HP sungguhan (Android 10 dan 14, APK dari tag), yang masuk sesi uji
+gabungan pemilik proyek (`docs/uji-hp.md`, bagian A7). Situs mengarah ke `releases/latest`, jadi
+ikut ke v1.6.1, tapi belum menyebut Android.

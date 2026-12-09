@@ -1,6 +1,7 @@
 # Uji di HP sungguhan
 
-Daftar centang untuk **satu sesi uji pemilik proyek sebelum A7** (keputusan 2026-12-08).
+Daftar centang untuk **satu sesi uji gabungan pemilik proyek** (keputusan 2026-12-08; sejak
+2026-12-09 sesi ini juga memuat A7, A5, dan A6, dan dijadwalkan sekitar dua pekan lagi).
 Emulator tidak bisa menguji hal-hal di bawah ini. Setiap milestone A menambah bagiannya sendiri.
 
 Cara mengisi: tulis **lolos** atau **gagal** di kolom Hasil, lalu catatan singkat bila ada
