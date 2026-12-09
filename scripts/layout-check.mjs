@@ -214,7 +214,9 @@ const inspect = `(() => {
 		.filter((el) => shown(el) && !el.closest('[inert]'));
 	for (const el of controls) {
 		const part = seen(el);
-		if (!part) continue;
+		// A sliver left at a scroller's fractional edge cannot be aimed at, and
+		// its middle can round onto the pixel of whatever comes after it.
+		if (!part || part.right - part.left < 2 || part.bottom - part.top < 2) continue;
 		const x = (part.left + part.right) / 2, y = (part.top + part.bottom) / 2;
 		const top = document.elementFromPoint(x, y);
 		if (!top || el === top || el.contains(top) || top.contains(el)) continue;
