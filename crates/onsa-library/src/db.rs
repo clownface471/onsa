@@ -13,6 +13,9 @@ use crate::schema::MIGRATIONS;
 pub struct Library {
     pub(crate) conn: Connection,
     pub(crate) covers_dir: PathBuf,
+    /// Files outside this folder are only read, never written, renamed or
+    /// moved (SPEC §15 A5: a phone's own music folder). `None`: no limit.
+    pub(crate) writable_root: Option<PathBuf>,
 }
 
 impl Library {
@@ -29,6 +32,7 @@ impl Library {
         Ok(Self {
             conn,
             covers_dir: cache_dir.join("covers"),
+            writable_root: None,
         })
     }
 
@@ -39,6 +43,7 @@ impl Library {
         Ok(Self {
             conn,
             covers_dir: cache_dir.join("covers"),
+            writable_root: None,
         })
     }
 

@@ -76,20 +76,40 @@ impl Scope {
     /// out of the folder and back in cannot sneak past, and on Windows the
     /// comparison ignores case the way the system does.
     pub fn allows(&self, path: &Path) -> bool {
-        let Some(folder) = &self.folder else {
-            return true;
-        };
-        let folder = tidy(folder);
-        let path = tidy(path);
-        let mut inside = path.components();
-        for part in folder.components() {
-            match inside.next() {
-                Some(mine) if same(&mine, &part) => {}
-                _ => return false,
-            }
+        self.folder
+            .as_ref()
+            .is_none_or(|folder| inside(folder, path))
+    }
+}
+
+/// Whether `path` is a file inside `folder` (see [`Scope::allows`]).
+pub(crate) fn inside(folder: &Path, path: &Path) -> bool {
+    let folder = tidy(folder);
+    let path = tidy(path);
+    let mut inside = path.components();
+    for part in folder.components() {
+        match inside.next() {
+            Some(mine) if same(&mine, &part) => {}
+            _ => return false,
         }
-        // The folder itself is not a file in it; there has to be more path.
-        inside.next().is_some()
+    }
+    // The folder itself is not a file in it; there has to be more path.
+    inside.next().is_some()
+}
+
+impl Library {
+    /// From now on, only files inside `root` are written, renamed or moved;
+    /// everything else is read only (SPEC §15 A5).
+    pub fn keep_writes_under(&mut self, root: PathBuf) {
+        self.writable_root = Some(root);
+    }
+
+    /// Whether Onsa may change the file at `path` (see
+    /// [`Library::keep_writes_under`]).
+    pub fn may_write(&self, path: &Path) -> bool {
+        self.writable_root
+            .as_ref()
+            .is_none_or(|root| inside(root, path))
     }
 }
 
@@ -328,7 +348,7 @@ impl Library {
                 report.out_of_scope += 1;
                 continue;
             };
-            if !scope.allows(Path::new(&path)) {
+            if !scope.allows(Path::new(&path)) || !self.may_write(Path::new(&path)) {
                 report.out_of_scope += 1;
                 continue;
             }
@@ -1010,7 +1030,7 @@ impl Library {
                 summary.count_skip(Skipped::OutsideFolder);
                 continue;
             };
-            if !scope.allows(Path::new(&path)) {
+            if !scope.allows(Path::new(&path)) || !self.may_write(Path::new(&path)) {
                 summary.count_skip(Skipped::OutsideFolder);
                 continue;
             }

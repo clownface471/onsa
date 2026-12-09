@@ -1054,3 +1054,51 @@ fn nothing_outside_the_folder_is_suggested_anything() {
     );
     assert!(!real.as_os_str().is_empty());
 }
+
+// ------------------------------------------------- a phone's own music (A5)
+
+#[test]
+fn files_outside_the_writable_root_are_only_read() {
+    let dir = temp_dir("read-only");
+    let (mut library, trial, real) = library_with_two_folders(&dir);
+    library.keep_writes_under(trial.clone());
+    let mine = id_at(&library, &trial.join("01 Satu.wav"));
+    let theirs_file = real.join("01 Jangan Sentuh.wav");
+    let theirs = id_at(&library, &theirs_file);
+    assert!(library.may_write(&trial.join("01 Satu.wav")));
+    assert!(!library.may_write(&theirs_file));
+    assert!(!library.may_write(&trial.join("..").join("音楽 asli").join("x.wav")));
+
+    // An edit kept in Onsa is still allowed: it changes no file.
+    let edits: Vec<Change> = [mine, theirs]
+        .into_iter()
+        .map(|track_id| Change {
+            track_id,
+            field: Field::Artist,
+            value: Some("Baru".into()),
+        })
+        .collect();
+    let kept = library
+        .apply_edits("uji", &Scope::default(), &edits)
+        .unwrap();
+    assert_eq!(kept.changed, 2);
+
+    let written = library
+        .write_to_files("tulis", &Scope::default(), &[mine, theirs], false)
+        .unwrap();
+    assert_eq!(written.changed, 1, "only the writable song");
+    assert_eq!(written.out_of_scope, 1);
+    assert_eq!(
+        write::read_field(&theirs_file, "artist")
+            .unwrap()
+            .as_deref(),
+        Some("Dewi"),
+        "the read-only file is untouched"
+    );
+
+    let moves = library
+        .move_plan(&trial.join("pindah"), &Scope::default(), &[theirs])
+        .unwrap();
+    assert!(moves.moves.is_empty());
+    assert_eq!(moves.out_of_scope, 1);
+}

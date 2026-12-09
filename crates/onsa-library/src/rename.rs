@@ -216,7 +216,7 @@ impl Library {
                 continue;
             };
             let from = PathBuf::from(&track.path);
-            if !scope.allows(&from) {
+            if !scope.allows(&from) || !self.may_write(&from) {
                 plan.out_of_scope += 1;
                 continue;
             }
@@ -272,7 +272,7 @@ impl Library {
                 continue;
             };
             let from = PathBuf::from(&track.path);
-            if !scope.allows(&from) {
+            if !scope.allows(&from) || !self.may_write(&from) {
                 plan.out_of_scope += 1;
                 continue;
             }
@@ -347,7 +347,7 @@ impl Library {
         for one in doing {
             // The folder rule is checked again here, not only in the plan:
             // a plan can be made, kept, and handed over later.
-            if !scope.allows(&one.from) {
+            if !scope.allows(&one.from) || !self.may_write(&one.from) {
                 report.out_of_scope += 1;
                 continue;
             }
