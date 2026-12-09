@@ -1977,3 +1977,31 @@ aplikasi.
   hijau), artefaknya diunduh, sha256-nya dicocokkan, lalu diunggah ke draf dengan
   `gh release upload --clobber`. Tidak lewat tag, supaya tidak ada tag `v1.6.1` sebelum diterbitkan;
   tag dibuat GitHub saat draf diterbitkan, di target tadi.
+
+## 2026-12-09 · A5: folder Musik HP dibaca lewat path, hanya baca
+
+- **Konteks**: SPEC A5 menyebut `MediaStore` atau folder pilihan pengguna (`content://`), dan
+  pemindai mendapat sumber berkas kedua di samping `PathBuf`.
+- **Keputusan** (opsi paling sederhana): folder Musik bersama HP
+  (`Environment.DIRECTORY_MUSIC`, biasanya `/storage/emulated/0/Music`) dibaca **lewat path biasa**
+  dengan izin media: `READ_MEDIA_AUDIO` di Android 13+, `READ_EXTERNAL_STORAGE` (maxSdk 32) di
+  bawahnya, dan `requestLegacyExternalStorage` untuk Android 10. Sejak Android 11 akses path ke
+  berkas media lewat FUSE sudah cukup, jadi pemindai tetap memakai `PathBuf` dan tidak perlu sumber
+  kedua. `content://` dan pemilih folder (SAF) belum dibuat.
+- **Cara**:
+  - Izin diminta saat dibutuhkan, dari Pengaturan → Library → "Musik di HP". Sesudah diizinkan,
+    folder itu ditambahkan sebagai folder library biasa, jadi dipindai ulang setiap Onsa dibuka
+    (lagu baru terdeteksi) dan bisa dilepas seperti folder lain.
+  - Bila ditolak: penjelasan dan tombol "Buka pengaturan aplikasi"; Onsa tetap jalan dengan lagu
+    sinkron. Bila izin dicabut belakangan, lagunya berstatus hilang (baris, rating, dan statistik
+    tetap), dan kembali begitu izin diberikan lagi.
+  - Hanya baca: `Library::keep_writes_under` membatasi penulisan ke folder data aplikasi di HP.
+    Tulis tag, ganti nama, pindah, dan lirik di samping lagu ditolak (`read_only`) untuk berkas di
+    luar folder itu. Edit tetap tersimpan sebagai override di Onsa. Hapus berkas sudah tidak ada di
+    HP (tidak ada Sampah).
+- **Batas yang diketahui**: dengan izin audio saja, `cover.png` dan `.lrc` di samping lagu tidak
+  terlihat (emulator Android 14: sampul folder tidak terbaca). Sampul di dalam tag tetap terbaca.
+  Hanya folder Musik yang dibaca, bukan Download atau kartu SD.
+- **Alasan**: tanpa lapisan berkas baru di `onsa-library`, dan perilaku folder (pindai ulang,
+  lepas, hilang lalu kembali) sudah teruji di desktop.
+

@@ -3009,3 +3009,31 @@ sama dengan isi draf (7 berkas, ukuran sama).
 **A7 selesai**, kecuali uji di HP sungguhan (Android 10 dan 14, APK dari tag), yang masuk sesi uji
 gabungan pemilik proyek (`docs/uji-hp.md`, bagian A7). Situs mengarah ke `releases/latest`, jadi
 ikut ke v1.6.1, tapi belum menyebut Android.
+
+## 2026-12-09 · A5: membaca folder Musik HP
+
+Rinciannya di DECISIONS dengan tanggal yang sama.
+
+- Plugin HP: izin `READ_MEDIA_AUDIO` / `READ_EXTERNAL_STORAGE` (maxSdk 32), command `music`,
+  `askMusic`, `openAppSettings`. Shell: `phone_music`, `phone_music_ask`, `phone_music_settings`
+  (hanya Android).
+- Pengaturan → Library mendapat bagian "Musik di HP" (hanya di HP): izinkan, penjelasan bila
+  ditolak, buka pengaturan aplikasi.
+- `onsa-library`: `keep_writes_under` / `may_write`; tulis tag, ganti nama, pindah, dan lirik di
+  samping lagu menolak berkas di luar folder data aplikasi di HP. Galat baru `read_only`.
+
+**Uji emulator** (`onsa-api34`, APK debug x86_64), tanpa menyentuh dialog OS (izin diatur dengan
+`pm grant/revoke` dan flag `user-fixed`):
+- Awal: izin belum ada, library 0 lagu. Empat WAV di `/sdcard/Music/HP Album`.
+- Ditolak: "Izinkan" mengembalikan `granted:false` tanpa dialog; teks penolakan dan tombol
+  "Buka pengaturan aplikasi" tampil; tombol itu membuka halaman Onsa di Settings; Onsa tetap jalan.
+- Diizinkan: tombol "Tambahkan" menambah folder, library 4 lagu.
+- Lagu kelima disalin saat Onsa tertutup: sesudah dibuka, library 5 lagu; lagu terputar.
+- `track_write` dan `lyrics_write_beside` pada lagu folder Musik: `read_only`.
+- Izin dicabut: 5 baris tetap, folder 0 lagu; izin diberikan lagi: 5 lagu `ok`.
+- `cover.png` di folder tidak terbaca (batas yang dicatat).
+- `layout-check --phone`: 204 tampilan, 0 temuan.
+
+Tertunda ke sesi uji HP sungguhan: dialog izin yang sebenarnya, Android 10, `.lrc` di samping lagu
+(`docs/uji-hp.md`, bagian A5).
+

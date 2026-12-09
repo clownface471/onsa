@@ -90,3 +90,20 @@ Bila ada, satu HP Android 10 dan satu HP Android 14.
 | 7.3 | Sambungkan HP ke laptop dengan USB debugging, buka `chrome://inspect` di Chrome laptop. | Onsa **tidak** muncul sebagai WebView yang bisa diperiksa. | | |
 | 7.4 | Pasang APK rilis versi berikutnya di atasnya (tanpa mencopot). | Terpasang sebagai pembaruan; lagu, rating, dan pasangan laptop tetap ada. | | |
 | 7.5 | Di Android 10 dengan WebView lama (kurang dari 111), buka Onsa. | Halaman "Perbarui Android System WebView", bukan layar kosong. | | |
+
+## A5 · Folder Musik HP
+
+Siapkan dulu: beberapa lagu (sebaiknya ada yang bersampul di dalam tag dan ada `.lrc` di
+sampingnya) di folder `Music` HP, disalin lewat kabel atau aplikasi berkas.
+
+| No | Langkah | Yang seharusnya terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 5.1 | Pengaturan → Library → "Musik di HP" → "Izinkan membaca folder Musik". | Dialog izin Android "Musik dan audio" muncul. | | |
+| 5.2 | Pilih **Jangan izinkan**. | Teks jingga "Izin ditolak…" dan tombol "Buka pengaturan aplikasi"; Onsa tidak macet. | | |
+| 5.3 | Ketuk "Buka pengaturan aplikasi", beri izin "Musik dan audio", kembali ke Onsa. | Bagian itu berganti ke "Tambahkan folder Musik ke library". Ketuk: lagu di folder Musik muncul di library. | | |
+| 5.4 | Putar satu lagu dari folder Musik. | Terputar; sampul dalam tag tampil. Catat apakah `.lrc` di sampingnya terbaca. | | |
+| 5.5 | Tutup Onsa, salin satu lagu baru ke folder Musik, buka Onsa. | Lagu baru muncul tanpa menekan apa pun. | | |
+| 5.6 | Buka editor lagu dari folder Musik, ubah judul, tekan "Tulis ke berkas". | Pesan "hanya dibaca"; berkasnya tidak berubah (cek nama dan tag di laptop). | | |
+| 5.7 | Cabut izin di pengaturan Android, buka Onsa. | Lagu dari folder Musik berstatus hilang, rating tetap; Onsa tidak macet. Beri izin lagi: lagunya kembali. | | |
+| 5.8 | (Bila ada) HP Android 10: ulangi 5.1–5.5. | Sama; izinnya bernama "Penyimpanan". | | |
+
