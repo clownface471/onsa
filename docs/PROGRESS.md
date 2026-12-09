@@ -3037,3 +3037,29 @@ Rinciannya di DECISIONS dengan tanggal yang sama.
 Tertunda ke sesi uji HP sungguhan: dialog izin yang sebenarnya, Android 10, `.lrc` di samping lagu
 (`docs/uji-hp.md`, bagian A5).
 
+
+## 2026-12-09 · M11 (sebagian): bit-perfect dan mode eksklusif WASAPI
+
+Rinciannya di DECISIONS dengan tanggal yang sama. Decoder Opus belum (sisa M11).
+
+- `onsa-audio`: `OutputSettings.bit_perfect`, rantai DSP dilewati, pergantian rate di batas lagu
+  (`RateSwitch`), keluaran eksklusif WASAPI (`output/wasapi.rs`), `OutputOpened` membawa `direct`,
+  `bits`, `refused_rate`.
+- `onsa-core`: `OutputPrefs.bit_perfect`; `SignalPath.bitPerfect` (tercapai atau alasannya).
+- `onsa-cli`: `--bit-perfect`, dan pesan "not bit-perfect" bila perangkat menolak rate lagu.
+- UI: pilihan Bit-perfect di Output (desktop), tahap Bit-perfect/Bukan bit-perfect di strip; tahap
+  ReplayGain, EQ, dan limiter disembunyikan karena dilewati.
+
+**Bukti**:
+- Tes mesin offline: WAV 24-bit derau, dengan EQ, preamp, volume, dan ReplayGain menyala: semua
+  sampel keluar sama persis; tanpa bit-perfect hampir semua berubah.
+- Laptop, `onsa-cli` ke VB-Cable (eksklusif, 48 kHz, 24-bit): derau 16-bit dengan volume −6 dB, EQ,
+  dan ReplayGain: 278.400 dari 278.400 sampel sama; mode biasa dengan DSP yang sama: 1 sampel.
+- Speaker Realtek, antrean hening 44,1 / 96 / 44,1 / 192 / 96 kHz: satu buka ulang per pergantian,
+  semuanya eksklusif 24-bit, sampai akhir antrean. 384 kHz ditolak: pesan jelas, keluaran biasa 48
+  kHz dengan resample terlihat; lagu 44,1 berikutnya kembali eksklusif.
+- Aplikasi (build uji): 96 kHz → strip "Bit-perfect"; 384 kHz → "Bukan bit-perfect" berwarna caution
+  dengan alasannya. `layout-check`: 288 tampilan, tidak ada temuan baru (6 temuan Blue Window ·
+  Window "Sync tertutup transport" sudah ada sebelumnya dan baru terlihat karena ada lagu dimuat).
+
+Tertunda: uji dengan DAC Bunny di laptop (`docs/uji-hp.md`, bagian M11), decoder Opus, A6.

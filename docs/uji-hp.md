@@ -107,3 +107,23 @@ sampingnya) di folder `Music` HP, disalin lewat kabel atau aplikasi berkas.
 | 5.7 | Cabut izin di pengaturan Android, buka Onsa. | Lagu dari folder Musik berstatus hilang, rating tetap; Onsa tidak macet. Beri izin lagi: lagunya kembali. | | |
 | 5.8 | (Bila ada) HP Android 10: ulangi 5.1–5.5. | Sama; izinnya bernama "Penyimpanan". | | |
 
+
+## M11 · Bit-perfect di laptop dengan Tanchjim Bunny DSP
+
+Bagian ini dikerjakan di **laptop Windows**, bisa kapan saja (tidak perlu menunggu sesi HP). Bunny
+menerima 24-bit di 44,1, 48, dan 96 kHz saja. Siapkan tiga berkas FLAC atau WAV: satu 44,1 kHz,
+satu 24-bit/96 kHz, dan satu 192 kHz. Kecilkan volume Bunny dulu: di mode bit-perfect volume Onsa
+tidak dipakai.
+
+| No | Langkah | Yang seharusnya terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| M.1 | Colok Bunny. Pengaturan → Output: pilih Bunny, nyalakan **Bit-perfect**. Putar lagu 44,1 kHz. | Strip: "Bit-perfect", keluaran "WASAPI … 44,1 kHz". Suara normal tanpa letupan. | | |
+| M.2 | Putar lagu 24/96. | Strip tetap "Bit-perfect", keluaran 96 kHz. Pergantian lagu bersih (paling-paling jeda sangat singkat). | | |
+| M.3 | Putar lagu 192 kHz. | Strip berwarna jingga: "Bukan bit-perfect · Perangkat tidak mendukung 192 kHz: keluaran biasa, di-resample ke …". Lagu tetap terdengar. | | |
+| M.4 | Lanjut ke lagu 44,1 kHz. | Kembali "Bit-perfect". | | |
+| M.5 | Saat bit-perfect, geser volume Onsa dan nyalakan EQ +12 dB di satu band. | Suara tidak berubah sama sekali (keduanya dilewati). | | |
+| M.6 | Saat bit-perfect memutar, buka YouTube di browser. | Suara browser tidak terdengar lewat Bunny (Onsa memegang perangkat secara eksklusif). Tutup Onsa: browser terdengar lagi. | | |
+| M.7 | Cabut Bunny saat memutar, lalu colok lagi. | Onsa tidak macet; keluaran pindah ke perangkat lain atau berhenti, dan kembali ke Bunny sesudah dicolok (bila Bunny yang dipilih). | | |
+| M.8 | Matikan Bit-perfect. | Strip kembali menampilkan ReplayGain, EQ, limiter; volume Onsa bekerja lagi; browser bisa bersuara bersamaan. | | |
+
+Langkah Bunny di HP (Android 14, A6) ditambahkan begitu A6 selesai.

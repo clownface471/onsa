@@ -2005,3 +2005,34 @@ aplikasi.
 - **Alasan**: tanpa lapisan berkas baru di `onsa-library`, dan perilaku folder (pindai ulang,
   lepas, hilang lalu kembali) sudah teruji di desktop.
 
+
+## 2026-12-09 · M11 dibagi: bit-perfect dan mode eksklusif dulu, Opus menyusul
+
+- **Konteks**: pemilik proyek meminta bit-perfect di mesin audio dan mode eksklusif WASAPI desktop
+  dikerjakan sebelum A6, dan dibuktikan di laptop. Decoder Opus (bagian lain M11) belum.
+- **Keputusan**: satu pilihan **Bit-perfect** di Pengaturan → Output (desktop; di HP menunggu A6).
+  Saat menyala:
+  - sample rate perangkat mengikuti tiap lagu (seperti "ikuti sumber");
+  - ReplayGain, EQ, preamp, limiter, volume, dither, dan crossfade dilewati (`ChainParams.bypass`);
+    micro-fade bernilai tepat 1,0 sesudah naik, jadi sampel tidak berubah;
+  - Windows: mode eksklusif WASAPI lewat crate `windows` 0.62 (sudah ada di pohon dependensi lewat
+    cpal, jadi bukan dependensi baru), thread sendiri dengan prioritas MMCSS "Pro Audio", format
+    dicoba 32/32, 32/24, 24/24, 16/16; **hanya sample rate lagu yang diminta**, tidak pernah rate
+    perangkat;
+  - Linux: "langsung" berarti perangkat `alsa:hw:…`; format bulat (I32, I24) didahulukan.
+- **Bila perangkat menolak sample rate lagu** (misalnya 192 kHz di DAC yang hanya 44,1/48/96):
+  Onsa **memberi tahu dengan jelas** dan memakai keluaran biasa (shared) di rate perangkat sendiri,
+  dengan resampler Onsa yang terlihat di strip. Tidak pernah membuka shared mode di rate lagu, karena
+  mixer Windows akan me-resample diam-diam. Strip menampilkan "Bukan bit-perfect: Perangkat tidak
+  mendukung 192 kHz: keluaran biasa, di-resample ke 48 kHz" dengan warna caution. Rate yang sudah
+  ditolak tidak diminta lagi untuk lagu berikutnya yang sama rate-nya; lagu dengan rate yang
+  didukung kembali ke eksklusif.
+- **Pergantian rate di batas lagu**: mesin berhenti mengisi, menunggu lagu sebelumnya habis
+  terdengar, lalu membuka ulang perangkat dan mulai di awal lagu baru (tidak ada potongan atau
+  ping-pong buka-tutup).
+- **Alasan tidak bit-perfect** yang dilaporkan: `rate`, `shared` (eksklusif tidak tersedia),
+  `lossy` (berkas MP3/AAC/Opus), `narrow` (format perangkat lebih sempit dari berkas).
+- **Batas pembuktian di laptop**: VB-Cable memotong sampel 24-bit ke kelipatan 32, jadi bukti
+  loopback memakai berkas 16-bit; kebenaran 24-bit dibuktikan dengan tes mesin offline. Bukti di
+  DAC sungguhan (Tanchjim Bunny DSP) ada di `docs/uji-hp.md`, supaya keluaran bawaan pemilik
+  proyek tidak direbut saat uji otomatis.
