@@ -13,12 +13,16 @@
 		libraryFolders,
 		moveFolder,
 		onPhone,
+		phoneMusic,
+		phoneMusicAsk,
+		phoneMusicSettings,
 		pickAnyFolder,
 		pickFolder,
 		removeFolder,
 		rescan,
 		type Exclusion,
-		type LibraryFolder
+		type LibraryFolder,
+		type PhoneMusic
 	} from '$lib/backend';
 	import { t } from '$lib/i18n/index.svelte';
 	import type { MessageKey } from '$lib/i18n/dictionary';
@@ -57,6 +61,34 @@
 	});
 
 	const gone = $derived(folders.filter((one) => !one.present));
+
+	/** The phone's own Music folder (SPEC §15 A5); null until known. */
+	let music = $state<PhoneMusic | null>(null);
+	/** Asked once on this page and still refused: the way left is the settings. */
+	let refused = $state(false);
+	const musicAdded = $derived(
+		music !== null && folders.some((one) => one.name === music!.folder)
+	);
+
+	$effect(() => {
+		if (!onPhone) return;
+		// Read again when Onsa comes back from the system settings.
+		const look = () => {
+			if (document.visibilityState === 'visible')
+				phoneMusic()
+					.then((state) => (music = state))
+					.catch((error) => (failure = failureKey(error)));
+		};
+		look();
+		document.addEventListener('visibilitychange', look);
+		return () => document.removeEventListener('visibilitychange', look);
+	});
+
+	const askMusic = () =>
+		guard(async () => {
+			music = await phoneMusicAsk();
+			refused = !music.granted;
+		});
 
 	/** Runs something that changes the folders, and keeps the failure. */
 	async function guard(work: () => Promise<unknown>): Promise<void> {
@@ -154,6 +186,40 @@
 		<p class="note numeric">{scanSummary()}</p>
 		{#if failure}<p class="note fault-text">{t(failure)}</p>{/if}
 	</section>
+
+	{#if onPhone && music}
+		<section>
+			<h2 class="label">{t('phoneMusic.title')}</h2>
+			{#if music.granted && musicAdded}
+				<p class="note">{t('phoneMusic.reading', { folder: music.folder })}</p>
+				<p class="note muted">{t('phoneMusic.readOnly')}</p>
+			{:else if music.granted}
+				<p class="note muted">{t('phoneMusic.what')}</p>
+				<div class="actions">
+					<button type="button" class="btn" disabled={library.scan.running} onclick={askMusic}>
+						{t('phoneMusic.add')}
+					</button>
+				</div>
+			{:else}
+				<p class="note muted">{t('phoneMusic.what')}</p>
+				{#if refused}
+					<p class="note caution-text">{t('phoneMusic.refused')}</p>
+				{/if}
+				<div class="actions">
+					<button type="button" class="btn" onclick={askMusic}>{t('phoneMusic.allow')}</button>
+					{#if refused}
+						<button
+							type="button"
+							class="btn"
+							onclick={() => phoneMusicSettings().catch((error) => (failure = failureKey(error)))}
+						>
+							{t('phoneMusic.settings')}
+						</button>
+					{/if}
+				</div>
+			{/if}
+		</section>
+	{/if}
 
 	<section>
 		<h2 class="label">{t('librarySettings.excluded')}</h2>

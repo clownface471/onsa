@@ -364,6 +364,16 @@ const id = {
 	'limiter.release': 'Release',
 
 	'librarySettings.folders': 'Folder library',
+	'phoneMusic.title': 'Musik di HP',
+	'phoneMusic.what':
+		'Onsa bisa membaca lagu di folder Musik HP ini, tanpa sinkron. Lagu di sana hanya dibaca: tag, nama berkas, dan lirik tidak pernah diubah.',
+	'phoneMusic.allow': 'Izinkan membaca folder Musik',
+	'phoneMusic.add': 'Tambahkan folder Musik ke library',
+	'phoneMusic.refused':
+		'Izin ditolak. Onsa tetap jalan dengan lagu hasil sinkron. Untuk membaca folder Musik, beri izin "Musik dan audio" di pengaturan aplikasi.',
+	'phoneMusic.settings': 'Buka pengaturan aplikasi',
+	'phoneMusic.reading': 'Onsa membaca {folder} dan memeriksanya lagi setiap kali dibuka.',
+	'phoneMusic.readOnly': 'Lagu di sana hanya dibaca. Edit tetap tersimpan di Onsa, tetapi tidak ditulis ke berkas.',
 	'librarySettings.add': 'Tambah folder…',
 	'librarySettings.rescan': 'Scan ulang',
 	'librarySettings.stopUsing': 'Berhenti memakai',
@@ -1361,6 +1371,8 @@ const id = {
 		'Laptop tidak bisa dihubungi. Pastikan HP dan laptop di Wi-Fi yang sama dan sinkron menyala di laptop.',
 	'error.refused':
 		'Laptop menolak: kode salah atau sudah kedaluwarsa, atau HP ini sudah tidak dipasangkan.',
+	'error.read_only':
+		'Lagu dari folder Musik HP hanya dibaca. Onsa tidak mengubah, memindah, atau menulis apa pun di sana.',
 	'sync.laptopTitle': 'Sinkron dengan HP',
 	'sync.laptopEnable': 'Izinkan HP yang dipasangkan menyalin library dari laptop ini',
 	'sync.laptopHint':
@@ -1771,6 +1783,16 @@ const en: Record<MessageKey, string> = {
 	'limiter.release': 'Release',
 
 	'librarySettings.folders': 'Library folders',
+	'phoneMusic.title': 'Music on this phone',
+	'phoneMusic.what':
+		"Onsa can read the songs in this phone's Music folder, without syncing. They are only read: tags, file names and lyrics are never changed.",
+	'phoneMusic.allow': 'Allow reading the Music folder',
+	'phoneMusic.add': 'Add the Music folder to the library',
+	'phoneMusic.refused':
+		'Permission refused. Onsa keeps working with synced songs. To read the Music folder, allow "Music and audio" in the app settings.',
+	'phoneMusic.settings': 'Open app settings',
+	'phoneMusic.reading': 'Onsa reads {folder} and looks at it again every time it opens.',
+	'phoneMusic.readOnly': 'Songs there are only read. Edits stay in Onsa but are not written to the files.',
 	'librarySettings.add': 'Add folder…',
 	'librarySettings.rescan': 'Rescan',
 	'librarySettings.stopUsing': 'Stop using',
@@ -2760,6 +2782,8 @@ const en: Record<MessageKey, string> = {
 		'The laptop cannot be reached. Make sure the phone and the laptop are on the same Wi-Fi and sync is on on the laptop.',
 	'error.refused':
 		'The laptop said no: the code is wrong or has run out, or this phone is no longer paired.',
+	'error.read_only':
+		"Songs from the phone's Music folder are only read. Onsa changes, moves and writes nothing there.",
 	'sync.laptopTitle': 'Sync with a phone',
 	'sync.laptopEnable': 'Let paired phones copy the library from this laptop',
 	'sync.laptopHint':

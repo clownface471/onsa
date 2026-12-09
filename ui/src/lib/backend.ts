@@ -446,7 +446,8 @@ const ERROR_KEYS: Record<string, MessageKey> = {
 	not_that_program: 'error.not_that_program',
 	would_replace: 'error.would_replace',
 	unreachable: 'error.unreachable',
-	refused: 'error.refused'
+	refused: 'error.refused',
+	read_only: 'error.read_only'
 };
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -1241,6 +1242,17 @@ export function proposedCoverUrl(key: string, size: 128 | 512): string {
 
 /** Whether this is the Android build, which has no folder picker (SPEC §15 A1). */
 export const onPhone = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
+/** Whether Onsa may read the phone's own Music folder (SPEC §15 A5). Android only. */
+export interface PhoneMusic {
+	granted: boolean;
+	folder: string;
+}
+export const phoneMusic = () => call<PhoneMusic>('phone_music');
+/** Asks for the permission (Android's own question), then adds the folder. */
+export const phoneMusicAsk = () => call<PhoneMusic>('phone_music_ask');
+/** Opens Onsa's page in the system settings. */
+export const phoneMusicSettings = () => call<void>('phone_music_settings');
 
 /** How much of the phone's screen the status and gesture bars cover, in CSS pixels (SPEC §15 A3). */
 export const phoneInsets = () =>
