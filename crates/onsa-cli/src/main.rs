@@ -184,6 +184,10 @@ struct OutputArgs {
     /// Open the device at this sample rate instead of its own.
     #[arg(long)]
     rate: Option<u32>,
+    /// Bit-perfect: follow each track's rate, change no sample, and use
+    /// exclusive mode on Windows.
+    #[arg(long)]
+    bit_perfect: bool,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -345,6 +349,7 @@ impl OutputArgs {
                 Some(rate) => OutputRate::Fixed(rate),
                 None => OutputRate::FollowDevice,
             },
+            bit_perfect: self.bit_perfect,
         }
     }
 }
@@ -804,9 +809,20 @@ fn play(
                 name,
                 sample_rate: rate,
                 channels,
+                direct,
+                bits,
+                refused_rate,
             }) => {
                 sample_rate = rate;
-                eprintln!("\r♪ output: {name} ({rate} Hz, {channels} ch)");
+                if let Some(refused) = refused_rate {
+                    eprintln!(
+                        "\r! not bit-perfect: the device does not run at {refused} Hz; \
+                         playing through the ordinary output at {rate} Hz"
+                    );
+                }
+                let bits = bits.map_or("float".to_string(), |bits| format!("{bits}-bit"));
+                let way = if direct { ", direct" } else { "" };
+                eprintln!("\r♪ output: {name} ({rate} Hz, {channels} ch, {bits}{way})");
                 eprintln!("\r♪ {}", describe(&dsp_settings, sample_rate));
             }
             Ok(Event::OutputLost { reason }) => {
