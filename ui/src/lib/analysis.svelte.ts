@@ -80,7 +80,7 @@ function strength(): ToneStrength {
 	const theme = activeTheme();
 	const prefs = settings.value;
 	if (!theme?.toneColor.enabled) return 'off';
-	if (prefs?.playback.powerSave) return 'off';
+	if (player.snapshot?.savingPower) return 'off';
 	return prefs?.display.toneColor ?? 'medium';
 }
 

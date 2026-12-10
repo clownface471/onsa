@@ -71,7 +71,7 @@
 	// Power saving stills whatever moves for its look alone (SPEC 9.1).
 	$effect(() => {
 		document.documentElement.dataset.onsaStill = String(
-			settings.value?.playback.powerSave ?? false
+			player.snapshot?.savingPower ?? settings.value?.playback.powerMode === 'on'
 		);
 	});
 

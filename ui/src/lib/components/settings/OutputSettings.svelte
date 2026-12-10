@@ -1,6 +1,6 @@
 <!-- Output & Quality (SPEC sections 3.3, 3.4 and 4.1). -->
 <script lang="ts">
-	import type { BufferChoice, Curve, Quality, RgMode } from '$lib/backend';
+	import type { BufferChoice, Curve, PowerMode, Quality, RgMode } from '$lib/backend';
 	import { db, rate, secondsLabel } from '$lib/format';
 	import { t } from '$lib/i18n/index.svelte';
 	import type { MessageKey } from '$lib/i18n/dictionary';
@@ -24,6 +24,11 @@
 		['low', 'buffer.low'],
 		['normal', 'buffer.normal'],
 		['large', 'buffer.large']
+	];
+	const powerModes: [PowerMode, MessageKey][] = [
+		['off', 'power.off'],
+		['on', 'power.on'],
+		['system', 'power.system']
 	];
 	const curves: [Curve, MessageKey][] = [
 		['equalPower', 'curve.equalPower'],
@@ -156,15 +161,25 @@
 				/>
 				{t('output.dither')}
 			</label>
-			<label class="check">
-				<input
-					type="checkbox"
-					checked={value.playback.powerSave}
-					onchange={(event) => updatePlayback({ powerSave: event.currentTarget.checked })}
-				/>
-				{t('output.powerSave')}
-			</label>
-			<p class="muted note">{t('output.powerSaveHint')}</p>
+			<div class="field-row">
+				<span>{t('output.powerSave')}</span>
+				<div class="chips">
+					{#each powerModes as [powerMode, label] (powerMode)}
+						<button
+							type="button"
+							class="chip"
+							aria-pressed={value.playback.powerMode === powerMode}
+							onclick={() => updatePlayback({ powerMode })}>{t(label)}</button
+						>
+					{/each}
+				</div>
+			</div>
+			<p class="muted note">
+				{t('output.powerSaveHint')}
+				{#if value.playback.powerMode === 'system' && player.snapshot?.savingPower}
+					{t('power.systemNow')}
+				{/if}
+			</p>
 		</section>
 
 		<section>

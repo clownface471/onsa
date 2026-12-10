@@ -305,7 +305,7 @@ const id = {
 	'output.dither': 'Dither TPDF untuk output 16-bit',
 	'output.powerSave': 'Mode hemat daya',
 	'output.powerSaveHint':
-		'Buffer besar, resampler cepat, meter dan visualizer lebih jarang digambar, dan warna nada dimatikan. Pengaturan buffer dan resampler di atas kembali berlaku saat mode ini dimatikan.',
+		'Buffer besar, meter dan visualizer lebih jarang digambar, warna nada dan dekorasi bergerak berhenti. Suara tidak berubah: resampler dan bit-perfect tetap seperti pilihan di atas. "Ikut sistem" menyala saat penghemat baterai sistem aktif.',
 	'output.matchSource': 'Samakan dengan sumber',
 	'output.matchSourceHint':
 		'Perangkat dibuka ulang mengikuti sample rate tiap lagu, kalau perangkatnya mendukung.',
@@ -317,6 +317,10 @@ const id = {
 	'quality.fast': 'Cepat',
 	'quality.balanced': 'Seimbang',
 	'quality.best': 'Terbaik',
+	'power.off': 'Mati',
+	'power.on': 'Nyala',
+	'power.system': 'Ikut sistem',
+	'power.systemNow': 'Penghemat baterai sistem sedang aktif, jadi hemat daya menyala.',
 	'buffer.low': 'Rendah',
 	'buffer.normal': 'Normal',
 	'buffer.large': 'Besar',
@@ -1101,7 +1105,7 @@ const id = {
 	'help.says.dither':
 		'Menambahkan desis yang sangat halus ketika suara dikecilkan ke 16-bit, supaya bagian yang paling pelan tidak terdengar kasar. Hanya berlaku untuk perangkat yang memang 16-bit.',
 	'help.says.powerSave':
-		'Mengurangi pekerjaan gambar bergerak seperti meter dan spektrum ketika jendela tidak terlihat, supaya baterai lebih awet.',
+		'Mengurangi pekerjaan yang hanya untuk mata, seperti meter, spektrum, dan dekorasi bergerak, supaya baterai lebih awet. Suara tidak berubah. Bisa dinyalakan terus, atau ikut penghemat baterai sistem.',
 	'help.says.crossfade':
 		'Berapa lama suara lagu lama dan lagu baru bertumpang tindih saat berganti. Nol berarti tidak ada tumpang tindih.',
 	'help.says.curve':
@@ -1737,7 +1741,7 @@ const en: Record<MessageKey, string> = {
 	'output.dither': 'TPDF dither for 16-bit output',
 	'output.powerSave': 'Power saving',
 	'output.powerSaveHint':
-		'The largest buffer, the cheapest resampler, meters and visualizer drawn less often, and no tone colour. The buffer and resampler above apply again once this is off.',
+		'The largest buffer, meters and visualizer drawn less often, and no tone colour or moving decoration. The sound stays the same: the resampler and bit-perfect stay as chosen above. "Follow the system" turns it on while the system battery saver is on.',
 	'output.matchSource': 'Match the source',
 	'output.matchSourceHint':
 		'The device reopens at each track\'s own sample rate, when it supports it.',
@@ -1749,6 +1753,10 @@ const en: Record<MessageKey, string> = {
 	'quality.fast': 'Fast',
 	'quality.balanced': 'Balanced',
 	'quality.best': 'Best',
+	'power.off': 'Off',
+	'power.on': 'On',
+	'power.system': 'Follow the system',
+	'power.systemNow': 'The system battery saver is on, so power saving is on.',
 	'buffer.low': 'Low',
 	'buffer.normal': 'Normal',
 	'buffer.large': 'Large',
@@ -2531,7 +2539,7 @@ const en: Record<MessageKey, string> = {
 	'help.says.dither':
 		'Adds a very fine hiss when the sound is brought down to 16 bits, so the quietest parts do not turn coarse. It only applies to devices that really are 16-bit.',
 	'help.says.powerSave':
-		'Does less drawing work — the meters and the spectrum — while the window is out of sight, so a battery lasts longer.',
+		'Does less of the work that only feeds the eye — meters, spectrum, moving decoration — so a battery lasts longer. The sound does not change. It can stay on, or follow the system battery saver.',
 	'help.says.crossfade':
 		'How long the old song and the new one overlap when one follows the other. Zero means no overlap at all.',
 	'help.says.curve':

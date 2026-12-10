@@ -275,6 +275,8 @@ export interface PlayerSnapshot {
 	signal: SignalPath;
 	outputError: boolean;
 	failedTrack: string | null;
+	/** Power is being saved right now, by choice or by the battery saver. */
+	savingPower: boolean;
 }
 
 export interface Position {
@@ -330,10 +332,13 @@ export interface PlaybackPrefs {
 	quality: Quality;
 	buffer: BufferChoice;
 	repeat: RepeatKind;
-	/** The largest buffer, the cheapest resampler, and less of everything
-	 * that only feeds the eye. */
-	powerSave: boolean;
+	/** When to save power: the largest buffer and less of everything that
+	 * only feeds the eye, never a change to the sound. */
+	powerMode: PowerMode;
 }
+
+/** `system` follows the system's own battery saver. */
+export type PowerMode = 'off' | 'on' | 'system';
 
 export interface Band {
 	kind: FilterType;
