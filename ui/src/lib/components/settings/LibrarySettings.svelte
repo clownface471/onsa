@@ -191,7 +191,7 @@
 		<section>
 			<h2 class="label">{t('phoneMusic.title')}</h2>
 			{#if music.granted && musicAdded}
-				<p class="note">{t('phoneMusic.reading', { folder: music.folder })}</p>
+				<p class="note">{t('phoneMusic.reading')}</p>
 				<p class="note muted">{t('phoneMusic.readOnly')}</p>
 			{:else if music.granted}
 				<p class="note muted">{t('phoneMusic.what')}</p>

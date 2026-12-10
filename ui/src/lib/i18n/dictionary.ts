@@ -382,13 +382,14 @@ const id = {
 	'librarySettings.folders': 'Folder library',
 	'phoneMusic.title': 'Musik di HP',
 	'phoneMusic.what':
-		'Onsa bisa membaca lagu di folder Musik HP ini, tanpa sinkron. Lagu di sana hanya dibaca: tag, nama berkas, dan lirik tidak pernah diubah.',
-	'phoneMusic.allow': 'Izinkan membaca folder Musik',
-	'phoneMusic.add': 'Tambahkan folder Musik ke library',
+		'Onsa bisa membaca semua lagu yang sudah ada di HP ini, tanpa sinkron. Nada dering, notifikasi, dan rekaman tidak ikut. Lagu-lagu itu hanya dibaca: tag, nama berkas, dan lirik tidak pernah diubah.',
+	'phoneMusic.allow': 'Izinkan membaca lagu di HP',
+	'phoneMusic.add': 'Tambahkan lagu di HP ke library',
 	'phoneMusic.refused':
-		'Izin ditolak. Onsa tetap jalan dengan lagu hasil sinkron. Untuk membaca folder Musik, beri izin "Musik dan audio" di pengaturan aplikasi.',
+		'Izin ditolak. Onsa tetap jalan dengan lagu hasil sinkron. Untuk membaca lagu di HP, beri izin "Musik dan audio" (Android 13 ke atas) atau "File dan media" (Android 10–12) di pengaturan aplikasi.',
 	'phoneMusic.settings': 'Buka pengaturan aplikasi',
-	'phoneMusic.reading': 'Onsa membaca {folder} dan memeriksanya lagi setiap kali dibuka.',
+	'phoneMusic.reading':
+		'Onsa membaca semua lagu di HP ini dan memeriksanya lagi setiap kali dibuka. Lagu yang juga dikirim laptop tampil sekali saja, sebagai salinan dari laptop.',
 	'phoneMusic.readOnly': 'Lagu di sana hanya dibaca. Edit tetap tersimpan di Onsa, tetapi tidak ditulis ke berkas.',
 	'librarySettings.add': 'Tambah folder…',
 	'librarySettings.rescan': 'Scan ulang',
@@ -1817,13 +1818,14 @@ const en: Record<MessageKey, string> = {
 	'librarySettings.folders': 'Library folders',
 	'phoneMusic.title': 'Music on this phone',
 	'phoneMusic.what':
-		"Onsa can read the songs in this phone's Music folder, without syncing. They are only read: tags, file names and lyrics are never changed.",
-	'phoneMusic.allow': 'Allow reading the Music folder',
-	'phoneMusic.add': 'Add the Music folder to the library',
+		'Onsa can read every song already on this phone, without syncing. Ringtones, notifications and recordings are left out. The songs are only read: tags, file names and lyrics are never changed.',
+	'phoneMusic.allow': 'Allow reading the songs on this phone',
+	'phoneMusic.add': 'Add the songs on this phone to the library',
 	'phoneMusic.refused':
-		'Permission refused. Onsa keeps working with synced songs. To read the Music folder, allow "Music and audio" in the app settings.',
+		'Permission refused. Onsa keeps working with synced songs. To read the songs on this phone, allow "Music and audio" (Android 13 and later) or "Files and media" (Android 10–12) in the app settings.',
 	'phoneMusic.settings': 'Open app settings',
-	'phoneMusic.reading': 'Onsa reads {folder} and looks at it again every time it opens.',
+	'phoneMusic.reading':
+		"Onsa reads every song on this phone and looks again every time it opens. A song the laptop also sent shows once, as the laptop's copy.",
 	'phoneMusic.readOnly': 'Songs there are only read. Edits stay in Onsa but are not written to the files.',
 	'librarySettings.add': 'Add folder…',
 	'librarySettings.rescan': 'Rescan',
