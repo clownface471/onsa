@@ -3115,6 +3115,13 @@ tampilan, 0 temuan.
   sesudah sinkron, lagu itu tampil sekali sebagai salinan laptop dan berkas HP tetap ada;
   sinkron tanpa perubahan: 0 diunduh, tetap sekali; laptop menarik lagunya: salinan laptop
   terhapus, salinan HP tampil lagi (`ok`), berkas HP utuh.
+- Duplikat bertag (susulan, berkas dibuat dengan ffmpeg): `phone pagi.mp3` di HP (10 dtk, "Uji
+  Tag" / "Pagi Tag" / "Album A") dan `laptop pagi.flac` di laptop (11,2 dtk, tag sama dengan huruf
+  besar-kecil berbeda): sesudah sinkron tampil sekali, salinan laptop; laptop menariknya: salinan
+  HP tampil lagi, berkasnya utuh. Kasus negatif: `Senja Tag` di "Album B" (HP) dan "Album C"
+  (laptop) tampil dua kali.
+- Bug lama A4 yang ketemu saat uji: menyalakan server sinkron laptop yang sudah menyala membuat
+  server itu tak terjangkau (port lama belum dilepas). Sekarang permintaan itu dibiarkan saja.
 
 **Tertunda**:
 - **Android 13 belum diuji.** System image resmi `system-images;android-33;google_apis;x86_64`
