@@ -2036,3 +2036,33 @@ aplikasi.
   loopback memakai berkas 16-bit; kebenaran 24-bit dibuktikan dengan tes mesin offline. Bukti di
   DAC sungguhan (Tanchjim Bunny DSP) ada di `docs/uji-hp.md`, supaya keluaran bawaan pemilik
   proyek tidak direbut saat uji otomatis.
+
+## 2026-12-10 · A6: bit-perfect lewat DAC USB di Android
+
+- **Konteks**: A6 dibangun di atas mesin bit-perfect M11. SPEC menulis pilihannya tidak tampil di
+  Android lama, sedangkan permintaan pemilik proyek meminta strip menyebut alasan di bawah Android
+  14. Pemilik proyek memilih (2026-12-10): **sakelar tampil di semua HP**.
+- **Keputusan**:
+  - Saat Bit-perfect menyala, keluaran HP memakai AAudio sendiri (`output/aaudio.rs`, crate `ndk`
+    0.9 yang sudah ada di pohon lewat cpal, kini dependensi langsung dengan `api-level-29`) dengan
+    format 32-bit, 24-bit packed, float, lalu 16-bit. Mati: tetap lewat cpal seperti sebelumnya.
+  - Setiap kali perangkat dibuka untuk sebuah lagu, mesin bertanya ke sisi Kotlin (`bitPerfect`
+    lewat `set_router`). Di Android 14+ dengan DAC USB, Kotlin memilih `AudioMixerAttributes`
+    ber-perilaku `MIXER_BEHAVIOR_BIT_PERFECT` untuk rate lagu dan stereo (format bulat terlebar
+    dulu), memanggil `setPreferredMixerAttributes`, dan stream AAudio dibuka tepat dengan format,
+    rate, dan id perangkat itu.
+  - Bila tidak bisa, Onsa memutar lewat mixer Android **di rate mixer itu sendiri** (resample
+    Onsa terlihat; mixer Android tidak pernah me-resample diam-diam), dan menyebut alasannya:
+    `android` (di bawah 14), `noDac`, `rate` (DAC tidak punya mixer bit-perfect di rate lagu,
+    misalnya 192 kHz di Bunny), atau `mixer` (Android menolak).
+  - Mixer bit-perfect dilepas (`clearPreferredMixerAttributes`) saat sakelar dimatikan, saat rate
+    berikutnya tidak didukung, dan saat Onsa ditutup, supaya suara lain terdengar lagi.
+  - Di HP, strip sinyal tidak tampil; tanda Bit-perfect/Bukan bit-perfect ada di baris format dan
+    di "Detail sinyal" Now Playing, dan di Pengaturan → Output.
+  - **DAC dicabut**: stream AAudio putus, mesin membuka ulang ke speaker (mulai dari hening dengan
+    micro-fade), dan perilaku A3 tetap: Android mengirim "becoming noisy", Onsa berhenti (pause).
+    Jadi tidak ada suara keras tiba-tiba; tekan putar untuk lanjut di speaker. Speaker memakai
+    volume Android-nya sendiri, terpisah dari volume DAC.
+- **Batas yang diketahui**: DAC yang dicolok di tengah lagu (tanpa stream putus) baru dipakai
+  bit-perfect mulai lagu berikutnya. Emulator tidak punya perangkat USB, jadi jalur mixer
+  bit-perfect hanya diuji di HP sungguhan (`docs/uji-hp.md`, bagian A6).

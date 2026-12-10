@@ -3063,3 +3063,25 @@ Rinciannya di DECISIONS dengan tanggal yang sama. Decoder Opus belum (sisa M11).
   Window "Sync tertutup transport" sudah ada sebelumnya dan baru terlihat karena ada lagu dimuat).
 
 Tertunda: uji dengan DAC Bunny di laptop (`docs/uji-hp.md`, bagian M11), decoder Opus, A6.
+
+## 2026-12-10 · A6: DAC USB bit-perfect di Android
+
+Rinciannya di DECISIONS dengan tanggal yang sama.
+
+- `onsa-audio`: keluaran AAudio 32/24/float/16-bit (`output/aaudio.rs`), `set_router` untuk sisi
+  platform, alasan `why_not_direct` di `OutputOpened`; `quantize` pindah ke `output/pcm.rs`.
+- Plugin HP: command Kotlin `bitPerfect` dan `endBitPerfect` (`AudioMixerAttributes`, Android 14).
+- Shell: `android/audio.rs` menyambungkan mesin ke plugin; sakelar dimatikan melepas mixer.
+- `onsa-core`: alasan platform masuk ke `SignalPath.bitPerfect`; backend HP bernama "AAudio".
+- UI: sakelar Bit-perfect juga di HP (dengan penjelasan khusus HP); Now Playing menyebut
+  Bit-perfect/Bukan bit-perfect di baris format dan di Detail sinyal.
+
+**Uji emulator** (`onsa-api34`, APK debug x86_64; tanpa DAC USB):
+- Bit-perfect menyala, berkas 44,1 dan 96 kHz: AAudio terbuka **32-bit** di 48 kHz, resample
+  terlihat (96 → 48 kHz), alasan "Tidak ada DAC USB: lewat mixer Android" di Detail sinyal dan
+  di Pengaturan → Output.
+- Sakelar dimatikan dari halaman Onsa: kembali ke keluaran cpal (float), tanpa tanda bit-perfect.
+- `layout-check --phone` dengan bit-perfect menyala dan lagu dimuat: 204 tampilan, 0 temuan.
+
+Tertunda ke sesi uji HP sungguhan dengan Bunny (`docs/uji-hp.md`, bagian A6): mixer bit-perfect
+Android 14, 192 kHz ditolak, DAC dicabut dan dicolok, Android 13.

@@ -126,4 +126,24 @@ tidak dipakai.
 | M.7 | Cabut Bunny saat memutar, lalu colok lagi. | Onsa tidak macet; keluaran pindah ke perangkat lain atau berhenti, dan kembali ke Bunny sesudah dicolok (bila Bunny yang dipilih). | | |
 | M.8 | Matikan Bit-perfect. | Strip kembali menampilkan ReplayGain, EQ, limiter; volume Onsa bekerja lagi; browser bisa bersuara bersamaan. | | |
 
-Langkah Bunny di HP (Android 14, A6) ditambahkan begitu A6 selesai.
+Langkah Bunny di HP ada di bagian A6.
+
+## A6 · Bit-perfect di HP dengan Tanchjim Bunny DSP
+
+Butuh HP Android 14 atau lebih baru, Bunny, dan tiga berkas di folder Musik HP: satu 44,1 kHz,
+satu 24-bit/96 kHz, satu 192 kHz. Kecilkan volume HP dulu. "Detail sinyal" ada di Now Playing
+(tombol di atas sampul).
+
+| No | Langkah | Yang seharusnya terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 6.1 | Tanpa Bunny: Pengaturan → Output, nyalakan **Bit-perfect**. Putar lagu 96 kHz. | Lagu terdengar dari speaker. Pengaturan dan Detail sinyal: "Tidak ada DAC USB: lewat mixer Android" berwarna jingga; Resample 96 → 48 kHz (atau rate speaker HP). | | |
+| 6.2 | Colok Bunny, putar lagu 24/96 dari awal. | Detail sinyal: "Bit-perfect", Keluaran "AAudio · TANCHJIM BUNNY DSP · 96 kHz", tanpa baris Resample. | | |
+| 6.3 | Putar lagu 44,1 kHz. | Tetap "Bit-perfect", keluaran 44,1 kHz. Pergantian lagu bersih. | | |
+| 6.4 | Putar lagu 192 kHz. | Jingga: "Perangkat tidak mendukung 192 kHz: keluaran biasa, di-resample ke …". Lagu tetap terdengar dari Bunny. | | |
+| 6.5 | Lanjut ke lagu 44,1 kHz lagi. | Kembali "Bit-perfect". | | |
+| 6.6 | Saat bit-perfect, nyalakan EQ +12 dB di satu band dan geser volume Onsa. | Suara tidak berubah (keduanya dilewati). | | |
+| 6.7 | Saat bit-perfect, minta notifikasi berbunyi (mis. kirim pesan ke HP sendiri). | Catat apa yang terjadi: Android biasanya membisukan atau menahan suara lain selama mixer bit-perfect dipakai. | | |
+| 6.8 | Cabut Bunny saat lagu diputar. | Onsa tidak macet dan berhenti (pause) tanpa suara keras dari speaker. Tekan putar: lagu lanjut dari speaker dengan volume speaker biasa, dan Detail sinyal menulis "Tidak ada DAC USB". | | |
+| 6.9 | Colok Bunny lagi, putar lagu berikutnya. | Kembali "Bit-perfect" lewat Bunny. | | |
+| 6.10 | Matikan Bit-perfect. | Tanda bit-perfect hilang; notifikasi dan aplikasi lain terdengar normal lagi; volume Onsa bekerja. | | |
+| 6.11 | (Bila ada) HP Android 13 atau lebih lama dengan Bunny: nyalakan Bit-perfect, putar lagu 96 kHz. | Sakelar ada; lagu terdengar dari Bunny; jingga: "Android di bawah 14 tidak punya mixer bit-perfect: lewat mixer Android". | | |

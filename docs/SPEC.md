@@ -725,9 +725,9 @@ Sebelum A7. Aplikasi mencatat sendiri jumlah putar, terakhir diputar, dan rating
 **Selesai bila:** lagu di folder Musik HP muncul di library tanpa sinkron, lagu baru terdeteksi saat Onsa dibuka, dan izin yang ditolak menampilkan penjelasan tanpa membuat aplikasi macet.
 
 #### A6. DAC USB bit-perfect (Android 14 ke atas)
-- Lewat API Android untuk keluaran USB tanpa pencampuran (Kotlin). Di Android yang lebih tua, pilihannya tidak tampil.
+- Lewat API Android untuk keluaran USB tanpa pencampuran (Kotlin). ~~Di Android yang lebih tua, pilihannya tidak tampil.~~ Diubah pemilik proyek 2026-12-10: pilihannya tampil di semua HP; di Android yang lebih tua atau tanpa DAC, lagu tetap diputar 24/32-bit dan strip menyebut alasannya.
 
-**Selesai bila:** dengan DAC USB di Android 14, strip jalur sinyal menyebut bit-perfect untuk berkas 24/96, dan sample rate perangkat mengikuti lagu; di Android 13 pilihannya tidak ada.
+**Selesai bila:** dengan DAC USB di Android 14, strip jalur sinyal menyebut bit-perfect untuk berkas 24/96, dan sample rate perangkat mengikuti lagu; di Android 13 strip menyebut "Bukan bit-perfect" beserta alasannya.
 
 #### A7. Rilis Android
 - APK rilis bertanda tangan. Kunci tanda tangan disimpan di secret CI, tidak pernah di repo. Distribusinya (unduhan langsung di halaman rilis, F-Droid, atau Play Store) diputuskan pemilik proyek (§16).
