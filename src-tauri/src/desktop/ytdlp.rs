@@ -180,22 +180,21 @@ fn read_probe(printed: &str, asked: &str) -> Option<Probe> {
     })
 }
 
-/// The formats Onsa asks for, in order of preference.
-///
-/// Only formats Onsa can actually play are named, and there is deliberately
-/// no `/bestaudio` at the end: without one, a site that has nothing but
-/// Opus is refused before anything is fetched, and the listener is told.
-/// With one, a file Onsa cannot decode would land on the disk and then
-/// quietly fail to appear in the library, which is worse than a refusal.
-///
-/// Opus is what changes in v1.1 (M11), here and in the decoder.
-pub const WANTED: &str = "bestaudio[ext=m4a]/bestaudio[ext=mp3]/bestaudio[ext=aac]";
+/// The format Onsa asks for: the best audio the site has (SPEC §7). With
+/// ffmpeg, yt-dlp extracts it to a file Onsa plays and reads tags from
+/// (`.opus`, `.m4a`, ...), since Onsa decodes Opus (M11).
+pub const WANTED: &str = "bestaudio";
+
+/// Without ffmpeg nothing is extracted and the file lands as the site keeps
+/// it. A WebM would play but its tags cannot be read, so it would sit in the
+/// library as failed; only containers that work as they are are asked for,
+/// and a site with nothing else is refused before anything is fetched.
+pub const WANTED_AS_IS: &str = "bestaudio[ext=m4a]/bestaudio[ext=mp3]/bestaudio[ext=aac]";
 
 /// The arguments one download is run with (SPEC §7.2).
 ///
 /// Built here, in one place, so what Onsa asks of yt-dlp can be read at a
-/// glance — and so the format priority that has to change in M11 is a single
-/// line rather than a search.
+/// glance.
 pub fn arguments(
     url: &str,
     format: Format,
@@ -220,7 +219,7 @@ pub fn arguments(
     // does not say why. So Onsa asks for what it can have: the audio as the
     // site already keeps it, and nothing written into it.
     args.push("-f".into());
-    args.push(WANTED.into());
+    args.push(if ffmpeg.is_some() { WANTED } else { WANTED_AS_IS }.into());
     if let Some(found) = ffmpeg {
         args.push("--embed-metadata".into());
         args.push("--embed-thumbnail".into());
@@ -902,10 +901,8 @@ mod tests {
             words.contains(&"--no-playlist".to_string()),
             "one at a time"
         );
-        // Only formats Onsa can play, and no `bestaudio` to fall back to
-        // one it cannot. That is what changes in v1.1 (SPEC §7.2).
-        assert!(words.contains(&WANTED.to_string()));
-        assert!(!WANTED.contains("/bestaudio\""), "nothing catches all");
+        // The best audio, whatever its container (SPEC §7.2, after M11).
+        assert!(words.contains(&"bestaudio".to_string()));
         assert_eq!(
             words.last().map(String::as_str),
             Some("https://example.com/watch?v=abc"),
@@ -929,8 +926,8 @@ mod tests {
             assert!(!words.contains(&needs_it.to_string()), "{needs_it}");
         }
         assert!(
-            words.contains(&WANTED.to_string()),
-            "the audio is still asked for"
+            words.contains(&WANTED_AS_IS.to_string()),
+            "the audio is still asked for, in a container that works as it is"
         );
     }
 
