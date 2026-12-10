@@ -2099,3 +2099,31 @@ aplikasi.
 - **Batas yang diketahui**: berkas yang belum diindeks MediaStore (mis. disalin dengan cara yang
   tidak memicu pemindaian media) belum terlihat sampai Android mengindeksnya. Lagu tersembunyi
   yang ada di playlist buatan HP keluar dari playlist itu.
+
+## 2026-12-10 · Decoder Opus (M11): libopus lewat `audiopus_sys`
+
+- **Konteks**: SPEC §3.2 meminta decoder Opus lewat binding libopus (`opus`/`audiopus`) yang
+  disambungkan ke demuxer OGG/WebM symphonia. Pemilik proyek memilih libopus lewat audiopus dan
+  memintanya di desktop **dan** HP sekaligus (2026-12-10).
+- **Keputusan**:
+  - Dipakai `audiopus_sys` 0.2.2 langsung (lisensi ISC), bukan `audiopus`: satu-satunya
+    `audiopus` yang memakai sys 0.2 masih 0.3.0-rc, dan yang dibutuhkan hanya tiga fungsi
+    (`create`, `decode_float`, `destroy`). `audiopus_sys` 0.1 tidak dipakai karena di Windows ia
+    menautkan `.lib` siap pakai yang ikut di crate, dan di Android tidak bisa dibangun dari host
+    Windows.
+  - Fitur `static`: libopus dibangun dari sumber bawaan crate dengan CMake dan ditautkan statis di
+    semua OS, jadi paket `.deb` dan APK tidak butuh libopus dari sistem. Alat build bertambah satu:
+    CMake (README). Di laptop ini dipakai CMake 3.22.1 dari Android SDK (dl.google.com, lewat
+    `sdkmanager`) dengan generator Ninja, karena CMake 3.22 belum mengenal Visual Studio 2026.
+  - `audiopus_sys` selalu dioptimasi, juga di build debug (`profile.dev.package`): build Debug
+    libopus menautkan C runtime debug MSVC, yang tidak cocok dengan biner Rust.
+  - Decoder didaftarkan di registri codec milik Onsa (codec bawaan symphonia ditambah Opus).
+    Hanya mono dan stereo (mapping family 0), yang ditulis yt-dlp dan encoder musik; surround
+    ditandai gagal decode.
+  - Gapless: symphonia 0.6 tidak menerapkan pre-skip Opus (timestamp OGG mulai di 0 tanpa trim)
+    dan menghitung panjang OGG dari granule terakhir yang masih menyertakan pre-skip. Decoder
+    membuang frame sebelum titik awal (pre-skip dibaca dari OpusHead), dan panjang lagu OGG
+    dikurangi pre-skip. Hasilnya sama persis dengan decoder acuan ffmpeg.
+  - WebM: diputar, tetapi padding di ujungnya (≤ 20 ms) belum dipotong karena demuxer MKV
+    symphonia tidak membaca DiscardPadding. yt-dlp menulis `.opus` (OGG) setiap kali ffmpeg ada,
+    jadi ini hanya mengenai unduhan tanpa ffmpeg.

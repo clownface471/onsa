@@ -122,7 +122,7 @@ WSL-nya versi 2 dan sudah diperbarui (`wsl --update`); WSLg tidak ada di WSL 1.
 
 ## Membangun dan menjalankan
 
-Semua sistem: Rust stable (dengan `rustfmt` dan `clippy`) dan Node.js 24 atau lebih baru.
+Semua sistem: Rust stable (dengan `rustfmt` dan `clippy`), Node.js 24 atau lebih baru, dan **CMake** 3.x di PATH (libopus, decoder Opus, dibangun dari sumbernya saat build). Di Windows, set `CMAKE_GENERATOR=Ninja` bila CMake-nya lebih lama dari Visual Studio yang terpasang.
 
 Windows 10/11: Microsoft C++ Build Tools (workload "Desktop development with C++") dan WebView2 Runtime, yang sudah ada di Windows 11.
 
@@ -131,7 +131,7 @@ Linux (nama paket Debian/Ubuntu):
 ```sh
 sudo apt install build-essential curl wget file pkg-config libssl-dev \
   libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev \
-  libasound2-dev
+  libasound2-dev cmake
 ```
 
 `libasound2-dev` dipakai output audio; di sistem PipeWire atau PulseAudio, suaranya lewat lapisan kompatibilitas ALSA mereka.
