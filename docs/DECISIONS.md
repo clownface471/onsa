@@ -2066,3 +2066,36 @@ aplikasi.
 - **Batas yang diketahui**: DAC yang dicolok di tengah lagu (tanpa stream putus) baru dipakai
   bit-perfect mulai lagu berikutnya. Emulator tidak punya perangkat USB, jadi jalur mixer
   bit-perfect hanya diuji di HP sungguhan (`docs/uji-hp.md`, bagian A6).
+
+## 2026-12-10 · A5 diperluas: semua lagu di HP lewat MediaStore, tanpa duplikat
+
+- **Konteks**: A5 versi 2026-12-09 hanya membaca folder `Music` HP. Pemilik proyek meminta semua
+  lagu di HP lewat MediaStore, dan memutuskan (2026-12-10): **semua musik di HP**; bila lagu yang
+  sama ada di HP dan dikirim laptop, **salinan laptop yang tampil**; dua berkas dianggap sama bila
+  **artis, judul, dan album sama** (tanpa beda huruf besar-kecil) **dan durasi selisih ≤ 2 detik**,
+  atau, untuk berkas tanpa tag, nama berkas (tanpa ekstensi) dan durasi sama.
+- **Keputusan**:
+  - Lagu HP masuk sebagai satu folder library, `/storage` (penyimpanan HP dan kartu SD). Isinya
+    **tidak ditelusuri**: daftar berkasnya diambil dari MediaStore (`IS_MUSIC != 0`, semua volume)
+    setiap kali library dipindai (`Library::list_folder`). Nada dering, notifikasi, rekaman, dan
+    pesan suara tidak ikut. Folder itu juga tidak diawasi watcher; lagu baru terdeteksi saat Onsa
+    dibuka (dan sesudah sinkron).
+  - Berkas tetap dibaca lewat path (sudah cukup sejak Android 11 dengan izin media), jadi pemindai
+    dan pemutar tidak berubah. Pengecualian subfolder yang sudah ada tetap berlaku.
+  - Duplikat: sesudah folder HP dipindai, salinan HP yang cocok dengan lagu kiriman laptop
+    (`sync_files`) dikeluarkan dari library dan dicatat di tabel baru `hidden_copies` (migrasi
+    V10) beserta tag dan durasinya, supaya tidak dibaca ulang setiap pindai. Bila salinan laptop
+    hilang (laptop menariknya lewat sinkron), catatan itu dilepas dan salinan HP tampil lagi pada
+    pindai berikutnya. Berkasnya tidak pernah disentuh. Sesudah sinkron selesai, library dipindai
+    ulang supaya duplikat langsung tersembunyi.
+  - Statistik dan rating salinan HP yang tersembunyi tidak dipertahankan: yang berlaku milik
+    salinan laptop.
+  - Sinkron tidak bisa menghapus lagu milik HP: penghapusan sinkron hanya menyentuh berkas yang
+    tercatat di `sync_files` dan berada di dalam folder sinkron (`local_path` menolak `..`). Tes
+    baru memastikan berkas HP tetap ada sesudah laptop menarik salinannya.
+  - Izin: tidak diminta otomatis. Hanya ketika pengguna mengetuk "Izinkan"; bila sudah ditolak
+    permanen, Android tidak menampilkan dialog lagi dan Onsa hanya menampilkan cara memberi izin.
+  - Folder `Music` versi lama (hanya pernah ada di emulator) dilepas saat Onsa dibuka.
+- **Batas yang diketahui**: berkas yang belum diindeks MediaStore (mis. disalin dengan cara yang
+  tidak memicu pemindaian media) belum terlihat sampai Android mengindeksnya. Lagu tersembunyi
+  yang ada di playlist buatan HP keluar dari playlist itu.

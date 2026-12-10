@@ -3085,3 +3085,39 @@ Rinciannya di DECISIONS dengan tanggal yang sama.
 
 Tertunda ke sesi uji HP sungguhan dengan Bunny (`docs/uji-hp.md`, bagian A6): mixer bit-perfect
 Android 14, 192 kHz ditolak, DAC dicabut dan dicolok, Android 13.
+
+## 2026-12-10 · A5 diperluas: semua lagu di HP, tanpa duplikat
+
+Rinciannya di DECISIONS dengan tanggal yang sama ("A5 diperluas").
+
+- `onsa-library`: folder yang isinya diambil dari daftar (`Library::list_folder`), bukan dari
+  penelusuran; migrasi V10 `hidden_copies`; fungsi SQL `onsa_stem`; salinan HP yang sama dengan
+  lagu kiriman laptop disembunyikan dan tampil lagi saat salinan laptop ditarik.
+- `onsa-core`: folder berdaftar tidak diawasi watcher.
+- Plugin HP: perintah `musicFiles` (MediaStore, `IS_MUSIC`, semua volume, kosong tanpa izin).
+- `src-tauri`: folder `/storage` memakai daftar MediaStore; folder `Music` versi lama dilepas;
+  library dipindai ulang sesudah sinkron.
+- Antarmuka: teks "Musik di HP" menyebut semua lagu di HP dan nama izin per versi Android.
+
+**Pemeriksaan**: `cargo fmt` bersih; clippy workspace dan clippy Android bersih;
+`cargo test --workspace` lulus (termasuk tes baru folder berdaftar + duplikat); tes patokan lulus
+dengan pembaruan yang disengaja (skema versi 10, satu tipe IPC); `npm run check` 0/0; tes
+antarmuka 57 lulus; `cargo deny check licenses` lulus. Pemeriksa tata letak HP di emulator: 204
+tampilan, 0 temuan.
+
+**Uji emulator Android 14** (`onsa-api34`):
+- Izin diberikan (`pm grant`): 9 lagu, termasuk satu di `Download`; nada dering di `Ringtones`
+  tidak ikut.
+- Izin ditolak permanen (`pm revoke` + `user-fixed`): dialog tidak muncul lagi, Onsa tetap jalan,
+  lagu HP berstatus hilang, pesan cara memberi izin tampil. Izin diberikan lagi: semua kembali `ok`.
+- Duplikat (uji 5.9–5.11, laptop = build uji di mesin ini, HP menyambung manual ke
+  `10.0.2.2:52741` seperti A4; lagu `301 Song 301.wav` disalin dari HP ke library laptop):
+  sesudah sinkron, lagu itu tampil sekali sebagai salinan laptop dan berkas HP tetap ada;
+  sinkron tanpa perubahan: 0 diunduh, tetap sekali; laptop menarik lagunya: salinan laptop
+  terhapus, salinan HP tampil lagi (`ok`), berkas HP utuh.
+
+**Tertunda**:
+- **Android 13 belum diuji.** System image resmi `system-images;android-33;google_apis;x86_64`
+  (dl.google.com, lewat `sdkmanager`) sedang diunduh; unduhan pertama terputus di 18%. Uji A5
+  dan alasan A6 "android" di Android 13 menyusul.
+- Langkah HP sungguhan di `docs/uji-hp.md` (5.1–5.11).

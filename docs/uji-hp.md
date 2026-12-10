@@ -91,21 +91,25 @@ Bila ada, satu HP Android 10 dan satu HP Android 14.
 | 7.4 | Pasang APK rilis versi berikutnya di atasnya (tanpa mencopot). | Terpasang sebagai pembaruan; lagu, rating, dan pasangan laptop tetap ada. | | |
 | 7.5 | Di Android 10 dengan WebView lama (kurang dari 111), buka Onsa. | Halaman "Perbarui Android System WebView", bukan layar kosong. | | |
 
-## A5 · Folder Musik HP
+## A5 · Lagu yang sudah ada di HP
 
-Siapkan dulu: beberapa lagu (sebaiknya ada yang bersampul di dalam tag dan ada `.lrc` di
-sampingnya) di folder `Music` HP, disalin lewat kabel atau aplikasi berkas.
+Siapkan dulu: beberapa lagu di folder `Music` HP dan satu di `Download` (sebaiknya ada yang
+bersampul di dalam tag), disalin lewat kabel. Untuk 5.9–5.11: satu lagu yang **juga** ada di
+library laptop, dengan tag artis/judul/album yang sama.
 
 | No | Langkah | Yang seharusnya terjadi | Hasil | Catatan |
 |---|---|---|---|---|
-| 5.1 | Pengaturan → Library → "Musik di HP" → "Izinkan membaca folder Musik". | Dialog izin Android "Musik dan audio" muncul. | | |
-| 5.2 | Pilih **Jangan izinkan**. | Teks jingga "Izin ditolak…" dan tombol "Buka pengaturan aplikasi"; Onsa tidak macet. | | |
-| 5.3 | Ketuk "Buka pengaturan aplikasi", beri izin "Musik dan audio", kembali ke Onsa. | Bagian itu berganti ke "Tambahkan folder Musik ke library". Ketuk: lagu di folder Musik muncul di library. | | |
-| 5.4 | Putar satu lagu dari folder Musik. | Terputar; sampul dalam tag tampil. Catat apakah `.lrc` di sampingnya terbaca. | | |
-| 5.5 | Tutup Onsa, salin satu lagu baru ke folder Musik, buka Onsa. | Lagu baru muncul tanpa menekan apa pun. | | |
-| 5.6 | Buka editor lagu dari folder Musik, ubah judul, tekan "Tulis ke berkas". | Pesan "hanya dibaca"; berkasnya tidak berubah (cek nama dan tag di laptop). | | |
-| 5.7 | Cabut izin di pengaturan Android, buka Onsa. | Lagu dari folder Musik berstatus hilang, rating tetap; Onsa tidak macet. Beri izin lagi: lagunya kembali. | | |
-| 5.8 | (Bila ada) HP Android 10: ulangi 5.1–5.5. | Sama; izinnya bernama "Penyimpanan". | | |
+| 5.1 | Pengaturan → Library → "Musik di HP" → "Izinkan membaca lagu di HP". | Dialog izin Android "Musik dan audio" muncul. | | |
+| 5.2 | Pilih **Jangan izinkan**. | Teks jingga "Izin ditolak…" dan tombol "Buka pengaturan aplikasi"; Onsa tidak macet. Ketuk "Izinkan" sekali lagi: catat apakah dialog muncul lagi (Android biasanya berhenti bertanya sesudah dua kali ditolak). | | |
+| 5.3 | Ketuk "Buka pengaturan aplikasi", beri izin "Musik dan audio", kembali ke Onsa. | Bagian itu berganti ke "Tambahkan lagu di HP ke library". Ketuk: lagu di `Music` **dan** `Download` muncul; nada dering dan rekaman suara tidak. | | |
+| 5.4 | Putar satu lagu dari HP. | Terputar; sampul dalam tag tampil. | | |
+| 5.5 | Tutup Onsa, salin satu lagu baru ke HP lewat kabel, buka Onsa. | Lagu baru muncul tanpa menekan apa pun. | | |
+| 5.6 | Buka editor lagu milik HP, ubah judul, tekan "Tulis ke berkas". | Pesan "hanya dibaca"; berkasnya tidak berubah (cek di laptop). | | |
+| 5.7 | Cabut izin di pengaturan Android, buka Onsa. | Lagu milik HP berstatus hilang, lagu sinkron tetap bisa diputar; Onsa tidak macet. Beri izin lagi: lagunya kembali. | | |
+| 5.8 | (Bila ada) HP Android 10–12: ulangi 5.1–5.5. | Sama; izinnya bernama "File dan media" atau "Penyimpanan". | | |
+| 5.9 | Sinkronkan dengan laptop (lagu dari persiapan ikut terkirim). | Lagu itu tampil **sekali** di library HP, dengan editan/rating dari laptop. | | |
+| 5.10 | Di laptop, keluarkan lagu itu dari sinkron, lalu sinkronkan lagi. | Salinan milik HP tampil lagi (sekali); berkas milik HP **tidak terhapus** (cek di aplikasi berkas). | | |
+| 5.11 | Sinkronkan lagi tanpa perubahan apa pun. | Tidak ada lagu milik HP yang hilang dari library atau dari penyimpanan. | | |
 
 
 ## M11 · Bit-perfect di laptop dengan Tanchjim Bunny DSP
