@@ -204,6 +204,11 @@ fn level_with(replaygain: ReplayGainMode, items: Vec<QueueItem>, limiter: bool) 
 #[test]
 fn replaygain_follows_the_tags() {
     if Command::new("ffmpeg").arg("-version").output().is_err() {
+        // CI sets this: there, no ffmpeg is a failure, not a skip.
+        assert!(
+            std::env::var_os("ONSA_REQUIRE_FFMPEG").is_none(),
+            "ffmpeg is not on PATH, and this run requires it"
+        );
         eprintln!("skipping: ffmpeg is not on PATH, so no tagged FLAC can be made");
         return;
     }

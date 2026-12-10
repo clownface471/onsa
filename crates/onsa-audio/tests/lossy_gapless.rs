@@ -58,9 +58,12 @@ fn ffmpeg() -> Command {
     command
 }
 
-/// Whether ffmpeg is on PATH and has `encoder`.
+/// Whether ffmpeg is on PATH and has `encoder`. CI sets `ONSA_REQUIRE_FFMPEG`,
+/// where a missing encoder fails the test instead of skipping it.
 fn has_encoder(encoder: &str) -> bool {
+    let required = std::env::var_os("ONSA_REQUIRE_FFMPEG").is_some();
     let Ok(output) = ffmpeg().args(["-hide_banner", "-encoders"]).output() else {
+        assert!(!required, "ffmpeg is not on PATH, and this run requires it");
         eprintln!("skipping: ffmpeg is not on PATH, so no {encoder} fixture can be made");
         return false;
     };
@@ -68,6 +71,10 @@ fn has_encoder(encoder: &str) -> bool {
         .lines()
         .any(|line| line.split_whitespace().nth(1) == Some(encoder));
     if !listed {
+        assert!(
+            !required,
+            "ffmpeg has no {encoder} encoder, and this run requires it"
+        );
         eprintln!("skipping: this ffmpeg has no {encoder} encoder");
     }
     listed
