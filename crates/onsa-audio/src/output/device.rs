@@ -71,6 +71,8 @@ enum Running {
     Shared(Stream),
     #[cfg(windows)]
     Exclusive(super::wasapi::Exclusive),
+    #[cfg(target_os = "android")]
+    Wide(super::aaudio::Stream),
 }
 
 /// A running device stream. Dropping it stops the stream.
@@ -89,8 +91,10 @@ pub struct DeviceOutput {
     /// Bits of each sample that carry audio; `None` for float.
     pub bits: Option<u32>,
     /// Nothing sits between Onsa and the hardware: WASAPI exclusive mode,
-    /// or an ALSA `hw:` device.
+    /// an ALSA `hw:` device, or Android's bit-perfect mixer.
     pub direct: bool,
+    /// Why a bit-perfect output is not direct, when the platform said.
+    pub reason: Option<&'static str>,
 }
 
 /// Lists the output devices of the default host.
@@ -228,6 +232,7 @@ pub fn open_device(
                                 },
                                 bits: Some(bits),
                                 direct: true,
+                                reason: None,
                             },
                             producer,
                             port,
@@ -242,6 +247,40 @@ pub fn open_device(
                 tracing::warn!("exclusive mode is not available ({error}); using shared mode")
             }
         }
+    }
+
+    #[cfg(target_os = "android")]
+    if bit_perfect {
+        let wanted = match rate {
+            OutputRate::Fixed(rate) => Some(rate),
+            _ => None,
+        };
+        let opened = super::aaudio::open(wanted, on_fault)?;
+        let (stage, producer, port) = plumbing(
+            opened.sample_rate,
+            opened.channels,
+            opened.bits,
+            buffer_seconds,
+            &params,
+            shared,
+        );
+        let device = DeviceOutput {
+            name: opened.name.clone().unwrap_or(name),
+            id,
+            sample_rate: opened.sample_rate,
+            channels: opened.channels,
+            sample_format: match opened.bits {
+                Some(16) => SampleFormat::I16,
+                Some(24) => SampleFormat::I24,
+                Some(_) => SampleFormat::I32,
+                None => SampleFormat::F32,
+            },
+            bits: opened.bits,
+            direct: opened.direct,
+            reason: opened.reason,
+            _stream: Running::Wide(opened.start(stage)?),
+        };
+        return Ok((device, producer, port));
     }
 
     // Exclusive mode was refused. The system mixer would take any rate and
@@ -295,6 +334,7 @@ pub fn open_device(
             sample_format,
             bits: integer_bits(sample_format),
             direct,
+            reason: None,
         },
         producer,
         port,

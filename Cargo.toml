@@ -86,6 +86,10 @@ windows = { version = "0.62", features = [
     "Win32_System_Com_StructuredStorage",
     "Win32_System_Threading",
 ] }
+# AAudio with 24- and 32-bit formats (SPEC §15 A6), which cpal does not
+# offer. Already in the tree through cpal; API level 29 is Onsa's minSdk and
+# names the stream's usage and content type.
+ndk = { version = "0.9", default-features = false, features = ["audio", "api-level-29"] }
 
 # Debug information is the biggest thing in `target/`, and neither the tests
 # nor a development build needs it: panics still name the functions they

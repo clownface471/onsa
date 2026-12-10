@@ -275,15 +275,21 @@ impl Worker {
 
     /// Takes a freshly opened output into use.
     pub fn attach_output(&mut self, output: Output) {
+        let why_not_direct = output.device.as_ref().and_then(|device| device.reason);
         self.emit(Event::OutputOpened {
             name: output.name.clone(),
             sample_rate: output.sample_rate,
             channels: output.channels,
             direct: output.direct,
             bits: output.bits,
-            refused_rate: output
-                .wanted
-                .filter(|wanted| self.bit_perfect && *wanted != output.sample_rate),
+            refused_rate: output.wanted.filter(|wanted| {
+                self.bit_perfect
+                    && match why_not_direct {
+                        Some(reason) => reason == "rate",
+                        None => *wanted != output.sample_rate,
+                    }
+            }),
+            why_not_direct,
         });
         output
             .shared

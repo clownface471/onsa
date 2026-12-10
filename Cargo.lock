@@ -3607,6 +3607,7 @@ name = "onsa-audio"
 version = "1.6.1"
 dependencies = [
  "cpal",
+ "ndk",
  "realfft",
  "rtrb",
  "rubato",

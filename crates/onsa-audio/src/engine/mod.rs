@@ -252,6 +252,9 @@ pub enum Event {
         /// Bit-perfect playback asked for this rate and the device would not
         /// run at it: this output is the ordinary one, and says so.
         refused_rate: Option<u32>,
+        /// Why a bit-perfect output is not direct, when the platform said
+        /// (Android: `android`, `noDac`, `rate`, `mixer`).
+        why_not_direct: Option<&'static str>,
     },
     /// The output was lost; the engine keeps trying to reopen it.
     OutputLost {
