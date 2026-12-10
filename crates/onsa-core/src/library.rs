@@ -191,14 +191,19 @@ impl<E: Events + Clone> Worker<E> {
     /// (Re)starts the folder watcher on every library folder.
     fn watch_folders(&mut self) {
         self.watcher = None;
-        let folders = match self.library.folder_paths() {
-            Ok(folders) if !folders.is_empty() => folders,
-            Ok(_) => return,
+        let mut folders = match self.library.folder_paths() {
+            Ok(folders) => folders,
             Err(error) => {
                 tracing::error!("library folders cannot be read: {error}");
                 return;
             }
         };
+        // A listed folder (a phone's music) is read from its list at each
+        // scan, never walked or watched.
+        folders.retain(|folder| !self.library.is_listed(folder));
+        if folders.is_empty() {
+            return;
+        }
         let jobs = self.jobs.clone();
         match FolderWatcher::start(&folders, move |changes| {
             let _ = jobs.send(Job::Changes(changes));
