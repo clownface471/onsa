@@ -31,6 +31,8 @@ pub fn start(app: AppHandle, db: &Path, cache: &Path) -> anyhow::Result<LibraryS
         reader.keep_writes_under(own.to_path_buf());
         writer.keep_writes_under(own.to_path_buf());
     }
+    #[cfg(target_os = "android")]
+    crate::android::music::list_phone_music(&app, &mut writer);
     let rescan = !reader.folder_paths()?.is_empty();
     let service = LibraryService::start(Shell(app), reader, writer)?;
     if rescan {

@@ -428,6 +428,8 @@ mod phone {
             };
             let _ = library.read(|library| settings::save(library, LINK_KEY, &Some(finished)));
             tracing::info!(?outcome, "sync: finished");
+            // The phone's own copies of what just arrived step aside.
+            let _ = library.rescan();
         }
         library.changed();
         let _ = Shell(app.clone()).emit(PLAYLISTS_EVENT, ());

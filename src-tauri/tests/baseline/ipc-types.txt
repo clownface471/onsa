@@ -1,4 +1,4 @@
-// Every type serde reads or writes (173), reduced to what decides its JSON.
+// Every type serde reads or writes (174), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum Removal{Ask,Allow,Keep}
@@ -15,6 +15,7 @@
 #[derive(Deserialize)]#[serde(tag="kind",rename_all="camelCase",rename_all_fields="camelCase")]enum BatchScope{Tracks{ids:Vec<i64>},Folder{path:String},Library}
 #[derive(Deserialize)]#[serde(tag="kind",rename_all="camelCase",rename_all_fields="camelCase")]enum PlayContext{Library{sort:SortKey,descending:bool,index:usize},Album{album_id:i64,index:usize},Artist{name:String,index:usize},Genre{name:String,index:usize},Folder{path:String,index:usize},Queue,Playlist{playlist_id:i64,index:usize},Tracks{ids:Vec<i64>,index:usize}}
 #[derive(Deserialize)]struct Device{name:String}
+#[derive(Deserialize)]struct Files{files:Vec<String>}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum Action{Pause,Stop,Quit}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum BufferChoice{Low,Normal,Large}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum Curve{EqualPower,Linear}
