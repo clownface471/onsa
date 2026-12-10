@@ -93,6 +93,16 @@ impl<R: Runtime> Phone<R> {
         self.0.run_mobile_plugin("music", ())
     }
 
+    /// Every song on the phone that MediaStore calls music, by path; none
+    /// without the permission.
+    pub fn music_files(&self) -> Result<Vec<String>, tauri::plugin::mobile::PluginInvokeError> {
+        #[derive(Deserialize)]
+        struct Files {
+            files: Vec<String>,
+        }
+        Ok(self.0.run_mobile_plugin::<Files>("musicFiles", ())?.files)
+    }
+
     /// Asks the listener for that permission (the system's own question).
     /// Returns once they answered; at once when it is there already, or
     /// when Android will not ask again.

@@ -26,6 +26,7 @@ import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.WindowInsets
 import android.webkit.WebView
@@ -36,6 +37,7 @@ import app.tauri.annotation.Permission
 import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
+import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 
@@ -209,10 +211,34 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
 
   private fun musicState() = JSObject().apply {
     put("granted", context.checkSelfPermission(musicPermission) == PackageManager.PERMISSION_GRANTED)
-    put(
-      "folder",
-      Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC).absolutePath
-    )
+    // Every volume (the phone's own storage, an SD card) sits under it.
+    put("folder", "/storage")
+  }
+
+  /**
+   * Every song on the phone, as MediaStore knows it: files it calls music,
+   * on every volume. Ringtones, notifications, recordings and voice notes
+   * are left out. Nothing without the permission.
+   */
+  @Command
+  fun musicFiles(invoke: Invoke) {
+    val files = JSArray()
+    if (context.checkSelfPermission(musicPermission) == PackageManager.PERMISSION_GRANTED) {
+      try {
+        context.contentResolver.query(
+          MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL),
+          arrayOf(MediaStore.Audio.Media.DATA),
+          "${MediaStore.Audio.Media.IS_MUSIC} != 0",
+          null,
+          null
+        )?.use { rows ->
+          val path = rows.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+          while (rows.moveToNext()) rows.getString(path)?.let { files.put(it) }
+        }
+      } catch (_: SecurityException) {
+      }
+    }
+    invoke.resolve(JSObject().apply { put("files", files) })
   }
 
   /** Whether Onsa may read the phone's Music folder, and where that is. */
