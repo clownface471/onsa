@@ -19,9 +19,10 @@ use crate::error::{Error, Result};
 use crate::tags::{self, TrackMeta};
 
 /// File extensions the scanner picks up: the formats the engine plays
-/// (SPEC §3.2). Opus joins with its decoder in M11.
+/// (SPEC §3.2). WebM is left out: it plays, but its tags cannot be read.
 pub const SUPPORTED_EXTENSIONS: &[&str] = &[
-    "flac", "mp3", "m4a", "m4b", "mp4", "aac", "ogg", "oga", "wav", "wave", "aif", "aiff", "aifc",
+    "flac", "mp3", "m4a", "m4b", "mp4", "aac", "ogg", "oga", "opus", "wav", "wave", "aif", "aiff",
+    "aifc",
 ];
 
 /// Files written per transaction.
@@ -935,7 +936,7 @@ mod tests {
         assert!(is_supported(Path::new("a/b.FLAC")));
         assert!(is_supported(Path::new("夜明け.m4a")));
         assert!(!is_supported(Path::new("cover.jpg")));
-        assert!(!is_supported(Path::new("song.opus")), "Opus joins in M11");
+        assert!(is_supported(Path::new("song.opus")), "Opus since M11");
         assert!(!is_supported(Path::new("noextension")));
     }
 
