@@ -254,9 +254,39 @@ pub struct PlaybackPrefs {
     pub buffer: BufferChoice,
     /// What happens when a track ends.
     pub repeat: RepeatKind,
-    /// Power saving (SPEC §3.4): the largest buffer, the cheapest
-    /// resampler, fewer analysis frames and fewer position events.
-    pub power_save: bool,
+    /// When to save power (SPEC §3.4). The setting once was a plain
+    /// switch, `powerSave`, and a stored `true` still reads as on.
+    #[serde(alias = "powerSave", deserialize_with = "power_mode")]
+    pub power_mode: PowerMode,
+}
+
+/// When power saving is on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PowerMode {
+    /// Never.
+    Off,
+    /// Always.
+    On,
+    /// While the system's own battery saver is on.
+    #[default]
+    System,
+}
+
+/// Reads [`PowerMode`], or the switch it replaced: on stays on, and off
+/// becomes the new default, since it was only ever the old default.
+fn power_mode<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<PowerMode, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Stored {
+        Switch(bool),
+        Mode(PowerMode),
+    }
+    Ok(match Stored::deserialize(reader)? {
+        Stored::Switch(true) => PowerMode::On,
+        Stored::Switch(false) => PowerMode::System,
+        Stored::Mode(mode) => mode,
+    })
 }
 
 impl Default for PlaybackPrefs {
@@ -270,7 +300,7 @@ impl Default for PlaybackPrefs {
             quality: Quality::Balanced,
             buffer: BufferChoice::Normal,
             repeat: RepeatKind::Off,
-            power_save: false,
+            power_mode: PowerMode::System,
         }
     }
 }
@@ -281,10 +311,21 @@ const SAVING_POSITION_INTERVAL: Duration = Duration::from_millis(500);
 pub const SAVING_FPS: u32 = 20;
 
 impl PlaybackPrefs {
-    /// The engine's form. Power saving overrides the buffer, the resampler
-    /// and the rate of position events; the values the listener chose are
-    /// left as they are, and come back when they switch it off.
-    pub fn engine(&self) -> PlaybackSettings {
+    /// Whether power is being saved, given whether the system's battery
+    /// saver is on.
+    pub fn saving(&self, system_saving: bool) -> bool {
+        match self.power_mode {
+            PowerMode::Off => false,
+            PowerMode::On => true,
+            PowerMode::System => system_saving,
+        }
+    }
+
+    /// The engine's form. Power saving overrides the buffer and the rate of
+    /// position events; the values the listener chose are left as they
+    /// are, and come back when it stops. It never touches the resampler or
+    /// anything else that changes the sound (owner's rule, 2026-12-10).
+    pub fn engine(&self, saving: bool) -> PlaybackSettings {
         PlaybackSettings {
             crossfade_seconds: finite(self.crossfade_seconds, 0.0).clamp(0.0, 12.0),
             curve: match self.curve {
@@ -293,18 +334,18 @@ impl PlaybackPrefs {
             },
             skip_crossfade_seconds: finite(self.skip_crossfade_seconds, 0.3).clamp(0.0, 2.0),
             album_gapless: self.album_gapless,
-            quality: match (self.power_save, self.quality) {
-                (true, _) | (_, Quality::Fast) => ResamplerQuality::Fast,
-                (_, Quality::Balanced) => ResamplerQuality::Balanced,
-                (_, Quality::Best) => ResamplerQuality::Best,
+            quality: match self.quality {
+                Quality::Fast => ResamplerQuality::Fast,
+                Quality::Balanced => ResamplerQuality::Balanced,
+                Quality::Best => ResamplerQuality::Best,
             },
-            buffer: match (self.power_save, self.buffer) {
+            buffer: match (saving, self.buffer) {
                 (true, _) | (_, BufferChoice::Large) => BufferSize::Large,
                 (_, BufferChoice::Low) => BufferSize::Low,
                 (_, BufferChoice::Normal) => BufferSize::Normal,
             },
             repeat: self.repeat.into(),
-            position_interval: if self.power_save {
+            position_interval: if saving {
                 SAVING_POSITION_INTERVAL
             } else {
                 DEFAULT_POSITION_INTERVAL
@@ -722,29 +763,48 @@ mod tests {
     }
 
     #[test]
-    fn power_saving_overrides_the_buffer_the_resampler_and_the_position_events() {
+    fn power_saving_overrides_the_buffer_and_the_position_events_but_not_the_sound() {
         let chosen = PlaybackPrefs {
             quality: Quality::Best,
             buffer: BufferChoice::Low,
             ..PlaybackPrefs::default()
         };
-        let normal = chosen.engine();
+        let normal = chosen.engine(false);
         assert_eq!(normal.quality, ResamplerQuality::Best);
         assert_eq!(normal.buffer, BufferSize::Low);
         assert_eq!(normal.position_interval, DEFAULT_POSITION_INTERVAL);
 
-        let saving = PlaybackPrefs {
-            power_save: true,
-            ..chosen.clone()
-        }
-        .engine();
-        assert_eq!(saving.quality, ResamplerQuality::Fast);
+        let saving = chosen.engine(true);
+        assert_eq!(saving.quality, ResamplerQuality::Best, "the sound stays");
         assert_eq!(saving.buffer, BufferSize::Large);
         assert_eq!(saving.position_interval, SAVING_POSITION_INTERVAL);
 
         // What the listener chose is kept, and comes back when they stop
         // saving power.
-        assert_eq!(chosen.engine(), normal);
+        assert_eq!(chosen.engine(false), normal);
+    }
+
+    #[test]
+    fn power_saving_follows_its_mode_and_the_old_switch() {
+        let mode = |text: &str| {
+            serde_json::from_str::<PlaybackPrefs>(text)
+                .unwrap()
+                .power_mode
+        };
+        assert_eq!(mode("{}"), PowerMode::System);
+        assert_eq!(mode(r#"{"powerSave": true}"#), PowerMode::On);
+        assert_eq!(mode(r#"{"powerSave": false}"#), PowerMode::System);
+        assert_eq!(mode(r#"{"powerMode": "off"}"#), PowerMode::Off);
+
+        let prefs = |power_mode| PlaybackPrefs {
+            power_mode,
+            ..PlaybackPrefs::default()
+        };
+        for system in [false, true] {
+            assert!(!prefs(PowerMode::Off).saving(system));
+            assert!(prefs(PowerMode::On).saving(system));
+            assert_eq!(prefs(PowerMode::System).saving(system), system);
+        }
     }
 
     #[test]
@@ -793,7 +853,7 @@ mod tests {
             crossfade_seconds: 60.0,
             ..PlaybackPrefs::default()
         };
-        assert_eq!(playback.engine().crossfade_seconds, 12.0);
+        assert_eq!(playback.engine(false).crossfade_seconds, 12.0);
         let band = BandPrefs {
             kind: FilterType::Peaking,
             freq: f64::NAN,

@@ -116,6 +116,8 @@ struct State {
     watching: Watching,
     /// Whether the window is on screen at all.
     window_visible: bool,
+    /// Whether the system's battery saver is on.
+    system_saving: bool,
     /// What the engine was last told to analyse.
     analysing: AnalysisSettings,
     /// Playback paused at the end of the entry it was told to end after,
@@ -173,6 +175,9 @@ pub struct Snapshot {
     pub output_error: bool,
     /// The last track that could not be played, if any.
     pub failed_track: Option<String>,
+    /// Whether power is being saved right now, by choice or because the
+    /// system's battery saver is on: the interface stills what moves.
+    pub saving_power: bool,
 }
 
 /// The stages the signal really goes through.
@@ -349,6 +354,7 @@ impl<H: Host> Player<H> {
                 dsp,
                 watching: Watching::default(),
                 window_visible: true,
+                system_saving: false,
                 analysing: AnalysisSettings {
                     enabled: false,
                     ..AnalysisSettings::default()
@@ -656,11 +662,21 @@ impl<H: Host> Player<H> {
     /// Changes crossfade, resampler and buffer. Power saving also changes
     /// how much analysis runs, so that is applied again here.
     pub fn set_playback(&self, playback: PlaybackPrefs) -> Result<(), ErrorCode> {
-        let settings = playback.engine();
         lock(&self.shared.state).playback = playback;
-        let result = self.shared.command(|engine| engine.set_settings(settings));
-        self.shared.apply_analysis();
-        ignore_no_output(result)
+        ignore_no_output(self.shared.apply_playback())
+    }
+
+    /// Says whether the system's battery saver is on, which power saving
+    /// may follow (SPEC §3.4).
+    pub fn set_system_saving(&self, on: bool) {
+        {
+            let mut state = lock(&self.shared.state);
+            if state.system_saving == on {
+                return;
+            }
+            state.system_saving = on;
+        }
+        let _ = ignore_no_output(self.shared.apply_playback());
     }
 
     /// Says what the interface has on screen. Analysis costs nothing while
@@ -702,12 +718,12 @@ impl<H: Host> Player<H> {
 /// What the analysis thread should be doing: nothing at all unless
 /// something on screen needs it, and less of it while saving power
 /// (SPEC §4.4, §13.1).
-fn analysis_for(watching: Watching, window_visible: bool, power_save: bool) -> AnalysisSettings {
+fn analysis_for(watching: Watching, window_visible: bool, saving: bool) -> AnalysisSettings {
     let spectrum = window_visible && watching.spectrum;
     let meters = window_visible && watching.meters;
     AnalysisSettings {
         enabled: spectrum || meters,
-        fps: match (power_save, spectrum) {
+        fps: match (saving, spectrum) {
             (true, _) => crate::settings::SAVING_FPS,
             (false, true) => MAX_FPS,
             (false, false) => METER_FPS,
@@ -739,7 +755,7 @@ impl<H: Host> Shared<H> {
             let state = lock(&self.state);
             (
                 state.output_prefs.engine(),
-                state.playback.engine(),
+                state.playback.engine(state.saving()),
                 state.dsp.engine(),
             )
         };
@@ -767,6 +783,19 @@ impl<H: Host> Shared<H> {
     }
 
     /// Tells the engine how much analysis to do, when that has changed.
+    /// Hands the playback settings to the engine, with power saving as it
+    /// stands, and tells the interface.
+    fn apply_playback(&self) -> Result<(), ErrorCode> {
+        let settings = {
+            let state = lock(&self.state);
+            state.playback.engine(state.saving())
+        };
+        let result = self.command(|engine| engine.set_settings(settings));
+        self.apply_analysis();
+        self.emit_state();
+        result
+    }
+
     fn apply_analysis(&self) {
         let settings = {
             let mut state = lock(&self.state);
@@ -1026,7 +1055,11 @@ fn bit_perfect(source: Option<&SourceStage>, output: Option<&OutputInfo>) -> Bit
 
 impl State {
     fn analysis(&self) -> AnalysisSettings {
-        analysis_for(self.watching, self.window_visible, self.playback.power_save)
+        analysis_for(self.watching, self.window_visible, self.saving())
+    }
+
+    fn saving(&self) -> bool {
+        self.playback.saving(self.system_saving)
     }
 
     fn snapshot(&self) -> Snapshot {
@@ -1104,6 +1137,7 @@ impl State {
             },
             output_error: self.output_error,
             failed_track: self.failed_track.clone(),
+            saving_power: self.saving(),
         }
     }
 }
