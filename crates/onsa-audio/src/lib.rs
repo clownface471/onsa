@@ -17,6 +17,7 @@ mod error;
 mod fade;
 mod lane;
 mod mp4;
+mod opus;
 pub mod output;
 mod resample;
 mod source;

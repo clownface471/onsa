@@ -117,6 +117,12 @@ impl FileSource {
         let start_ts = track.start_ts;
         let mut total_frames = track.num_frames;
         let decoder_trims = track.delay.unwrap_or(0) > 0;
+        // symphonia 0.6 takes an OGG stream's length from its last granule,
+        // which for Opus still counts the pre-skip (RFC 7845 §4).
+        if format.format_info().short_name == "ogg" {
+            let delay = u64::from(track.delay.unwrap_or(0));
+            total_frames = total_frames.map(|frames| frames.saturating_sub(delay));
+        }
 
         let sample_rate = params
             .sample_rate
@@ -132,7 +138,7 @@ impl FileSource {
         // (SPEC §3.3). This is the default in symphonia 0.6; it is spelled
         // out because Onsa depends on it.
         let options = AudioDecoderOptions::default().gapless(true);
-        let decoder = symphonia::default::get_codecs()
+        let decoder = crate::opus::codecs()
             .make_audio_decoder(&params, &options)
             .map_err(|error| unsupported(error.to_string()))?;
 
@@ -364,7 +370,7 @@ impl FileSource {
     fn rebuild_decoder(&mut self) -> Result<()> {
         let params = self.decoder.codec_params().clone();
         let options = AudioDecoderOptions::default().gapless(true);
-        self.decoder = symphonia::default::get_codecs()
+        self.decoder = crate::opus::codecs()
             .make_audio_decoder(&params, &options)
             .map_err(|error| Error::Decode {
                 path: self.path.clone(),

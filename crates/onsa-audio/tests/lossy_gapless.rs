@@ -113,10 +113,10 @@ fn decode_reference(input: &Path, frames: usize) -> Vec<f32> {
     samples
 }
 
-fn sine(frames: usize) -> Vec<f32> {
+fn sine(rate: u32, frames: usize) -> Vec<f32> {
     (0..frames)
         .flat_map(|n| {
-            let v = (n as f64 * FREQ * std::f64::consts::TAU / f64::from(RATE)).sin() as f32
+            let v = (n as f64 * FREQ * std::f64::consts::TAU / f64::from(rate)).sin() as f32
                 * AMPLITUDE;
             [v, v]
         })
@@ -127,11 +127,11 @@ fn sine(frames: usize) -> Vec<f32> {
 /// the join is gapless: exact lengths, alignment, no hole, and nothing
 /// played past the end. Encoders add their own transient at a hard cut in the
 /// source; that is the file's content and is allowed near the join.
-fn check_lossy_join(name: &str, extension: &str, codec_args: &[&str]) {
+fn check_lossy_join(name: &str, rate: u32, extension: &str, codec_args: &[&str]) {
     let fixtures = Fixtures::new(name);
-    let total = RATE as usize * 4;
-    let split = RATE as usize * 2 + 777;
-    let full = sine(total);
+    let total = rate as usize * 4;
+    let split = rate as usize * 2 + 777;
+    let full = sine(rate, total);
 
     let mut parts = Vec::new();
     let mut reference = Vec::with_capacity(total * 2);
@@ -139,7 +139,7 @@ fn check_lossy_join(name: &str, extension: &str, codec_args: &[&str]) {
         let wav = fixtures.dir.join(format!("part {index}.wav"));
         write_wav(
             &wav,
-            RATE,
+            rate,
             2,
             WavFormat::Float32,
             &full[range.start * 2..range.end * 2],
@@ -151,7 +151,7 @@ fn check_lossy_join(name: &str, extension: &str, codec_args: &[&str]) {
         parts.push(encoded);
     }
 
-    let (engine, mut sink) = Engine::offline(RATE, 2, PlaybackSettings::default());
+    let (engine, mut sink) = Engine::offline(rate, 2, PlaybackSettings::default());
     let items = parts.iter().map(QueueItem::new).collect();
     engine.set_queue(items, 0, 0.0, true).expect("queue");
     assert!(sink.wait_for_audio(1024), "the engine never produced audio");
@@ -177,7 +177,7 @@ fn check_lossy_join(name: &str, extension: &str, codec_args: &[&str]) {
     let left: Vec<f32> = out
         .iter()
         .step_by(2)
-        .skip(latency_frames(RATE))
+        .skip(latency_frames(rate))
         .copied()
         .collect();
     assert!(
@@ -186,7 +186,7 @@ fn check_lossy_join(name: &str, extension: &str, codec_args: &[&str]) {
         left.len()
     );
     let error_at = |n: usize| (left[n] - full[n * 2]).abs();
-    let fade = (RATE as f32 * MICRO_FADE_SECONDS) as usize;
+    let fade = (rate as f32 * MICRO_FADE_SECONDS) as usize;
     let join = split - 2048..split + 2048;
 
     // 2. Aligned: away from the join and the ends, the output is the original
@@ -256,7 +256,7 @@ fn mp3_join_drops_the_lame_delay_and_padding() {
     if !has_encoder("libmp3lame") {
         return;
     }
-    check_lossy_join("mp3", "mp3", &["-c:a", "libmp3lame", "-b:a", "320k"]);
+    check_lossy_join("mp3", RATE, "mp3", &["-c:a", "libmp3lame", "-b:a", "320k"]);
 }
 
 #[test]
@@ -264,5 +264,16 @@ fn m4a_join_drops_the_aac_priming_and_padding() {
     if !has_encoder("aac") {
         return;
     }
-    check_lossy_join("m4a", "m4a", &["-c:a", "aac", "-b:a", "256k"]);
+    check_lossy_join("m4a", RATE, "m4a", &["-c:a", "aac", "-b:a", "256k"]);
+}
+
+/// Opus always runs at 48 kHz, so its fixtures do too: no resampling on
+/// either side of the comparison. The OGG pre-skip and end granule carry the
+/// delay and padding, as in the `.opus` files yt-dlp writes.
+#[test]
+fn opus_join_drops_the_pre_skip_and_padding() {
+    if !has_encoder("libopus") {
+        return;
+    }
+    check_lossy_join("opus", 48_000, "opus", &["-c:a", "libopus", "-b:a", "160k"]);
 }

@@ -58,6 +58,9 @@ reqwest = { version = "0.13", features = ["blocking", "json", "gzip", "query"] }
 rusqlite = { version = "0.40", features = ["bundled", "functions"] }
 sha2 = "0.10"
 rubato = "5"
+# libopus built from its bundled source with CMake and linked statically
+# everywhere (SPEC §3.2), so no package needs the system's libopus.
+audiopus_sys = { version = "0.2.2", features = ["static"] }
 symphonia = { version = "0.6", features = ["aac", "aiff", "alac", "isomp4", "mp3"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -102,3 +105,9 @@ debug = false
 
 [profile.test]
 debug = false
+
+# libopus is built by CMake from the build script's profile; unoptimised it
+# becomes a Debug build that links MSVC's debug C runtime, which Rust's
+# binaries do not. Optimised, it is a Release build everywhere.
+[profile.dev.package.audiopus_sys]
+opt-level = 3
