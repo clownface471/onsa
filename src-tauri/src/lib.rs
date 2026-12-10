@@ -339,6 +339,9 @@ fn data_root_from_env() -> Option<std::path::PathBuf> {
 /// Everything that needs the application's folders: logging, the library
 /// with the stored settings, then the player.
 fn setup(app: &mut tauri::App) -> Result<()> {
+    // Before the player: the engine may ask it as soon as a track plays.
+    #[cfg(target_os = "android")]
+    android::audio::start(app.handle());
     // The one place the platform is asked where things go; everything else
     // is handed `Folders`.
     let paths = app.path();

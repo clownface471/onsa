@@ -700,11 +700,18 @@ pub fn settings_get(
 /// Changes and remembers the output.
 #[tauri::command]
 pub fn settings_set_output(
+    app: tauri::AppHandle,
     library: State<'_, LibraryService>,
     player: State<'_, Player>,
     output: OutputPrefs,
 ) -> Result<(), ErrorCode> {
     library.read(|library| settings::save(library, settings::OUTPUT_KEY, &output))?;
+    #[cfg(target_os = "android")]
+    if !output.bit_perfect {
+        crate::android::audio::end(&app);
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
     player.set_output(output)
 }
 

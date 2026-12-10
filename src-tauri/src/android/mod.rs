@@ -1,5 +1,6 @@
 //! What only the Android build has (SPEC §15 A3).
 
+pub mod audio;
 pub mod media;
 pub mod music;
 

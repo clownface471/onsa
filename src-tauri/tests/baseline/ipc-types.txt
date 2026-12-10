@@ -1,9 +1,10 @@
-// Every type serde reads or writes (171), reduced to what decides its JSON.
+// Every type serde reads or writes (173), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum Removal{Ask,Allow,Keep}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum SortKey{Title,Artist,Album,Year,Duration,DateAdded}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct Action{kind:String,position_ms:Option<i64>}
+#[derive(Deserialize)]#[serde(rename_all="camelCase")]struct BitPerfectRoute{device_id:Option<i32>,name:Option<String>,direct:bool,bits:Option<u32>,reason:Option<String>}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct ChangeDto{track_id:i64,field:String,value:Option<String>}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct CoverPick{track_id:i64,key:String}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct DownloadRequest{url:String,title:String}
@@ -166,6 +167,7 @@
 #[derive(Serialize)]struct LocalizedName{id:String,en:String}
 #[derive(Serialize)]struct Motion{fast:f32,slow:f32,ease:Easing}
 #[derive(Serialize)]struct Radius{sm:f32,md:f32,lg:f32}
+#[derive(Serialize)]struct Rate{rate:u32}
 #[derive(Serialize)]struct RoleColors{label:String,adjustable:String,active:String,position:String,caution:String,clip:String}
 #[derive(Serialize)]struct Shape{radius:Radius,density:Density,hairline:f32,control:ControlShape,frame:FrameStyle}
 #[derive(Serialize)]struct Signature{id:String,name:LocalizedName,arrangement:Arrangement}
