@@ -12,7 +12,7 @@ player://meter <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Met
 player://position <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Position{index:usize,seconds:f64}
 player://queue <- ()
 player://sleep <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Status{armed:bool,seconds_left:Option<f64>,tracks_left:Option<u32>,plan:Option<Plan>,fading:bool}
-player://state <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Snapshot{state:&'static str,current:Option<usize>,current_id:Option<u64>,queue_length:usize,track:Option<TrackDto>,position:f64,duration:Option<f64>,volume_db:f32,shuffle:bool,repeat:RepeatKind,signal:SignalPath,output_error:bool,failed_track:Option<String>}
+player://state <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Snapshot{state:&'static str,current:Option<usize>,current_id:Option<u64>,queue_length:usize,track:Option<TrackDto>,position:f64,duration:Option<f64>,volume_db:f32,shuffle:bool,repeat:RepeatKind,signal:SignalPath,output_error:bool,failed_track:Option<String>,saving_power:bool}
 sync://laptop <- ()
 sync://progress <- #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SyncReport{running:bool,progress:Progress,outcome:Option<Outcome>,error:Option<ErrorCode>}
 window://mode <- bool

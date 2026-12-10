@@ -22,6 +22,7 @@ mod lyrics;
 mod matching;
 mod online;
 mod player;
+mod power;
 mod session;
 mod sleep;
 mod startup;
@@ -436,6 +437,7 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     app.manage(logging);
     app.manage(library);
     app.manage(player);
+    power::start(app.handle());
     #[cfg(desktop)]
     app.manage(WindowMode::default());
     app.manage(sleep::SleepTimer::default());

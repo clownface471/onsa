@@ -1,4 +1,4 @@
-// Every type serde reads or writes (174), reduced to what decides its JSON.
+// Every type serde reads or writes (177), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum Removal{Ask,Allow,Keep}
@@ -14,8 +14,10 @@
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct Watching{spectrum:bool,meters:bool}
 #[derive(Deserialize)]#[serde(tag="kind",rename_all="camelCase",rename_all_fields="camelCase")]enum BatchScope{Tracks{ids:Vec<i64>},Folder{path:String},Library}
 #[derive(Deserialize)]#[serde(tag="kind",rename_all="camelCase",rename_all_fields="camelCase")]enum PlayContext{Library{sort:SortKey,descending:bool,index:usize},Album{album_id:i64,index:usize},Artist{name:String,index:usize},Genre{name:String,index:usize},Folder{path:String,index:usize},Queue,Playlist{playlist_id:i64,index:usize},Tracks{ids:Vec<i64>,index:usize}}
+#[derive(Deserialize)]#[serde(untagged)]enum Stored{Switch(bool),Mode(PowerMode)}
 #[derive(Deserialize)]struct Device{name:String}
 #[derive(Deserialize)]struct Files{files:Vec<String>}
+#[derive(Deserialize)]struct Saver{on:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum Action{Pause,Stop,Quit}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum BufferChoice{Low,Normal,Large}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum Curve{EqualPower,Linear}
@@ -24,6 +26,7 @@
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum Format{Original,Mp3,Flac}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum Match{All,Any}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum PlaylistKind{Manual,Smart}
+#[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum PowerMode{Off,On,System}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum Quality{Fast,Balanced,Best}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum RepeatKind{Off,All,One}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum RgMode{Off,Track,Album,Auto}
@@ -46,7 +49,7 @@
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct LyricsPrefs{online:bool,write_beside:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct MetadataPrefs{online:bool,acoustid_key:Option<String>,keep_full_covers:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct OutputPrefs{device_id:Option<String>,sample_rate:Option<u32>,match_source:bool,bit_perfect:bool}
-#[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct PlaybackPrefs{crossfade_seconds:f32,curve:Curve,skip_crossfade_seconds:f32,album_gapless:bool,quality:Quality,buffer:BufferChoice,repeat:RepeatKind,power_save:bool}
+#[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct PlaybackPrefs{crossfade_seconds:f32,curve:Curve,skip_crossfade_seconds:f32,album_gapless:bool,quality:Quality,buffer:BufferChoice,repeat:RepeatKind,#[serde(alias="powerSave",deserialize_with="power_mode")]power_mode:PowerMode}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct ProgramPrefs{use_system:bool,paths:BTreeMap<String,String>}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct QueueState{ids:Vec<i64>,current:usize,shuffle:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct TidyPrefs{folder:Option<String>,limit:usize}
@@ -142,7 +145,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SignalPath{source:Option<SourceStage>,resample:Option<ResampleStage>,replaygain:ReplayGainStage,eq:EqStage,limiter:LimiterStage,output:Option<OutputStage>,bit_perfect:Option<BitPerfectStage>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Sizes{cover:Option<u32>,title:Option<u32>,lyrics:Option<u32>,spectrum:Option<u32>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SkipDto{reason:String,count:usize}
-#[derive(Serialize)]#[serde(rename_all="camelCase")]struct Snapshot{state:&'static str,current:Option<usize>,current_id:Option<u64>,queue_length:usize,track:Option<TrackDto>,position:f64,duration:Option<f64>,volume_db:f32,shuffle:bool,repeat:RepeatKind,signal:SignalPath,output_error:bool,failed_track:Option<String>}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct Snapshot{state:&'static str,current:Option<usize>,current_id:Option<u64>,queue_length:usize,track:Option<TrackDto>,position:f64,duration:Option<f64>,volume_db:f32,shuffle:bool,repeat:RepeatKind,signal:SignalPath,output_error:bool,failed_track:Option<String>,saving_power:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SourceDto{name:String,broken:bool,music:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SourceStage{codec:Option<String>,sample_rate:u32,bit_depth:Option<u8>,channels:usize}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SourcesDto{available:bool,version:Option<String>,sources:Vec<SourceDto>}

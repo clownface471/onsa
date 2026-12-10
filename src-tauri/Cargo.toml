@@ -52,3 +52,12 @@ tracing-subscriber.workspace = true
 onsa-downloader.workspace = true
 souvlaki = { version = "0.8", default-features = false, features = ["use_zbus"] }
 tauri-plugin-single-instance = "2.4"
+
+# Whether the system's battery saver is on, for power saving (SPEC §3.4).
+# Both are already in the tree (Tauri and its plugins bring them, zbus with
+# its blocking API), so this adds edges, not builds.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Power"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = "5"
