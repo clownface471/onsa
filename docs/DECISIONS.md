@@ -2147,3 +2147,22 @@ aplikasi.
   karena berkas rilis disimpan di GitHub Release. Artifact lama dihapus lewat `gh api` (90 buah),
   disisakan hanya yang dari run sukses terakhir di cabang utama tiap repo; cache Actions lama dan
   cache cabang/PR dihapus (onsa 12, pyonkuro 6), disisakan satu terbaru per jenis di `main`.
+
+## 2026-12-10 · Mode hemat daya mengikuti penghemat baterai sistem (M11)
+
+- **Konteks**: SPEC §15 M11 meminta penyempurnaan mode hemat daya, termasuk mengikuti keadaan
+  baterai. Pilihan pemilik proyek (2026-12-10): tiga pilihan, pemicu penghemat baterai OS,
+  di Windows, Linux, dan Android.
+- **Aturan pemilik proyek**: hemat daya hanya mengubah hal di luar suara. Karena itu resampler
+  tidak lagi dipaksa Cepat (SPEC §3.4 diperbarui); kualitas resampler dan bit-perfect tetap
+  pilihan pengguna. Yang tetap ikut: buffer Besar, frame analisis 20 fps, event posisi tiap
+  500 ms, warna nada dan dekorasi bergerak berhenti.
+- **Setelan**: `powerMode` = `off` / `on` / `system`, default `system`. Setelan lama
+  `powerSave: true` dibaca sebagai `on`, `false` sebagai `system` (dulu memang default-nya).
+- **Membaca penghemat**: Windows `GetSystemPowerStatus().SystemStatusFlag` (energy saver),
+  Linux profil `power-saver` dari power-profiles-daemon lewat D-Bus (zbus 5, sudah ada di tree
+  lewat plugin Tauri), Android `PowerManager.isPowerSaveMode`. Dibaca tiap 30 detik di thread
+  sendiri (jalan pintas; notifikasi OS bisa menyusul bila jedanya terasa). Sistem yang tidak bisa
+  menjawab (mis. Linux tanpa power-profiles-daemon) dianggap tidak dalam penghemat.
+- **Antarmuka**: status nyata dikirim di snapshot pemutar (`savingPower`), jadi warna nada dan
+  dekorasi mengikuti penghemat sistem, bukan hanya setelan.

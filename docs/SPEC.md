@@ -105,7 +105,7 @@ Komunikasi UI dan backend:
 | Kualitas resampler | Cepat / Seimbang (default) / Terbaik (preset parameter sinc rubato). Bila rasio tetap, boleh memakai resampler FFT. |
 | Ukuran buffer | Rendah / Normal / Besar (latensi vs ketahanan) |
 | Dither | TPDF otomatis saat output berformat integer 16-bit |
-| Mode hemat daya | Buffer besar, resampler Cepat, frame analisis diturunkan atau dimatikan, event posisi lebih jarang |
+| Mode hemat daya | Mati / Nyala / Ikut sistem (default; menyala saat penghemat baterai OS aktif). Buffer besar, frame analisis diturunkan atau dimatikan, event posisi lebih jarang. Tidak pernah mengubah suara: resampler dan bit-perfect tetap seperti pilihan pengguna |
 | Exclusive mode (Windows) | M11, lewat WASAPI langsung karena cpal tidak menyediakannya |
 
 - Bila perangkat dicabut atau berubah (misalnya headphone), stream dibangun ulang ke perangkat default tanpa crash, dan posisi putar dipertahankan.

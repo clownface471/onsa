@@ -3157,3 +3157,29 @@ Pemeriksa tata letak HP: 204 tampilan, 0 temuan.
 **Tertunda (sisa M11)**: penyempurnaan mode hemat daya, termasuk mengikuti keadaan baterai
 sistem (dicatat di M5). WebM Opus belum gapless di ujungnya (≤ 20 ms; hanya unduhan tanpa
 ffmpeg, yang kini tidak meminta WebM).
+
+## 2026-12-10 · M11: mode hemat daya ikut penghemat baterai
+
+Rinciannya di DECISIONS ("Mode hemat daya mengikuti penghemat baterai sistem").
+
+- Mati / Nyala / Ikut sistem (default). Hemat daya tidak lagi mengubah resampler; suara dan
+  bit-perfect tidak tersentuh.
+- Penghemat dibaca di Windows, Linux (power-profiles-daemon), dan Android.
+
+**Pemeriksaan**: fmt, clippy workspace, clippy Android aarch64 bersih; tes workspace lulus
+(tes baru: hemat daya tidak mengubah resampler; mode dan setelan lama terbaca); baseline IPC
+diperbarui (`powerMode`, `savingPower`). `npm run check` 0/0, tes antarmuka 57 lulus. Pembaca
+D-Bus Linux dicek kompilasi dan clippy di crate terpisah; jalannya di Linux sungguhan belum diuji.
+
+**Uji build uji Windows**: log `system battery saver now=Some(false)` (laptop tidak dalam
+penghemat); setelan lama terbaca sebagai Ikut sistem; Nyala → `savingPower` dan dekorasi diam,
+Mati dan Ikut sistem → tidak; resampler tetap Seimbang.
+
+**Uji emulator Android 14**: penghemat baterai dinyalakan lewat adb (`cmd power set-mode 1`):
+Onsa ikut hemat daya dalam ±14 detik; dimatikan: kembali normal dalam ±30 detik.
+
+**Untuk pemilik proyek**: coba nyalakan Energy saver Windows (Pengaturan → Sistem → Daya &
+baterai) dengan Onsa terbuka di "Ikut sistem"; dalam 30 detik catatan "Penghemat baterai sistem
+sedang aktif" muncul di Pengaturan → Output.
+
+**M11 selesai** bila hasil itu sesuai.
