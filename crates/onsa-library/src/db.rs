@@ -16,6 +16,9 @@ pub struct Library {
     /// Files outside this folder are only read, never written, renamed or
     /// moved (SPEC §15 A5: a phone's own music folder). `None`: no limit.
     pub(crate) writable_root: Option<PathBuf>,
+    /// Library folders whose files come from a list rather than a walk
+    /// (SPEC §15 A5: a phone's music, as MediaStore knows it).
+    pub(crate) listers: std::collections::HashMap<PathBuf, crate::scan::Lister>,
 }
 
 impl Library {
@@ -33,6 +36,7 @@ impl Library {
             conn,
             covers_dir: cache_dir.join("covers"),
             writable_root: None,
+            listers: Default::default(),
         })
     }
 
@@ -44,6 +48,7 @@ impl Library {
             conn,
             covers_dir: cache_dir.join("covers"),
             writable_root: None,
+            listers: Default::default(),
         })
     }
 
@@ -99,6 +104,20 @@ fn register_functions(conn: &Connection) -> Result<()> {
         |context| {
             let path = context.get_raw(0).as_str()?;
             Ok(parent_of(path).to_owned())
+        },
+    )?;
+    // The file name without its extension, for telling untagged copies apart.
+    conn.create_scalar_function(
+        "onsa_stem",
+        1,
+        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+        |context| {
+            let path = context.get_raw(0).as_str()?;
+            let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
+            Ok(name
+                .rsplit_once('.')
+                .map_or(name, |(stem, _)| stem)
+                .to_owned())
         },
     )?;
     Ok(())

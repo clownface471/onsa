@@ -1314,3 +1314,62 @@ fn an_excluded_subfolder_stays_out_until_it_is_asked_back() {
     drop(library);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_listed_folder_reads_only_its_list_and_hides_copies_of_sent_songs() {
+    let dir = temp_dir("listed");
+    let phone = dir.join("storage ストレージ");
+    let sent = dir.join("app data").join("Laptop");
+    std::fs::create_dir_all(phone.join("Ringtones")).unwrap();
+    std::fs::create_dir_all(&sent).unwrap();
+    let song = |title| Song {
+        title,
+        artist: "Asa",
+        album: "Hari",
+        album_artist: None,
+        track: 1,
+        genre: "Pop",
+        picture: None,
+    };
+    // The phone has two songs and a ringtone MediaStore does not call music.
+    song_file(&phone.join("Pagi.wav"), &song("Pagi"));
+    song_file(&phone.join("Malam.wav"), &song("Malam"));
+    song_file(&phone.join("Ringtones").join("ring.wav"), &song("Ring"));
+    // The laptop sent its own copy of "Pagi".
+    song_file(&sent.join("Pagi.wav"), &song("Pagi"));
+
+    let mut library = open(&dir);
+    let listed = vec![phone.join("Pagi.wav"), phone.join("Malam.wav")];
+    library.list_folder(phone.clone(), move || listed.clone());
+    library.add_folder(&phone).unwrap();
+    library.add_folder(&sent).unwrap();
+    library.scan(|_| {}).unwrap();
+    // No copy is known as sent yet: everything listed shows, the ringtone not.
+    assert_eq!(library.track_count().unwrap(), 3);
+
+    let file = |path: &Path| onsa_library::sync::SyncFile {
+        path: "Pagi.wav".into(),
+        size: std::fs::metadata(path).unwrap().len(),
+        mtime: 0,
+    };
+    library
+        .sync_record(
+            &onsa_library::sync::Fetch {
+                file: file(&sent.join("Pagi.wav")),
+                remote_id: Some(7),
+            },
+            &sent.join("Pagi.wav"),
+        )
+        .unwrap();
+    library.scan(|_| {}).unwrap();
+    // The phone's "Pagi" hides behind the laptop's.
+    assert_eq!(library.track_count().unwrap(), 2);
+
+    // The laptop takes its copy back: the phone's shows again.
+    std::fs::remove_file(sent.join("Pagi.wav")).unwrap();
+    library.sync_forget("Pagi.wav").unwrap();
+    library.scan(|_| {}).unwrap();
+    assert_eq!(library.track_count().unwrap(), 2);
+    assert!(phone.join("Pagi.wav").exists(), "a phone song was touched");
+    let _ = std::fs::remove_dir_all(&dir);
+}

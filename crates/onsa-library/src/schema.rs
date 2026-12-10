@@ -17,7 +17,7 @@
 //! numbers (see `docs/DECISIONS.md`).
 
 /// The migrations, in order. Index 0 is version 1.
-pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7, V8, V9];
+pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7, V8, V9, V10];
 
 const V1: &str = r#"
 CREATE TABLE folders (
@@ -330,4 +330,20 @@ CREATE TABLE sync_playlists (
 );
 
 ALTER TABLE stats ADD COLUMN rating_at INTEGER;   -- when the rating was given
+"#;
+
+const V10: &str = r#"
+-- Phone side (SPEC §15 A5): songs of the phone's own music left out of the
+-- library because the laptop sent the same song. Kept, with what they are
+-- matched by, so that they come back once the laptop's copy is gone.
+CREATE TABLE hidden_copies (
+    path        TEXT PRIMARY KEY,
+    folder_id   INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+    mtime       INTEGER NOT NULL,
+    size        INTEGER NOT NULL,
+    title       TEXT,
+    artist      TEXT,
+    album       TEXT,
+    duration_ms INTEGER
+);
 "#;

@@ -108,6 +108,49 @@ pub(crate) fn below(dir: &str) -> String {
 
 /// Supported files under `dir`, sorted. Hidden and symlinked directories
 /// are skipped (a symlink loop must not hang a scan).
+/// Where a listed library folder takes its files from.
+pub(crate) type Lister = Box<dyn Fn() -> Vec<PathBuf> + Send>;
+
+/// A query for a song the laptop sent that `copy` (a table with `path`,
+/// `title`, `artist`, `album` and `duration_ms`) is a copy of: the same
+/// artist, title and album, or, untagged, the same file name, and a length
+/// within two seconds (SPEC §15 A5).
+fn sent_twin(copy: &str) -> String {
+    format!(
+        "SELECT 1 FROM tracks sent JOIN sync_files f ON f.local_path = sent.path
+         WHERE sent.status != 'missing'
+           AND abs(IFNULL(sent.duration_ms, 0) - IFNULL({copy}.duration_ms, 0)) <= 2000
+           AND CASE
+               WHEN {copy}.title IS NULL OR sent.title IS NULL
+                   THEN onsa_stem(sent.path) = onsa_stem({copy}.path) COLLATE NOCASE
+               ELSE sent.title = {copy}.title COLLATE NOCASE
+                   AND IFNULL(sent.artist, '') = IFNULL({copy}.artist, '') COLLATE NOCASE
+                   AND IFNULL(sent.album, '') = IFNULL({copy}.album, '') COLLATE NOCASE
+           END"
+    )
+}
+
+/// Leaves out of the library the tracks of a listed folder that are copies
+/// of songs the laptop sent: the laptop's copy is the one shown, with its
+/// edits, lyrics and statistics. The file is never touched.
+fn hide_synced_copies(tx: &Transaction<'_>, folder_id: i64) -> Result<usize> {
+    tx.execute(
+        &format!(
+            "INSERT OR REPLACE INTO hidden_copies
+                 (path, folder_id, mtime, size, title, artist, album, duration_ms)
+             SELECT path, folder_id, mtime, size, title, artist, album, duration_ms
+             FROM tracks WHERE folder_id = ?1 AND EXISTS ({})",
+            sent_twin("tracks")
+        ),
+        [folder_id],
+    )?;
+    Ok(tx.execute(
+        "DELETE FROM tracks WHERE folder_id = ?1
+         AND path IN (SELECT path FROM hidden_copies WHERE folder_id = ?1)",
+        [folder_id],
+    )?)
+}
+
 fn audio_files(dir: &Path) -> Vec<PathBuf> {
     audio_files_apart_from(dir, &[])
 }
@@ -445,6 +488,20 @@ impl Library {
         Ok(())
     }
 
+    /// Takes the files of the library folder at `root` from `list` instead
+    /// of walking it (SPEC §15 A5: all music on a phone, as MediaStore knows
+    /// it, under `/storage`). Tracks of that folder that are copies of songs
+    /// the laptop sent are hidden while the laptop's copy is there.
+    pub fn list_folder(&mut self, root: PathBuf, list: impl Fn() -> Vec<PathBuf> + Send + 'static) {
+        self.listers.insert(root, Box::new(list));
+    }
+
+    /// Whether the folder at `root` is listed rather than walked (and so
+    /// not watched either: its list is read again at each scan).
+    pub fn is_listed(&self, root: &Path) -> bool {
+        self.listers.contains_key(root)
+    }
+
     /// Scans every folder. `progress` hears about every batch.
     pub fn scan(&mut self, mut progress: impl FnMut(&ScanProgress)) -> Result<ScanReport> {
         let started = Instant::now();
@@ -502,11 +559,44 @@ impl Library {
         // An unreachable folder (an unplugged drive) leaves everything in it
         // missing, never deleted.
         let excluded = self.exclusions()?;
-        let files = if root.is_dir() {
+        let listed = self.listers.get(root).map(|list| list());
+        let is_listed = listed.is_some();
+        let files = if let Some(files) = listed {
+            files
+                .into_iter()
+                .filter(|path| {
+                    path.starts_with(root)
+                        && is_supported(path)
+                        && !excluded.iter().any(|one| path.starts_with(one))
+                })
+                .collect()
+        } else if root.is_dir() {
             audio_files_apart_from(root, &excluded)
         } else {
             tracing::warn!(folder = %root.display(), "library folder is not reachable");
             Vec::new()
+        };
+
+        // Copies whose laptop twin is gone come back: they are read again.
+        let hidden: HashMap<String, (i64, i64)> = if is_listed {
+            self.conn.execute(
+                &format!(
+                    "DELETE FROM hidden_copies WHERE folder_id = ?1 AND NOT EXISTS ({})",
+                    sent_twin("hidden_copies")
+                ),
+                [folder_id],
+            )?;
+            let mut statement = self.conn.prepare_cached(
+                "SELECT path, mtime, size FROM hidden_copies WHERE folder_id = ?1",
+            )?;
+            let rows = statement
+                .query_map([folder_id], |row| {
+                    Ok((row.get(0)?, (row.get(1)?, row.get(2)?)))
+                })?
+                .collect::<std::result::Result<HashMap<_, _>, _>>()?;
+            rows
+        } else {
+            HashMap::new()
         };
 
         let mut seen: HashSet<String> = HashSet::with_capacity(files.len());
@@ -528,6 +618,11 @@ impl Library {
                         .is_some_and(|(known_mtime, known_size, status)| {
                             *known_mtime == mtime && *known_size == size && status != "missing"
                         });
+                // A copy left out for the laptop's needs no second reading.
+                if hidden.get(&text) == Some(&(mtime, size)) {
+                    seen.insert(text);
+                    continue;
+                }
                 if unchanged {
                     report.unchanged += 1;
                 } else if indexer.index(&tx, folder_id, path, &text, mtime, size)? {
@@ -555,7 +650,19 @@ impl Library {
                 report.missing += mark.execute([path])? as u64;
             }
         }
+        if is_listed {
+            {
+                let mut gone = tx.prepare_cached("DELETE FROM hidden_copies WHERE path = ?1")?;
+                for path in hidden.keys().filter(|path| !seen.contains(*path)) {
+                    gone.execute([path])?;
+                }
+            }
+            hide_synced_copies(&tx, folder_id)?;
+        }
         tx.commit()?;
+        if is_listed {
+            self.remove_orphans()?;
+        }
         Ok(())
     }
 

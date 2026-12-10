@@ -1,5 +1,5 @@
 // The database a new library is created with. RENCANA-INTI I0.
-user_version 9
+user_version 10
 index edit_steps_batch on edit_steps: CREATE INDEX edit_steps_batch ON edit_steps(batch_id, position)
 index folder_exclusions_folder on folder_exclusions: CREATE INDEX folder_exclusions_folder ON folder_exclusions(folder_id)
 index lyrics_batch_todo on lyrics_batch: CREATE INDEX lyrics_batch_todo ON lyrics_batch(seq) WHERE kind IS NULL
@@ -15,6 +15,7 @@ table edit_batches on edit_batches: CREATE TABLE edit_batches ( id INTEGER PRIMA
 table edit_steps on edit_steps: CREATE TABLE "edit_steps" ( id INTEGER PRIMARY KEY, batch_id INTEGER NOT NULL REFERENCES edit_batches(id) ON DELETE CASCADE, position INTEGER NOT NULL, track_id INTEGER NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('override', 'tag', 'move', 'cover')), field TEXT, -- for 'override' and 'tag' before TEXT, -- what was there; NULL means nothing after TEXT -- what was put there )
 table folder_exclusions on folder_exclusions: CREATE TABLE folder_exclusions ( id INTEGER PRIMARY KEY, folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE, path TEXT NOT NULL UNIQUE, added_at INTEGER NOT NULL )
 table folders on folders: CREATE TABLE folders ( id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, added_at INTEGER NOT NULL )
+table hidden_copies on hidden_copies: CREATE TABLE hidden_copies ( path TEXT PRIMARY KEY, folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE, mtime INTEGER NOT NULL, size INTEGER NOT NULL, title TEXT, artist TEXT, album TEXT, duration_ms INTEGER )
 table lyrics on lyrics: CREATE TABLE lyrics ( track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE, source TEXT, -- 'lrclib', or 'none' for a miss text TEXT, -- LRC or plain words synced INTEGER NOT NULL DEFAULT 0, offset_ms INTEGER NOT NULL DEFAULT 0, fetched_at INTEGER -- when the source was asked )
 table lyrics_batch on lyrics_batch: CREATE TABLE lyrics_batch ( track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE, seq INTEGER NOT NULL, kind TEXT, -- 'synced', 'plain' or 'none'; NULL to do source TEXT, -- where the words were, or why not had INTEGER NOT NULL DEFAULT 0 -- the song had words before the run )
 table overrides on overrides: CREATE TABLE overrides ( track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, field TEXT NOT NULL, value TEXT, unwritten INTEGER NOT NULL DEFAULT 1, -- not yet written to the file PRIMARY KEY (track_id, field) )
