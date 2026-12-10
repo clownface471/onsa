@@ -1,0 +1,5 @@
+[env]
+# libopus's bundled CMakeLists asks for a CMake older than 3.5, which CMake 4
+# refuses to configure unless told the oldest policy it may assume. Older
+# CMake ignores this.
+CMAKE_POLICY_VERSION_MINIMUM = "3.5"
