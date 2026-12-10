@@ -255,7 +255,7 @@ export interface SignalPath {
 /** Whether the file reaches the device unchanged; if not, why. */
 export interface BitPerfect {
 	achieved: boolean;
-	reason: 'rate' | 'shared' | 'lossy' | 'narrow' | null;
+	reason: 'rate' | 'shared' | 'lossy' | 'narrow' | 'android' | 'noDac' | 'mixer' | null;
 	refusedRate: number | null;
 }
 

@@ -98,24 +98,24 @@
 				{t('output.matchSource')}
 			</label>
 			<p class="muted note">{t('output.matchSourceHint')}</p>
-			{#if !onPhone}
-				<label class="check">
-					<input
-						type="checkbox"
-						checked={value.output.bitPerfect}
-						onchange={(event) => updateOutput({ bitPerfect: event.currentTarget.checked })}
-					/>
-					{t('output.bitPerfect')}
-				</label>
-				<p class="muted note">{t('output.bitPerfectHint')}</p>
-				{#if bitPerfect && !bitPerfect.achieved && bitPerfect.reason}
-					<p class="note caution-text" role="status">
-						{t(`signal.why.${bitPerfect.reason}`, {
-							rate: rate(bitPerfect.refusedRate ?? 0),
-							to: rate(output?.sampleRate ?? 0)
-						})}
-					</p>
-				{/if}
+			<label class="check">
+				<input
+					type="checkbox"
+					checked={value.output.bitPerfect}
+					onchange={(event) => updateOutput({ bitPerfect: event.currentTarget.checked })}
+				/>
+				{t('output.bitPerfect')}
+			</label>
+			<p class="muted note">
+				{t(onPhone ? 'output.bitPerfectPhoneHint' : 'output.bitPerfectHint')}
+			</p>
+			{#if bitPerfect && !bitPerfect.achieved && bitPerfect.reason}
+				<p class="note caution-text" role="status">
+					{t(`signal.why.${bitPerfect.reason}`, {
+						rate: rate(bitPerfect.refusedRate ?? 0),
+						to: rate(output?.sampleRate ?? 0)
+					})}
+				</p>
 			{/if}
 			<p class="muted note numeric">
 				{output ? t('output.current', { name: output.name, rate: rate(output.sampleRate) }) : t('output.none')}
@@ -271,5 +271,10 @@
 {/if}
 
 <style>
+	/* Not bit-perfect while it was asked for: said plainly. */
+	.caution-text {
+		color: var(--onsa-role-caution);
+	}
+
 	@import './settings.css';
 </style>

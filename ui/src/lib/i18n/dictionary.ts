@@ -113,6 +113,9 @@ const id = {
 	'signal.why.shared': 'Mode eksklusif tidak tersedia: lewat mixer sistem',
 	'signal.why.lossy': 'Berkas lossy: tidak ada sampel asli yang bisa dipertahankan',
 	'signal.why.narrow': 'Format perangkat lebih sempit dari berkas',
+	'signal.why.android': 'Android di bawah 14 tidak punya mixer bit-perfect: lewat mixer Android',
+	'signal.why.noDac': 'Tidak ada DAC USB: lewat mixer Android',
+	'signal.why.mixer': 'Android menolak mixer bit-perfect: keluaran biasa',
 	'signal.bands': '{n} band',
 	'signal.filters': '{n} filter',
 	'signal.album': 'album',
@@ -309,6 +312,8 @@ const id = {
 	'output.bitPerfect': 'Bit-perfect',
 	'output.bitPerfectHint':
 		'Sampel berkas dikirim apa adanya: sample rate mengikuti lagu, dan ReplayGain, EQ, limiter, volume, serta crossfade dilewati. Atur volume di perangkat. Di Windows memakai mode eksklusif; di Linux pilih perangkat hw:. Bila perangkat tidak mendukung sample rate lagu, Onsa memberi tahu dan memakai keluaran biasa.',
+	'output.bitPerfectPhoneHint':
+		'Untuk DAC USB di Android 14 ke atas: sampel berkas dikirim apa adanya, sample rate mengikuti lagu, dan ReplayGain, EQ, limiter, volume, serta crossfade dilewati. Atur volume di DAC atau tombol HP. Tanpa DAC atau di Android lama, lagu tetap diputar 24/32-bit, dan strip menulis alasannya.',
 	'quality.fast': 'Cepat',
 	'quality.balanced': 'Seimbang',
 	'quality.best': 'Terbaik',
@@ -1543,6 +1548,9 @@ const en: Record<MessageKey, string> = {
 	'signal.why.shared': 'Exclusive mode is not available: through the system mixer',
 	'signal.why.lossy': 'Lossy file: there are no original samples to keep',
 	'signal.why.narrow': 'The device format is narrower than the file',
+	'signal.why.android': 'Android before 14 has no bit-perfect mixer: through the Android mixer',
+	'signal.why.noDac': 'No USB DAC: through the Android mixer',
+	'signal.why.mixer': 'Android refused the bit-perfect mixer: ordinary output',
 	'signal.bands': '{n} bands',
 	'signal.filters': '{n} filters',
 	'signal.album': 'album',
@@ -1739,6 +1747,8 @@ const en: Record<MessageKey, string> = {
 	'output.bitPerfect': 'Bit-perfect',
 	'output.bitPerfectHint':
 		"The file's samples go out as they are: the sample rate follows each track, and ReplayGain, EQ, limiter, volume and crossfade are left out. Set the volume on the device. Windows uses exclusive mode; on Linux, pick an hw: device. When the device does not support a track's sample rate, Onsa says so and uses the ordinary output.",
+	'output.bitPerfectPhoneHint':
+		"For a USB DAC on Android 14 and later: the file's samples go out as they are, the sample rate follows each track, and ReplayGain, EQ, limiter, volume and crossfade are left out. Set the volume on the DAC or the phone's buttons. Without a DAC or on older Android, tracks still play at 24/32 bits, and the strip says why.",
 	'quality.fast': 'Fast',
 	'quality.balanced': 'Balanced',
 	'quality.best': 'Best',

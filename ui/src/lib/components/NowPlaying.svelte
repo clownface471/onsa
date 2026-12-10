@@ -65,6 +65,17 @@
 		return parts.filter(Boolean).join(' · ');
 	});
 
+	/** Bit-perfect playback, when asked for; ReplayGain and EQ are left out. */
+	const bp = $derived(signal?.bitPerfect ?? null);
+	const bpWhy = $derived(
+		bp && !bp.achieved && bp.reason
+			? t(`signal.why.${bp.reason}`, {
+					rate: rate(bp.refusedRate ?? 0),
+					to: rate(signal?.output?.sampleRate ?? 0)
+				})
+			: ''
+	);
+
 	const output = $derived.by(() => {
 		const stage = signal?.output;
 		if (!stage) return null;
@@ -165,7 +176,11 @@
 			{#if !['classic', 'immersive'].includes(arranged.nowPlaying) && !shown('details') && format}
 				<!-- The one line of the signal an instrument panel prints under
 				     the title; the full account is the details panel's. -->
-				<p class="numeric format-line ellipsis">{format}</p>
+				<p class="numeric format-line ellipsis">
+					{format}{#if bp}{' · '}<span class:caution={!bp.achieved}
+							>{bp.achieved ? t('signal.bitPerfect') : t('signal.notBitPerfect')}</span
+						>{/if}
+				</p>
 			{/if}
 
 			<div
@@ -194,18 +209,24 @@
 						<dt class="label">{t('nowPlaying.format')}</dt>
 						<dd class="numeric">{format}</dd>
 					{/if}
+					{#if bp}
+						<dt class="label">{t('signal.bitPerfect')}</dt>
+						<dd class:caution={!bp.achieved}>
+							{bp.achieved ? t('signal.bitPerfectHint') : bpWhy}
+						</dd>
+					{/if}
 					{#if signal?.resample}
 						<dt class="label">{t('signal.resample')}</dt>
 						<dd class="numeric">{rate(signal.resample.from)} → {rate(signal.resample.to)}</dd>
 					{/if}
-					{#if signal && signal.replaygain.mode !== 'off'}
+					{#if signal && signal.replaygain.mode !== 'off' && !bp}
 						<dt class="label">{t('signal.replaygain')}</dt>
 						<dd class="numeric">
 							{signal.replaygain.album ? t('signal.album') : t('signal.track')}
 							{signal.replaygain.gainDb === null ? '' : db(signal.replaygain.gainDb)}
 						</dd>
 					{/if}
-					{#if signal?.eq.enabled}
+					{#if signal?.eq.enabled && !bp}
 						<dt class="label">{t('signal.eq')}</dt>
 						<dd class="numeric">
 							{signal.eq.kind === 'graphic'
@@ -1227,5 +1248,11 @@
 		grid-column: 1 / -1;
 		align-self: center;
 		justify-self: center;
+	}
+
+	/* Not bit-perfect while it was asked for: said plainly. */
+	.caution,
+	.facts dd.caution {
+		color: var(--onsa-role-caution);
 	}
 </style>
