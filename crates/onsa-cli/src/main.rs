@@ -812,6 +812,7 @@ fn play(
                 direct,
                 bits,
                 refused_rate,
+                ..
             }) => {
                 sample_rate = rate;
                 if let Some(refused) = refused_rate {

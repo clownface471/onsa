@@ -48,7 +48,9 @@ const REMEMBER_EVERY: Duration = Duration::from_secs(10);
 const BACKEND: &str = "WASAPI";
 #[cfg(target_os = "linux")]
 const BACKEND: &str = "ALSA";
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(target_os = "android")]
+const BACKEND: &str = "AAudio";
+#[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
 const BACKEND: &str = "cpal";
 
 /// What the player needs from the shell it runs in, besides somewhere to
@@ -94,6 +96,8 @@ struct OutputInfo {
     direct: bool,
     bits: Option<u32>,
     refused_rate: Option<u32>,
+    /// Why a bit-perfect output is not direct, when the platform said.
+    why_not_direct: Option<&'static str>,
 }
 
 struct State {
@@ -942,6 +946,7 @@ impl<H: Host> Shared<H> {
                 direct,
                 bits,
                 refused_rate,
+                why_not_direct,
             } => {
                 tracing::info!(device = %name, sample_rate, channels, direct, ?refused_rate, "audio output opened");
                 {
@@ -953,6 +958,7 @@ impl<H: Host> Shared<H> {
                         direct,
                         bits,
                         refused_rate,
+                        why_not_direct,
                     });
                     state.output_error = false;
                 }
@@ -995,6 +1001,8 @@ fn spawn_listener<H: Host>(shared: Weak<Shared<H>>, events: Receiver<Event>) {
 fn bit_perfect(source: Option<&SourceStage>, output: Option<&OutputInfo>) -> BitPerfectStage {
     let reason = match (source, output) {
         (_, Some(output)) if output.refused_rate.is_some() => Some("rate"),
+        // The platform's own reason (Android: no DAC, older than 14, ...).
+        (_, Some(output)) if output.why_not_direct.is_some() => output.why_not_direct,
         (Some(source), Some(output)) if source.sample_rate != output.sample_rate => Some("rate"),
         (_, Some(output)) if !output.direct => Some("shared"),
         (Some(source), _) if source.bit_depth.is_none() => Some("lossy"),
