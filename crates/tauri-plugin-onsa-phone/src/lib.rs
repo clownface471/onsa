@@ -52,6 +52,22 @@ pub struct MusicAccess {
     pub folder: String,
 }
 
+/// Where a bit-perfect stream goes (SPEC §15 A6).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BitPerfectRoute {
+    /// The USB DAC, when there is one.
+    pub device_id: Option<i32>,
+    /// Its name.
+    pub name: Option<String>,
+    /// Its bit-perfect mixer is set for the asked rate.
+    pub direct: bool,
+    /// Bits per sample the mixer takes (0 for float), when `direct`.
+    pub bits: Option<u32>,
+    /// Why not: `android`, `noDac`, `rate` or `mixer`.
+    pub reason: Option<String>,
+}
+
 /// The way into the Kotlin half. Managed as state on Android only.
 #[cfg(target_os = "android")]
 pub struct Phone<R: Runtime>(tauri::plugin::PluginHandle<R>);
@@ -87,6 +103,24 @@ impl<R: Runtime> Phone<R> {
     /// Opens Onsa's page in the system settings.
     pub fn open_app_settings(&self) -> Result<(), tauri::plugin::mobile::PluginInvokeError> {
         self.0.run_mobile_plugin("openAppSettings", ())
+    }
+
+    /// Sets the USB DAC's bit-perfect mixer for a stereo track at `rate`,
+    /// and says where the stream goes; or why it cannot.
+    pub fn bit_perfect(
+        &self,
+        rate: u32,
+    ) -> Result<BitPerfectRoute, tauri::plugin::mobile::PluginInvokeError> {
+        #[derive(Serialize)]
+        struct Rate {
+            rate: u32,
+        }
+        self.0.run_mobile_plugin("bitPerfect", Rate { rate })
+    }
+
+    /// Gives the DAC back to the ordinary mixer.
+    pub fn end_bit_perfect(&self) -> Result<(), tauri::plugin::mobile::PluginInvokeError> {
+        self.0.run_mobile_plugin("endBitPerfect", ())
     }
 
     /// Waits for the next press. Blocks until there is one.

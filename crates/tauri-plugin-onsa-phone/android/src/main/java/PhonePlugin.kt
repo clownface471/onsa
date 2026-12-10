@@ -15,6 +15,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFormat
+import android.media.AudioMixerAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaMetadata
@@ -37,6 +40,11 @@ import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 
 /** What the Rust side reports as playing (`NowPlaying` in lib.rs). */
+@InvokeArg
+class BitPerfectArgs {
+  var rate: Int = 0
+}
+
 @InvokeArg
 class NowPlaying {
   var title: String = ""
@@ -179,6 +187,7 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
     } catch (_: IllegalArgumentException) {
     }
     focus?.let { audio.abandonAudioFocusRequest(it) }
+    endBitPerfect()
     stopService()
     notifications.cancel(PlaybackService.NOTIFICATION_ID)
     session?.release()
@@ -235,6 +244,86 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     activity.startActivity(intent)
     invoke.resolve()
+  }
+
+  private val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
+  /** The DAC the bit-perfect mixer was last set for, to clear it again. */
+  private var bitPerfectDac: AudioDeviceInfo? = null
+
+  private fun usbOutput(): AudioDeviceInfo? =
+    audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull {
+      it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_DEVICE
+    }
+
+  /** Bits per sample of a PCM encoding AAudio can take, 0 for float. */
+  private fun bits(encoding: Int): Int? = when (encoding) {
+    AudioFormat.ENCODING_PCM_32BIT -> 32
+    AudioFormat.ENCODING_PCM_24BIT_PACKED -> 24
+    AudioFormat.ENCODING_PCM_FLOAT -> 0
+    AudioFormat.ENCODING_PCM_16BIT -> 16
+    else -> null
+  }
+
+  /**
+   * Prepares bit-perfect playback of a stereo track at `rate` (SPEC §15 A6):
+   * on Android 14 and later, sets the USB DAC's bit-perfect mixer to that
+   * rate and says which device and format the stream must use. Otherwise
+   * says why not: `android` (older than 14), `noDac`, `rate` (the DAC has
+   * no bit-perfect mixer at that rate) or `mixer` (Android refused it).
+   */
+  @Command
+  fun bitPerfect(invoke: Invoke) {
+    val rate = invoke.parseArgs(BitPerfectArgs::class.java).rate
+    val answer = JSObject().apply { put("direct", false) }
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      invoke.resolve(answer.apply { put("reason", "android") })
+      return
+    }
+    val dac = usbOutput()
+    if (dac == null) {
+      endBitPerfect()
+      invoke.resolve(answer.apply { put("reason", "noDac") })
+      return
+    }
+    answer.put("deviceId", dac.id)
+    answer.put("name", dac.productName.toString())
+    // Integer formats first: the widest that AAudio can write.
+    val choice = audio.getSupportedMixerAttributes(dac)
+      .filter {
+        it.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT &&
+          it.format.sampleRate == rate && it.format.channelCount == 2 && bits(it.format.encoding) != null
+      }
+      .maxByOrNull { bits(it.format.encoding).let { b -> if (b == 0) 25 else b ?: 0 } }
+    if (choice == null) {
+      endBitPerfect()
+      invoke.resolve(answer.apply { put("reason", "rate") })
+      return
+    }
+    if (!audio.setPreferredMixerAttributes(media, dac, choice)) {
+      endBitPerfect()
+      invoke.resolve(answer.apply { put("reason", "mixer") })
+      return
+    }
+    bitPerfectDac = dac
+    invoke.resolve(answer.apply {
+      put("direct", true)
+      put("bits", bits(choice.format.encoding))
+    })
+  }
+
+  /** Gives the DAC back to the ordinary mixer, so other sounds are heard again. */
+  @Command
+  fun endBitPerfect(invoke: Invoke) {
+    endBitPerfect()
+    invoke.resolve()
+  }
+
+  private fun endBitPerfect() {
+    val dac = bitPerfectDac ?: return
+    bitPerfectDac = null
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      audio.clearPreferredMixerAttributes(media, dac)
+    }
   }
 
   /** The phone's maker and model, for the laptop's list of paired phones. */
