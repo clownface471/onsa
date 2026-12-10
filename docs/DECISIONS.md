@@ -2127,3 +2127,23 @@ aplikasi.
   - WebM: diputar, tetapi padding di ujungnya (≤ 20 ms) belum dipotong karena demuxer MKV
     symphonia tidak membaca DiscardPadding. yt-dlp menulis `.opus` (OGG) setiap kali ffmpeg ada,
     jadi ini hanya mengenai unduhan tanpa ffmpeg.
+
+## 2026-12-10 · Unduhan `bestaudio`, ffmpeg wajib di CI, dan penyimpanan Actions
+
+- **Format unduhan** (SPEC §7.2, sesudah decoder Opus): dengan ffmpeg, Onsa meminta `bestaudio`
+  dan yt-dlp mengekstraknya (`-x`) ke berkas yang bisa diputar dan dibaca tagnya (`.opus`,
+  `.m4a`, ...). Tanpa ffmpeg tidak ada ekstraksi; berkas mendarat apa adanya, dan WebM bisa
+  diputar tetapi tagnya tidak terbaca (lofty tidak mengenal Matroska), sehingga akan tercatat
+  gagal di library. Untuk kasus itu prioritas lama tetap dipakai (m4a/mp3/aac). Pemindai library
+  mengenal `.opus`; `.webm` tidak. Pesan "Opus menyusul" dan batasan Opus di Bantuan dihapus.
+- **ffmpeg di CI**: tes yang membuat fixture dengan ffmpeg (MP3, M4A, Opus, ReplayGain) tetap
+  dilewati di laptop tanpa ffmpeg, tetapi gagal bila `ONSA_REQUIRE_FFMPEG` diset. CI memasang
+  ffmpeg (apt di Ubuntu, Chocolatey di Windows), menyetel variabel itu, dan menjalankan ulang tes
+  gapless dengan `--nocapture` supaya log menunjukkan tiap codec benar-benar diuji.
+- **libopus arm64**: job Android di CI memeriksa `libopus.a` hasil build dengan `llvm-readelf`,
+  dan gagal bila ada objek yang bukan AArch64.
+- **Penyimpanan Actions** (permintaan pemilik proyek, kuota akun 0,5 GB penuh): artifact CI
+  disimpan 3 hari; PR hanya build dan tes tanpa mengunggah APK; artifact build rilis juga 3 hari
+  karena berkas rilis disimpan di GitHub Release. Artifact lama dihapus lewat `gh api` (90 buah),
+  disisakan hanya yang dari run sukses terakhir di cabang utama tiap repo; cache Actions lama dan
+  cache cabang/PR dihapus (onsa 12, pyonkuro 6), disisakan satu terbaru per jenis di `main`.

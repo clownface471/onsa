@@ -3129,3 +3129,31 @@ tampilan, 0 temuan.
   ini; atas keputusan pemilik proyek (2026-12-10) unduhan dihentikan dan berkas setengah jadinya
   dihapus.
 - Langkah HP sungguhan di `docs/uji-hp.md` (5.1–5.11).
+
+## 2026-12-10 · M11: decoder Opus
+
+Rinciannya di DECISIONS ("Decoder Opus (M11)" dan "Unduhan `bestaudio`...").
+
+- `onsa-audio`: decoder Opus lewat libopus (`audiopus_sys`, statis, dibangun dengan CMake),
+  didaftarkan di registri codec symphonia; pre-skip dan panjang OGG dikoreksi di sekitar
+  symphonia 0.6. Mono dan stereo.
+- `onsa-library`: `.opus` dikenali pemindai. Shell: unduhan meminta `bestaudio` bila ada ffmpeg;
+  `.opus` ikut asosiasi berkas.
+- Antarmuka: batasan "Opus ditolak" dihapus dari Bantuan dan pesan unduhan.
+- CI: CMake, ffmpeg wajib untuk tes audio, log tes gapless terlihat, pemeriksaan libopus arm64,
+  artifact 3 hari dan tanpa unggahan di PR.
+
+**Pemeriksaan**: fmt, clippy workspace, clippy Android (x86_64 dan aarch64) bersih; tes workspace
+lulus dengan `ONSA_REQUIRE_FFMPEG=1`; tanpa ffmpeg di PATH dan variabel itu diset, tes gapless
+gagal dengan pesan yang jelas, tanpa variabel itu dilewati. Uji gapless Opus (OGG) di laptop:
+panjang tepat, sinyal sejajar, sama persis dengan decoder acuan ffmpeg (selisih 0,00000).
+libopus aarch64: 145 dari 145 objek AArch64. `npm run check` 0/0, tes antarmuka 57 lulus.
+
+**Uji emulator Android 14**: dua bagian satu sinus 4 detik di-encode ke `.opus` dengan ffmpeg;
+di library HP tampil dengan tag dan durasi 2016 + 1984 ms; diputar sebagai album: codec Opus
+48 kHz stereo, pindah ke bagian 2 tanpa jeda, berhenti di 4 detik, tidak ada lagu gagal.
+Pemeriksa tata letak HP: 204 tampilan, 0 temuan.
+
+**Tertunda (sisa M11)**: penyempurnaan mode hemat daya, termasuk mengikuti keadaan baterai
+sistem (dicatat di M5). WebM Opus belum gapless di ujungnya (≤ 20 ms; hanya unduhan tanpa
+ffmpeg, yang kini tidak meminta WebM).

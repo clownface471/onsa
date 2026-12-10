@@ -8,7 +8,8 @@ Cara mengisi: tulis **lolos** atau **gagal** di kolom Hasil, lalu catatan singka
 (apa yang terlihat, berapa lama, pesan yang muncul). Satu langkah per baris; kerjakan berurutan.
 
 APK yang dipakai: artefak `onsa-android-debug` dari CI terakhir di `main` (atau APK rilis bila
-sudah ada).
+sudah ada). Artefak CI hanya disimpan 3 hari: unduh sesaat sebelum sesi, atau jalankan ulang CI di
+`main` lewat *Run workflow* bila sudah hilang.
 
 ## Perangkat
 
