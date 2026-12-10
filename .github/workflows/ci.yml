@@ -49,6 +49,10 @@ jobs:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    env:
+      # The lossy-codec and ReplayGain tests make their fixtures with ffmpeg
+      # and skip without it on a laptop; here a missing ffmpeg fails them.
+      ONSA_REQUIRE_FFMPEG: '1'
 
     steps:
       - uses: actions/checkout@v4
@@ -75,7 +79,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential file pkg-config libssl-dev \
             libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev \
-            librsvg2-dev libasound2-dev cmake
+            librsvg2-dev libasound2-dev cmake ffmpeg
+
+      - name: Install ffmpeg (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 10
+        run: choco install ffmpeg -y --no-progress
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -125,6 +134,11 @@ jobs:
 
       - name: cargo test
         run: cargo test --workspace
+
+      # Shown again with their output, so the log says each codec was really
+      # encoded, decoded and compared rather than skipped. Already compiled.
+      - name: lossy gapless tests, with output
+        run: cargo test -p onsa-audio --test lossy_gapless -- --nocapture
 
       # A debug build proves the application builds on both systems and
       # reuses the dependencies cargo test just compiled, instead of
@@ -208,11 +222,24 @@ jobs:
           TAURI_APP_PATH: ${{ github.workspace }}/src-tauri
           TAURI_FRONTEND_PATH: ${{ github.workspace }}/ui
         run: npm run tauri -- android build --ci --debug --apk --target aarch64
+      # libopus is built by CMake inside a build script; one built for the
+      # wrong machine would only show at a release, so its objects are read.
+      - name: libopus is built for arm64
+        run: |
+          lib=$(ls target/aarch64-linux-android/debug/build/audiopus_sys-*/out/lib/libopus.a | head -1)
+          "$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h "$lib" | tee readelf.txt | grep -m1 Machine
+          grep -q "AArch64" readelf.txt
+          ! grep "Machine:" readelf.txt | grep -v AArch64
+      # Kept from main only, and briefly: Actions storage is small, a pull
+      # request only needs to prove the APK builds, and releases carry
+      # their own APK in the GitHub release.
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: onsa-android-debug
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
+          retention-days: 3
 
   # The Linux packages themselves, on every push to main. A package that is
   # only ever built at a release is a package whose first test is a release,
@@ -315,7 +342,7 @@ jobs:
             target/release/bundle/deb/*.deb
             target/release/bundle/appimage/*.AppImage
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
   # The question the packages exist to answer: does this install and start on
   # a machine that has never built anything? So it runs on its own runner,
