@@ -26,6 +26,7 @@ import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.WindowInsets
@@ -242,6 +243,13 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   /** Whether Onsa may read the phone's Music folder, and where that is. */
+  /** Whether the phone's battery saver is on (SPEC §3.4). */
+  @Command
+  fun batterySaver(invoke: Invoke) {
+    val power = activity.getSystemService(Context.POWER_SERVICE) as PowerManager
+    invoke.resolve(JSObject().apply { put("on", power.isPowerSaveMode) })
+  }
+
   @Command
   fun music(invoke: Invoke) {
     invoke.resolve(musicState())

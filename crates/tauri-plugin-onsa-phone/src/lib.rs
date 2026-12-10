@@ -88,6 +88,15 @@ impl<R: Runtime> Phone<R> {
         Ok(self.0.run_mobile_plugin::<Device>("device", ())?.name)
     }
 
+    /// Whether the phone's battery saver is on.
+    pub fn battery_saver(&self) -> Result<bool, tauri::plugin::mobile::PluginInvokeError> {
+        #[derive(Deserialize)]
+        struct Saver {
+            on: bool,
+        }
+        Ok(self.0.run_mobile_plugin::<Saver>("batterySaver", ())?.on)
+    }
+
     /// Whether Onsa may read the phone's Music folder, and where it is.
     pub fn music(&self) -> Result<MusicAccess, tauri::plugin::mobile::PluginInvokeError> {
         self.0.run_mobile_plugin("music", ())
