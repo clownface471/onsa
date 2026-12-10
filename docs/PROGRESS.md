@@ -3124,7 +3124,8 @@ tampilan, 0 temuan.
   server itu tak terjangkau (port lama belum dilepas). Sekarang permintaan itu dibiarkan saja.
 
 **Tertunda**:
-- **Android 13 belum diuji.** System image resmi `system-images;android-33;google_apis;x86_64`
-  (dl.google.com, lewat `sdkmanager`) sedang diunduh; unduhan pertama terputus di 18%. Uji A5
-  dan alasan A6 "android" di Android 13 menyusul.
+- **Android 13 diuji di sesi HP** (`docs/uji-hp.md` 5.12 dan 6.12). Unduhan system image
+  `system-images;android-33;google_apis;x86_64` dari dl.google.com terputus dua kali di koneksi
+  ini; atas keputusan pemilik proyek (2026-12-10) unduhan dihentikan dan berkas setengah jadinya
+  dihapus.
 - Langkah HP sungguhan di `docs/uji-hp.md` (5.1–5.11).

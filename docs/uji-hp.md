@@ -110,6 +110,7 @@ library laptop, dengan tag artis/judul/album yang sama.
 | 5.9 | Sinkronkan dengan laptop (lagu dari persiapan ikut terkirim). | Lagu itu tampil **sekali** di library HP, dengan editan/rating dari laptop. | | |
 | 5.10 | Di laptop, keluarkan lagu itu dari sinkron, lalu sinkronkan lagi. | Salinan milik HP tampil lagi (sekali); berkas milik HP **tidak terhapus** (cek di aplikasi berkas). | | |
 | 5.11 | Sinkronkan lagi tanpa perubahan apa pun. | Tidak ada lagu milik HP yang hilang dari library atau dari penyimpanan. | | |
+| 5.12 | (Bila ada) HP Android 13: ulangi 5.1–5.3 dan 5.7. | Izinnya bernama "Musik dan audio" (READ_MEDIA_AUDIO, sama seperti Android 14); tolak lalu beri izin berlaku sama. Belum pernah diuji di emulator Android 13. | | |
 
 
 ## M11 · Bit-perfect di laptop dengan Tanchjim Bunny DSP
@@ -151,3 +152,4 @@ satu 24-bit/96 kHz, satu 192 kHz. Kecilkan volume HP dulu. "Detail sinyal" ada d
 | 6.9 | Colok Bunny lagi, putar lagu berikutnya. | Kembali "Bit-perfect" lewat Bunny. | | |
 | 6.10 | Matikan Bit-perfect. | Tanda bit-perfect hilang; notifikasi dan aplikasi lain terdengar normal lagi; volume Onsa bekerja. | | |
 | 6.11 | (Bila ada) HP Android 13 atau lebih lama dengan Bunny: nyalakan Bit-perfect, putar lagu 96 kHz. | Sakelar ada; lagu terdengar dari Bunny; jingga: "Android di bawah 14 tidak punya mixer bit-perfect: lewat mixer Android". | | |
+| 6.12 | (Bila ada) HP Android 13 tanpa DAC: nyalakan Bit-perfect, putar lagu apa pun, buka "Detail sinyal". | Lagu terdengar dari speaker; jingga "Bukan bit-perfect" dengan alasan Android di bawah 14 (bukan "tidak ada DAC USB"). Belum pernah diuji di emulator Android 13. | | |
