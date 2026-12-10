@@ -155,6 +155,11 @@ mod laptop {
         server: State<'_, Server>,
     ) -> Result<LaptopState, ErrorCode> {
         library.read(|library| settings::save(library, ENABLED_KEY, &enabled))?;
+        // Restarting a running server races its own port, which the old one
+        // has not let go of yet.
+        if enabled && lock(&server.running).is_some() {
+            return state(&library, &server);
+        }
         *lock(&server.running) = None;
         *lock(&server.failed) = false;
         if enabled {
