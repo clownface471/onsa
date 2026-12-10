@@ -219,7 +219,14 @@ pub fn arguments(
     // does not say why. So Onsa asks for what it can have: the audio as the
     // site already keeps it, and nothing written into it.
     args.push("-f".into());
-    args.push(if ffmpeg.is_some() { WANTED } else { WANTED_AS_IS }.into());
+    args.push(
+        if ffmpeg.is_some() {
+            WANTED
+        } else {
+            WANTED_AS_IS
+        }
+        .into(),
+    );
     if let Some(found) = ffmpeg {
         args.push("--embed-metadata".into());
         args.push("--embed-thumbnail".into());
