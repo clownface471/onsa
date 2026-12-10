@@ -242,7 +242,7 @@ jobs:
           name: onsa-android-debug
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
 
   # The Linux packages themselves, on every push to main. A package that is
   # only ever built at a release is a package whose first test is a release,
@@ -345,7 +345,7 @@ jobs:
             target/release/bundle/deb/*.deb
             target/release/bundle/appimage/*.AppImage
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
 
   # The question the packages exist to answer: does this install and start on
   # a machine that has never built anything? So it runs on its own runner,

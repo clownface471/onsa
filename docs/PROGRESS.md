@@ -3141,7 +3141,7 @@ Rinciannya di DECISIONS ("Decoder Opus (M11)" dan "Unduhan `bestaudio`...").
   `.opus` ikut asosiasi berkas.
 - Antarmuka: batasan "Opus ditolak" dihapus dari Bantuan dan pesan unduhan.
 - CI: CMake, ffmpeg wajib untuk tes audio, log tes gapless terlihat, pemeriksaan libopus arm64,
-  artifact 3 hari dan tanpa unggahan di PR.
+  artifact 1 hari dan tanpa unggahan di PR.
 
 **Pemeriksaan**: fmt, clippy workspace, clippy Android (x86_64 dan aarch64) bersih; tes workspace
 lulus dengan `ONSA_REQUIRE_FFMPEG=1`; tanpa ffmpeg di PATH dan variabel itu diset, tes gapless

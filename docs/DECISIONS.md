@@ -2143,7 +2143,7 @@ aplikasi.
 - **libopus arm64**: job Android di CI memeriksa `libopus.a` hasil build dengan `llvm-readelf`,
   dan gagal bila ada objek yang bukan AArch64.
 - **Penyimpanan Actions** (permintaan pemilik proyek, kuota akun 0,5 GB penuh): artifact CI
-  disimpan 3 hari; PR hanya build dan tes tanpa mengunggah APK; artifact build rilis juga 3 hari
+  disimpan 1 hari (main sudah memakai 1 hari lewat a599322; permintaan awal 3 hari); PR hanya build dan tes tanpa mengunggah APK; artifact build rilis juga 1 hari
   karena berkas rilis disimpan di GitHub Release. Artifact lama dihapus lewat `gh api` (90 buah),
   disisakan hanya yang dari run sukses terakhir di cabang utama tiap repo; cache Actions lama dan
   cache cabang/PR dihapus (onsa 12, pyonkuro 6), disisakan satu terbaru per jenis di `main`.
