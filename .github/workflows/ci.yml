@@ -226,7 +226,10 @@ jobs:
       # wrong machine would only show at a release, so its objects are read.
       - name: libopus is built for arm64
         run: |
-          lib=$(ls target/aarch64-linux-android/debug/build/audiopus_sys-*/out/lib/libopus.a | head -1)
+          lib=$(find target -path '*aarch64-linux-android*' -name libopus.a -newer Cargo.lock | head -1)
+          [ -n "$lib" ] || lib=$(find target -path '*aarch64-linux-android*' -name libopus.a | head -1)
+          echo "checking $lib"
+          test -f "$lib"
           "$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h "$lib" | tee readelf.txt | grep -m1 Machine
           grep -q "AArch64" readelf.txt
           ! grep "Machine:" readelf.txt | grep -v AArch64
