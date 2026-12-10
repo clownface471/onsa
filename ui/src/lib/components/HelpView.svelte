@@ -209,7 +209,6 @@
 		<article>
 			<h3>{t('help.limits.head')}</h3>
 			<ul>
-				<li>{t('help.limits.opus')}</li>
 				<li>{t('help.limits.folder')}</li>
 				<li>{t('help.limits.lastfm')}</li>
 			</ul>

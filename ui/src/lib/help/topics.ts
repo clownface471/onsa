@@ -227,7 +227,7 @@ export const TOPICS: HelpTopic[] = [
 			control('downloads.stopAll', 'help.says.stopAll')
 		],
 		files: 'help.downloads.files',
-		limits: ['help.downloads.limitOpus']
+		limits: []
 	},
 	{
 		id: 'nowPlaying',

@@ -717,7 +717,7 @@ const id = {
 		'Tanpa ffmpeg, unduhan tetap jalan: berkasnya diambil apa adanya, tanpa tag dan tanpa sampul tertanam, dan konversi tidak tersedia.',
 	'downloads.noFfmpeg': 'Butuh ffmpeg, dan tidak ada yang ditemukan.',
 	'downloads.noPlayableFormat':
-		'Di sana tidak ada format yang bisa diputar Onsa. Opus menyusul di versi berikutnya.',
+		'Di sana tidak ada audio yang bisa diunduh.',
 	'downloads.cannotRun': 'yt-dlp tidak bisa dijalankan.',
 	'downloads.agree': 'Setuju dan unduh',
 	'downloads.update': 'Perbarui',
@@ -910,8 +910,6 @@ const id = {
 		'Mengambil audio dari sebuah alamat web (URL) dan menaruhnya di folder musikmu, satu alamat pada satu waktu. Yang mengambil bukan Onsa sendiri melainkan yt-dlp, sebuah program terpisah yang diunduh Onsa hanya setelah kamu menekan tombol persetujuannya. Kamu yang bertanggung jawab atas hak isi yang kamu unduh.',
 	'help.downloads.files':
 		'Hasil unduhan ditulis sebagai berkas baru di subfolder "Unduhan" di dalam folder library pertamamu, atau di folder yang kamu pilih, lalu muncul sendiri di library bila folder itu bagian dari library. Selama diunduh, berkas sementaranya ada di folder cache Onsa, bukan di folder musikmu. Antrean yang belum selesai disimpan, jadi tidak hilang saat Onsa ditutup. Berkas musik yang sudah ada tidak disentuh, kecuali lagu yang sama diunduh lagi ke tempat yang sama: berkas itu ditimpa.',
-	'help.downloads.limitOpus':
-		'Sumber yang hanya menyediakan audio format Opus ditolak di muka, dengan pesan, karena Onsa belum bisa memutar format itu.',
 	'help.nowPlaying.what':
 		'Layar penuh untuk lagu yang sedang diputar: sampul besar, liriknya kalau ada, dan keterangan teknis tentang apa yang sedang terjadi pada suaranya. Tiap bagiannya bisa dimatikan sendiri-sendiri lewat deretan sakelar di atas, dan pilihanmu tetap tersimpan sesudah Onsa ditutup.',
 	'help.output.what':
@@ -1313,8 +1311,6 @@ const id = {
 	'help.programs.body':
 		'Keduanya program terpisah yang bukan bagian dari Onsa, dan hanya dipakai di halaman Unduhan. yt-dlp wajib: dialah yang mengambil audio dari alamat web. ffmpeg tidak wajib: tanpa dia unduhan tetap berjalan, tapi berkas hasilnya datang apa adanya — tanpa judul dan artis yang tertanam di dalamnya, tanpa gambar sampul, dan tanpa bisa diubah ke MP3 atau FLAC. Onsa tidak mengunduh keduanya diam-diam: ada tombol persetujuan untuk masing-masing, berkasnya diambil dari halaman rilis resminya, dan dicocokkan dengan sidik berkas yang diterbitkan rilis itu sebelum disimpan. Kalau keduanya sudah ada di komputermu, nyalakan "pakai program yang sudah ada di sistem" dan Onsa tidak mengunduh apa pun.',
 	'help.limits.head': 'Yang belum bisa di versi ini',
-	'help.limits.opus':
-		'Alamat web yang audionya hanya tersedia dalam format Opus ditolak di muka dengan pesan, karena Onsa belum punya cara memutar format itu. Lebih baik ditolak sejak awal daripada berkasnya terunduh lalu tidak pernah bisa diputar.',
 	'help.limits.folder':
 		'Folder library belum bisa dihapus dari dalam Onsa; yang ada baru menambah dan memeriksa ulang. Lagu yang berkasnya hilang ditandai "hilang" dan tidak ikut diputar.',
 	'help.limits.lastfm': 'Belum ada pencatatan lagu ke Last.fm.',
@@ -2153,7 +2149,7 @@ const en: Record<MessageKey, string> = {
 		'Without ffmpeg a download still works: the audio comes as it is, with no tags and no cover written into it, and converting is unavailable.',
 	'downloads.noFfmpeg': 'This needs ffmpeg, and none was found.',
 	'downloads.noPlayableFormat':
-		'Nothing there is in a format Onsa can play. Opus arrives in the next version.',
+		'There is no audio there to download.',
 	'downloads.cannotRun': 'yt-dlp could not be run.',
 	'downloads.agree': 'Agree and fetch',
 	'downloads.update': 'Update',
@@ -2346,8 +2342,6 @@ const en: Record<MessageKey, string> = {
 		'Fetches audio from a web address (a URL) and puts it in your music folder, one address at a time. The fetching is not done by Onsa itself but by yt-dlp, a separate program Onsa downloads only after you press the button that agrees to it. The rights to whatever you download are your responsibility.',
 	'help.downloads.files':
 		'What is fetched is written as a new file in the "Unduhan" subfolder of your first library folder, or in the folder you chose, and appears in the library by itself when that folder is part of it. While a download is going, its temporary files are in Onsa\'s cache folder, not in your music folder. A queue that has not finished is kept, so closing Onsa does not lose it. The music files you already have are not touched, unless the same song is downloaded again to the same place: then that file is replaced.',
-	'help.downloads.limitOpus':
-		'A source that offers audio only as Opus is refused up front, with a message, because Onsa cannot play that format yet.',
 	'help.nowPlaying.what':
 		'A full screen for the song that is playing: a large cover, the words if there are any, and the technical detail of what is happening to the sound. Each part can be turned off on its own with the row of switches at the top, and what you choose is still there after Onsa is closed.',
 	'help.output.what':
@@ -2741,8 +2735,6 @@ const en: Record<MessageKey, string> = {
 	'help.programs.body':
 		'Both are separate programs, not part of Onsa, and are used only on the Downloads page. yt-dlp is required: it is what fetches audio from a web address. ffmpeg is not: without it downloads still work, but what arrives is the file as it comes — with no title and artist inside it, no cover picture, and no way to turn it into MP3 or FLAC. Onsa does not download either behind your back: each has a button that agrees to it, the file is taken from its official release page, and it is checked against the fingerprint that release published before it is kept. If you already have them, switch on "use the programs already on this system" and Onsa downloads nothing.',
 	'help.limits.head': 'What this version cannot do',
-	'help.limits.opus':
-		'A web address whose audio comes only as Opus is refused up front, with a message, because Onsa has no way to play that format yet. Better refused at the start than downloaded and never playable.',
 	'help.limits.folder':
 		'A library folder cannot be removed from inside Onsa yet; there is only adding and looking again. A song whose file is gone is marked "missing" and is not played.',
 	'help.limits.lastfm': 'There is no scrobbling to Last.fm yet.',
