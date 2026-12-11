@@ -2166,3 +2166,16 @@ aplikasi.
   menjawab (mis. Linux tanpa power-profiles-daemon) dianggap tidak dalam penghemat.
 - **Antarmuka**: status nyata dikirim di snapshot pemutar (`savingPower`), jadi warna nada dan
   dekorasi mengikuti penghemat sistem, bukan hanya setelan.
+
+## 2026-12-11 · Release build dari tag melewati rilis yang sudah berlampiran
+
+- **Konteks**: rilis dibuat sebagai draf dari build manual, dicoba pemilik proyek, lalu
+  diterbitkan. Menerbitkan membuat tag, dan tag memicu Release build lagi yang akan menimpa
+  lampiran yang sudah dicoba dengan berkas ber-sha256 lain. Di v1.6.1 dan v1.7.0 run itu harus
+  dihentikan tangan.
+- **Keputusan**: job `check` membaca jumlah lampiran rilis untuk tag itu; kalau lebih dari nol,
+  job build dilewati. Tag tetap jadi pemicu, jadi tag tanpa draf masih dibangun dan diterbitkan
+  otomatis.
+- **Alasan**: lebih kecil daripada membuang pemicu tag, dan tidak mengubah alur yang ada.
+  Pengecekan yang gagal (selain "rilis tidak ada") menghentikan run, karena membangun karena salah
+  baca adalah yang menimpa berkas.

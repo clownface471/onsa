@@ -3212,3 +3212,16 @@ HP sungguhan.
 - GitHub Release `v1.7.0` dibuat sebagai **draf** dengan target `08f5f06` dan ketujuh berkas itu.
   Tag dibuat GitHub saat pemilik proyek menerbitkannya; Release build yang dipicu tag itu harus
   dihentikan sebelum mengunggah, seperti v1.6.1, supaya lampiran yang sudah dicoba tidak ditimpa.
+
+## 2026-12-11 · v1.7.0 terbit; Release build dari tag tidak menimpa lagi
+
+- Pemilik proyek menerbitkan `v1.7.0`. Release build yang dipicu tagnya (run 48727455439)
+  dihentikan sebelum mengunggah; ketujuh lampiran tetap yang dicoba (sha256 sama, waktu unggah
+  01:03–01:05 UTC tidak berubah).
+- `release-build.yml` mendapat job `check` di depan: pada tag yang rilisnya sudah punya lampiran,
+  ketiga job build dilewati. Tag tanpa rilis (atau rilis kosong) dan jalan manual dibangun seperti
+  dulu. Kalau pengecekan gagal karena alasan lain selain "rilis tidak ada", run berhenti, tidak
+  membangun.
+- Diuji dengan menjalankan skrip langkah itu secara lokal (hanya membaca rilis): `v1.7.0` → tidak
+  dibangun (7 berkas); tag tanpa rilis → dibangun; cabang `main` → dibangun; token salah → berhenti
+  dengan galat. Run sungguhan dari tag baru terlihat di rilis berikutnya.

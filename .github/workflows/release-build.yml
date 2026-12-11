@@ -6,7 +6,8 @@ name: Release build
 # evidence rather than belief — the Windows installer, and the two Linux
 # packages, a .deb and an AppImage.
 #
-# It runs when it is asked for, and on a version tag. A release build is not
+# It runs when it is asked for, and on a version tag whose release has no
+# files yet (see the check job). A release build is not
 # something every commit needs, it takes far longer than the checks, and the
 # Windows runner counts double against a private repository's minutes.
 on:
@@ -34,8 +35,44 @@ permissions:
   contents: write
 
 jobs:
+  # A release is normally made as a draft from a build asked for by hand,
+  # tried, then published; publishing creates the tag, which lands here.
+  # Building again would replace the files that were tried with new ones of
+  # a different hash, so a tag whose release already has files is left
+  # alone. A tag with no release, or a release with nothing attached, is
+  # built and published as before.
+  check:
+    name: is there anything to build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          build=true
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            # Only "no such release" means build; any other failure stops
+            # here, since building by mistake is what overwrites files.
+            if ! count="$(gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+              --json assets --jq '.assets | length' 2>err.txt)"; then
+              grep -q 'release not found' err.txt || { cat err.txt >&2; exit 1; }
+              count=0
+            fi
+            if [ "$count" -gt 0 ]; then
+              echo "release ${GITHUB_REF_NAME} already has $count files; not building over them"
+              build=false
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
   build:
     name: release (${{ matrix.os }})
+    needs: check
+    if: needs.check.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -306,6 +343,8 @@ jobs:
   # How the owner makes them: docs/rilis-android.md.
   android:
     name: release (android)
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
