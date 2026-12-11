@@ -65,8 +65,13 @@ ditanam ke berkas saat ditulis (paling besar 1200 px, atau ukuran asli bila dipi
 trek, total disk, dan komentar bisa diedit; dan edit massal menampilkan field yang isinya
 berbeda sebagai "(beragam)".
 
+**v1.7.0** berisi **M11**: keluaran bit-perfect (mode eksklusif WASAPI di Windows, perangkat
+`hw:` di Linux), decoder Opus dan unduhan dengan audio terbaik, serta mode hemat daya yang bisa
+mengikuti penghemat baterai sistem tanpa mengubah suara. Di Android: semua lagu di HP terbaca
+(A5) dan DAC USB bit-perfect di Android 14 (A6).
+
 Garis berikutnya ada di [`docs/SPEC.md`](docs/SPEC.md) §15 dan
-[`docs/PROGRESS.md`](docs/PROGRESS.md): v1.7 "Video".
+[`docs/PROGRESS.md`](docs/PROGRESS.md): sisa v1.7 "Video" (M18).
 
 ## Memasang di Linux
 
@@ -78,15 +83,15 @@ belum dirilis bisa diambil dari artifact **onsa-linux-packages** di jalannya CI 
 **.deb** (Debian, Ubuntu, dan turunannya) — `apt` yang mengurus dependensinya:
 
 ```sh
-sudo apt install ./Onsa_1.6.1_amd64.deb
+sudo apt install ./Onsa_1.7.0_amd64.deb
 onsa
 ```
 
 **AppImage** — satu berkas, jalan di tempatnya diletakkan:
 
 ```sh
-chmod +x Onsa_1.6.1_amd64.AppImage
-./Onsa_1.6.1_amd64.AppImage
+chmod +x Onsa_1.7.0_amd64.AppImage
+./Onsa_1.7.0_amd64.AppImage
 ```
 
 AppImage butuh FUSE untuk memasang dirinya sendiri. Di sistem yang tidak punya (`libfuse2`
@@ -112,7 +117,7 @@ lalu di dalam Ubuntu-nya:
 
 ```sh
 sudo apt update
-sudo apt install ./Onsa_1.6.1_amd64.deb
+sudo apt install ./Onsa_1.7.0_amd64.deb
 onsa
 ```
 
