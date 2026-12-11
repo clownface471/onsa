@@ -20,7 +20,8 @@ Yang benar-benar ditandai:
 | `v1.5.0` | (lihat tagnya) | 2026-10-23 | **v1.5 "Tampilan", selesai.** **M16**: skema tema yang diperdalam, tiga preset susunan, keenam tema baru dengan susunan khasnya (pilihan tema lama dipetakan), ukuran milik susunan, dan port debugging yang hanya terbuka di build uji (build sebelumnya membukanya bila diminta lewat variabel lingkungan). |
 | `v1.5.1` | (lihat tagnya) | 2026-10-24 | **Ikon final** dari sketsa pemilik proyek (16 dan 32 px digambar terpisah) dan perbaikan dokumen. Tanpa fitur baru. |
 | `v1.6.0` | `747234d` | 2026-12-05 | **M17** lirik lanjutan: batch lirik (dengan coba ulang saat LRCLIB terganggu), tempel dan rapikan lirik, editor ketuk; timer "akhir lagu" berhenti di mesin. M7b belum masuk. |
-| `v1.6.1` | `04cad95` (draf) | 2026-12-06 | **M7b**: ekspor, hapus, dan tanam sampul (≤1200 px atau asli), total trek/disk dan komentar, "(beragam)" di edit massal. Draf, belum diterbitkan. |
+| `v1.6.1` | `d6eb315` | 2026-12-09 | **M7b**: ekspor, hapus, dan tanam sampul (≤1200 px atau asli), total trek/disk dan komentar, "(beragam)" di edit massal; aplikasi Android pertama, sinkron (A4), statistik dengar (A4b). |
+| `v1.7.0` | (draf) | 2026-12-11 | **M11**: bit-perfect dan mode eksklusif WASAPI, decoder Opus dan unduhan `bestaudio`, hemat daya ikut penghemat baterai sistem; Android **A5** (semua lagu di HP, tanpa duplikat) dan **A6** (DAC USB bit-perfect). Draf, belum diterbitkan. |
 
 Garis rilis yang diputuskan pada 2026-09-19 menempatkan M7b, M10b, M11, dan M12 di v1.1.
 Bukan itu yang terjadi: yang ditandai v1.1.0 adalah bantuan di dalam aplikasi, dan v1.2.0
@@ -36,7 +37,7 @@ Garis selanjutnya, keputusan pemilik proyek 2026-09-25:
 | ~~**v1.4.1**~~ | **Selesai, ditandai `v1.4.1` pada 2026-10-11.** **Sisa M10b**: antrean unduhan disimpan di DB, dan pertanyaan folder output di luar library. Dikerjakan sebelum M16 (keputusan pemilik proyek 2026-10-05) |
 | ~~**v1.5 "Tampilan"**~~ | **Selesai, ditandai `v1.5.0` pada 2026-10-23.** **M16**: skema tema baru, keenam tema dirombak, preset layout sebagai sumbu terpisah |
 | **v1.6 "Lirik & metadata"** | **M17 ditandai `v1.6.0` pada 2026-12-05.** **M7b** selesai 2026-12-06, untuk `v1.6.1` |
-| **v1.7 "Video"** | **M11** (decoder Opus lebih dulu), lalu **M18** video |
+| **v1.7 "Video"** | **M11 selesai 2026-12-11, untuk `v1.7.0`**; lalu **M18** video |
 
 M9 (scrobble) tetap dilewati dan belum punya tanggal. Sisa M12 — ikon final, halaman Tentang
 beserta daftar lisensi pihak ketiga, dan lisensi proyek — menunggu keputusan pemilik proyek
@@ -3183,3 +3184,14 @@ baterai) dengan Onsa terbuka di "Ikut sistem"; dalam 30 detik catatan "Penghemat
 sedang aktif" muncul di Pengaturan → Output.
 
 **M11 selesai** bila hasil itu sesuai.
+
+## 2026-12-11 · M11 selesai
+
+Pemilik proyek menguji Energy saver Windows dengan Onsa di "Ikut sistem": catatan "Penghemat
+baterai sistem sedang aktif" muncul. Dengan itu semua bagian M11 selesai: bit-perfect dan mode
+eksklusif WASAPI (2026-12-09), decoder Opus dan unduhan `bestaudio` (2026-12-10), dan mode hemat
+daya yang mengikuti penghemat baterai (2026-12-10).
+
+Yang belum diuji, dibawa ke catatan rilis v1.7.0: pembaca hemat daya Linux di Linux sungguhan,
+bit-perfect dengan DAC USB di laptop (`docs/uji-hp.md`, bagian M11), dan seluruh sisi Android di
+HP sungguhan.
