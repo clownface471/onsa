@@ -3195,3 +3195,20 @@ daya yang mengikuti penghemat baterai (2026-12-10).
 Yang belum diuji, dibawa ke catatan rilis v1.7.0: pembaca hemat daya Linux di Linux sungguhan,
 bit-perfect dengan DAC USB di laptop (`docs/uji-hp.md`, bagian M11), dan seluruh sisi Android di
 HP sungguhan.
+
+## 2026-12-11 · v1.7.0: draf rilis, belum diterbitkan
+
+- Versi 1.7.0 di `Cargo.toml`, `Cargo.lock`, `tauri.conf.json`, `ui/package.json`,
+  `ui/package-lock.json`, dan README; catatan rilis (bahasa Indonesia) di `docs/rilis/v1.7.0.md`.
+  CI hijau (PR #6), main di `08f5f06`. Nomor minor karena isinya fitur baru, dan M11 adalah bagian
+  pertama garis v1.7 (M18 video menyusul sebagai v1.7.x).
+- Release build dijalankan manual di `08f5f06` (run 48684338903, ketiga job hijau), tanpa tag.
+  Artefaknya diunduh dan sha256 Windows/APK dicocokkan dengan berkas sha256 dari build;
+  `linux-sha256.txt` dihitung dari kedua paket.
+  - `Onsa_1.7.0_x64-setup.exe` `9bb4464b384ca1174ee0d6b9ba11c2085ec7caac498eb4c02ad23ee996e6284e`
+  - `Onsa_1.7.0_amd64.deb` `f4d8c68f8ae0580115042dbb3e703b9a83f95642553041625201dbe2b56f1e57`
+  - `Onsa_1.7.0_amd64.AppImage` `7be7b7f2521901049d79f84f7c1cdd4f3dc56b92a300988c05819767c56b98fb`
+  - `onsa-1.7.0-android-arm64.apk` `48bcde310c9cade143e2a83ba2f1beb1dbe548c514b987893a519b592068771b`
+- GitHub Release `v1.7.0` dibuat sebagai **draf** dengan target `08f5f06` dan ketujuh berkas itu.
+  Tag dibuat GitHub saat pemilik proyek menerbitkannya; Release build yang dipicu tag itu harus
+  dihentikan sebelum mengunggah, seperti v1.6.1, supaya lampiran yang sudah dicoba tidak ditimpa.
