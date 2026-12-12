@@ -1,4 +1,4 @@
-// Commands the interface may call (163 registered in lib.rs), with the
+// Commands the interface may call (164 registered in lib.rs), with the
 // arguments it sends and what they answer. Arguments Tauri fills in
 // itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
 acoustid_test()->Result<KeyTest,ErrorCode>
@@ -17,7 +17,7 @@ download_queue()->Result<QueueDto,ErrorCode>
 download_resume()->Result<QueueDto,ErrorCode>
 download_set_at_once(at_once:u8)->Result<QueueDto,ErrorCode>
 download_sources()->Result<SourcesDto,ErrorCode>
-download_start(items:Vec<DownloadRequest>, format:String)->Result<QueueDto,ErrorCode>
+download_start(items:Vec<DownloadRequest>, format:String, video:bool)->Result<QueueDto,ErrorCode>
 download_stop()->Result<QueueDto,ErrorCode>
 edit_history(limit:usize)->Result<Vec<BatchDto>,ErrorCode>
 edit_undo(batch:i64)->Result<UndoDto,ErrorCode>
@@ -163,4 +163,5 @@ track_preview(track_id:i64, fields:Vec<TypedDto>)->Result<SummaryDto,ErrorCode>
 track_rate(track_id:i64, rating:u8)->Result<(),ErrorCode>
 track_write(note:String, track_id:i64)->Result<ReportDto,ErrorCode>
 tray_setup(labels:TrayLabels)->Result<(),ErrorCode>
+video_download(scope:BatchScope)->Result<VideoAsked,ErrorCode>
 window_set_mini(mini:bool)->Result<bool,ErrorCode>
