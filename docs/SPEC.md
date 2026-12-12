@@ -678,6 +678,19 @@ Keputusan pemilik proyek 2026-12-12 (rincian dan hasil uji awal di `docs/DECISIO
 
 **Selesai bila:** di kedua OS — satu berkas video musik lokal dan satu hasil unduhan video diputar dengan audionya lewat mesin Onsa (terlihat di strip jalur sinyal), gambar dan suaranya tetap sinkron sesudah seek dan jeda, tidak ada suara ganda dari webview, dan yang dibutuhkan Linux tertulis di README.
 
+### M19. Selera & mood (offline)
+
+Keputusan pemilik proyek 2026-12-12 (DECISIONS). Dikerjakan sesudah pemilik proyek bilang lanjut.
+
+- **Sinyal**: jumlah putar dan skip, rating, terakhir diputar, jam dan hari diputar, diputar sampai habis atau tidak, lagu yang sering diputar berurutan, lagu baru, genre dan artis, dan ciri suara. Skip disimpan sebagai riwayat bertanggal.
+- **Ciri suara**: tempo, energi/kekerasan, terang-gelap (spectral centroid), dan dinamika, dari beberapa potongan per lagu, dianalisis di latar dengan prioritas rendah dan berhenti saat hemat daya. Tanpa model AI.
+- **Mood**: analisis menaruh lagu di peta ("tenang ↔ bersemangat", "gelap ↔ terang"); kelompok diberi nama netral dari petanya ("Tenang · gelap") sampai pendengar memberi label, lalu Onsa menyarankan label yang sama untuk lagu yang mirip dan belajar dari koreksi.
+- **Tampil**: halaman **Untukmu** (baris "Jam segini biasanya", "Favorit yang lama tak didengar", "Baru dan belum diputar", satu baris per mood) dan **"Lanjutkan dari lagu ini"** di menu lagu. Setiap saran diberi alasan singkat. Halaman tampil sejak awal, dengan catatan bahwa sarannya makin akurat.
+- **HP**: ciri suara dianalisis di laptop dan ikut sinkron per lagu; penilaian saran dihitung di tiap perangkat; riwayat putar dan skip dikirim dua arah sebagai selisih; lagu yang hanya ada di HP dianalisis di HP saat mengisi daya.
+- **Koreksi**: "jangan sarankan lagu ini", "jangan sarankan artis ini", "bukan mood ini"; semuanya bisa dibatalkan di daftar "Yang disembunyikan" dan ikut sinkron (yang terakhir diubah menang).
+
+**Selesai bila:** analisis berjalan di latar tanpa mengganggu pemutaran dan bisa dilanjutkan; halaman Untukmu dan "Lanjutkan dari lagu ini" memberi saran beralasan sejak library baru; koreksi dihormati di laptop dan HP sesudah sinkron.
+
 ### Usulan: aplikasi Android (ditulis 2026-12-06, menunggu keputusan urutan)
 
 Ditulis sesudah I6 (`docs/RENCANA-INTI.md`), seperti diminta keputusan 2026-12-04. **Ini usulan.** Belum ada yang dikerjakan, dan nomornya sementara (A1–A7). Nomor M dan tempatnya di garis rilis diberikan pemilik proyek saat urutannya diputuskan. Yang sudah ada sebagai dasar: `onsa-audio`, `onsa-library`, `onsa-lyrics`, dan `onsa-core` lolos `cargo check` untuk `aarch64-linux-android` di CI, dan yang khusus desktop di `src-tauri` ada di balik `cfg(desktop)` (I5).
@@ -717,6 +730,7 @@ Membuat `src-tauri` bisa dibangun untuk Android, tanpa fitur baru.
   - Statistik dua arah. Jumlah putar dijumlah: HP mengirim selisih sejak sinkron terakhir, bukan total, supaya tidak dobel. Rating memakai yang terakhir diubah, dan "terakhir diputar" memakai tanggal paling baru.
   - Laptop adalah sumber. Lagu yang dihapus di laptop dihapus dari HP pada sinkron berikutnya; menghapus di HP hanya berlaku di HP. Kalau satu sinkron akan menghapus lebih dari 20 lagu atau lebih dari 10% lagu dari laptop, HP bertanya dulu, karena folder library yang tidak terbaca terlihat persis seperti itu.
   - Pairing lewat kode 6 digit dan alamat laptop (ditemukan otomatis di Wi-Fi yang sama, atau diketik). Kode QR beserta pemindai kamera di HP menjadi milestone tersendiri nanti.
+  - **Pairing QR** (keputusan pemilik proyek 2026-12-12): laptop menampilkan QR berisi alamat, kode pairing, dan rahasia acak sekali pakai; HP memindainya dengan CameraX + ZXing (tanpa pustaka Google). Kunci pasangan diturunkan dari rahasia itu di kedua sisi, jadi tidak lewat Wi-Fi. Jalur kode manual tetap ada.
 
 **Selesai bila:** HP yang baru dipasangkan menerima satu folder berisi 100 lagu beserta sampul dan liriknya; perubahan di laptop (lagu baru, playlist diubah) sampai ke HP pada sinkron berikutnya tanpa mengirim ulang yang sudah ada; sinkron yang terputus di tengah bisa dilanjutkan; dan perangkat yang belum dipasangkan ditolak.
 
@@ -725,6 +739,7 @@ Sebelum A7. Aplikasi mencatat sendiri jumlah putar, terakhir diputar, dan rating
 
 - Lagu dihitung diputar kalau **didengar** minimal 50% durasinya atau 4 menit, mana yang lebih dulu. Lompatan (seek) tidak dihitung sebagai mendengar. Satu kali diputar dihitung satu kali.
 - Rating 0–5 diberikan di editor lagu, yang juga menampilkan jumlah putar dan terakhir diputar.
+- **Skip** (keputusan pemilik proyek 2026-12-12): lagu dihitung dilewati bila pendengar pindah sendiri ke lagu lain (Berikutnya, atau memilih lagu lain) sebelum lagu itu terhitung diputar. Stop, Sebelumnya, antrean habis, timer tidur, dan menutup aplikasi tidak dihitung. Ikut sinkron sebagai selisih.
 
 **Selesai bila:** di emulator, lagu yang diputar di HP dan diberi rating di HP muncul dengan angka yang sama di laptop sesudah sinkron, dan sebaliknya; sinkron ulang tidak menggandakan jumlah putar; rating yang terakhir diubah yang menang.
 
@@ -733,6 +748,8 @@ Sebelum A7. Aplikasi mencatat sendiri jumlah putar, terakhir diputar, dan rating
 - Pemindai `onsa-library` mendapat sumber berkas kedua di samping `PathBuf`. Penulisan tag, ganti nama, dan hapus berkas mati untuk lagu dari sumber ini sampai ada keputusan lain.
 
 **Selesai bila:** lagu di folder Musik HP muncul di library tanpa sinkron, lagu baru terdeteksi saat Onsa dibuka, dan izin yang ditolak menampilkan penjelasan tanpa membuat aplikasi macet.
+
+- **Video musik dari HP** (keputusan pemilik proyek 2026-12-12): video di `Music/` dan `Download/` dibaca lewat MediaStore video dengan aturan yang sama (hanya dibaca, tampil sekali bila sama dengan kiriman laptop). Pendengar bisa menambah folder lain. Thumbnail diambil dari satu frame di 30% durasi dengan pengambil frame bawaan Android.
 
 #### A6. DAC USB bit-perfect (Android 14 ke atas)
 - Lewat API Android untuk keluaran USB tanpa pencampuran (Kotlin). ~~Di Android yang lebih tua, pilihannya tidak tampil.~~ Diubah pemilik proyek 2026-12-10: pilihannya tampil di semua HP; di Android yang lebih tua atau tanpa DAC, lagu tetap diputar 24/32-bit dan strip menyebut alasannya.

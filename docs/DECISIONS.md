@@ -2277,3 +2277,34 @@ aplikasi.
 - **Alasan**: memakai ulang jalur sinkron yang sudah teruji (lanjut-unduhan, pencatatan
   `sync_files`), tanpa protokol baru; pilihan hapus yang eksplisit menghindari hilangnya data
   tanpa sengaja.
+
+## 2026-12-12 · Sisa kecil sesudah v1.8.0, dan M19 "Selera & mood" (keputusan pemilik proyek)
+
+- **Konteks**: pemilik proyek meminta tiga sisa kecil (skip, pairing QR, MV dari folder HP) dan
+  milestone baru tentang selera dan mood, semuanya offline. Pilihan diajukan, pemilik proyek
+  memilih.
+- **Keputusan, Bagian 1**:
+  - **1a Skip (A)**: lagu dihitung dilewati bila pendengar **pindah sendiri** ke lagu lain
+    (Berikutnya, atau memilih lagu lain) sebelum lagu itu terhitung diputar, berapa pun lamanya
+    sudah didengar. Stop, Sebelumnya, antrean habis, timer tidur, dan menutup aplikasi tidak
+    dihitung. Jumlah skip ikut sinkron sebagai selisih, seperti jumlah putar.
+  - **1b-1 Pemindai QR (C)**: CameraX + ZXing di plugin Kotlin, tanpa pustaka Google; izin kamera
+    diminta saat memindai. Dependensi baru disetujui: crate `qrcode` (laptop), ZXing, CameraX;
+    harus lolos `deny.toml`.
+  - **1b-2 Isi QR (B)**: alamat laptop, kode pairing, dan rahasia acak sekali pakai. Kunci pasangan
+    diturunkan dari rahasia itu di kedua sisi dan tidak lewat Wi-Fi. Jalur kode manual tetap.
+  - **1c-1 MV dari HP (C+)**: video di `Music/` dan `Download/` dibaca lewat MediaStore video, dengan
+    aturan A5 (hanya dibaca, tampil sekali bila sama dengan kiriman laptop). Pendengar bisa
+    menambah folder lain sendiri, mirip daftar kecualikan folder di A5.
+  - **1c-2 Thumbnail (A)**: satu frame di 30% durasi dengan pengambil frame bawaan Android.
+- **Keputusan, M19**: sinyal lengkap termasuk ciri suara (1C); mood dari gabungan analisis suara
+  dan label pendengar, tanpa model AI (2C); analisis beberapa potongan per lagu di latar, berhenti
+  saat hemat daya (3B); halaman Untukmu dan "Lanjutkan dari lagu ini" (4B); setiap saran diberi
+  alasan singkat (5A); analisis di laptop lalu disinkron, penilaian di tiap perangkat, riwayat putar
+  dan skip dikirim dua arah sebagai selisih, lagu khusus HP dianalisis saat mengisi daya (6C);
+  koreksi "jangan sarankan" (lagu/artis) dan "bukan mood ini", bisa dibatalkan, ikut sinkron (7B);
+  halaman Untukmu tampil sejak awal (8B). Tambahan: sebelum diberi label, kelompok mood memakai
+  nama netral dari petanya ("Tenang · gelap", "Bersemangat · terang"); sesudah diberi label, nama
+  itu diganti.
+- **Urutan**: Bagian 1 (1a → 1b → 1c), draf v1.9.0, berhenti; M19 sesudah pemilik proyek bilang
+  lanjut.
