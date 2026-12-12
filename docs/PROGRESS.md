@@ -3225,3 +3225,43 @@ HP sungguhan.
 - Diuji dengan menjalankan skrip langkah itu secara lokal (hanya membaca rilis): `v1.7.0` → tidak
   dibangun (7 berkas); tag tanpa rilis → dibangun; cabang `main` → dibangun; token salah → berhenti
   dengan galat. Run sungguhan dari tag baru terlihat di rilis berikutnya.
+
+## 2026-12-12 · M18: video musik (belum dirilis)
+
+Keputusan pemilik proyek dan hasil uji awal ada di DECISIONS (2026-12-12) dan SPEC M18.
+
+- **Pustaka**: MV `.webm`/`.mkv`/`.mp4` jadi lagu dengan videonya sendiri (judul dan durasi
+  Matroska dibaca); video pendamping `<nama>.video.webm|mp4` dan thumbnail `<nama>.thumb.jpg`
+  di sebelah lagu, bukan lagu. Migrasi V11: `tracks.video`, `tracks.thumb_id`. Sampul persegi
+  tetap terpisah dari thumbnail.
+- **Unduhan**: pilihan "Audio" (bawaan) / "Audio + video" (VP9 ≤1080p, H.264 cadangan);
+  thumbnail YouTube ikut disimpan. "Unduh video" per lagu, daftar, folder, atau seluruh pustaka
+  memakai antrean unduhan; lagu tanpa URL sumber, yang sudah punya video, atau berkasnya hilang
+  dilewati dengan alasan. MV lokal tanpa thumbnail diberi frame 30% durasi lewat ffmpeg.
+- **Pemutaran**: video menggantikan sampul di Sedang diputar (semua susunan), bisu; suaranya
+  tetap dari mesin Onsa (bit-perfect/eksklusif tidak berubah). Gambar mengikuti jam mesin:
+  selisih kecil dikejar lewat kecepatan putar (maks ±10%), selisih >150 ms dengan lompat.
+  Video yang gagal diputar → sampul.
+- **Grid**: halaman Lagu punya "Daftar | Grid" (tersimpan; Galeri bawaan Grid), kotak 16:9,
+  dua kolom di HP. Preview bisu dari 30% durasi, berulang 8 detik: kursor diam 600 ms di desktop,
+  tekan lama 500 ms di HP; tidak saat menggulir, hemat daya, atau gerak dikurangi.
+- **HP**: thumbnail ikut sinkron, video pendamping tidak; MV utuh ikut sebagai lagu. Lagu dari
+  MediaStore HP hanya yang audio (A5), jadi video di HP datang lewat sinkron.
+
+Diuji:
+- `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
+  `cargo test --workspace`, `npm run check` (lihat commit terakhir M18).
+- Tes baru: `onsa-library/tests/video.rs` (fixture ffmpeg di folder beraksara Jepang dan spasi:
+  MV jadi lagu, pendamping terpasang dan lepas lewat watcher, URL sumber dari komentar,
+  thumbnail masuk manifest sinkron dan video tidak), `byte_ranges…`, tes ytdlp.
+- Desktop (build `test-harness`, WebView2): MV VP9 dan video pendamping diputar sinkron
+  (selisih ≤0,1 dtk saat main, tepat saat jeda, sesudah seek 25 dtk ≤0,03 dtk); strip jalur sinyal
+  tetap menunjukkan mesin Onsa; grid dan preview hover; "Unduh video" sungguhan (video
+  YouTube publik 19 dtk) dan "Audio + video" sungguhan; layout-check 288 tampilan, 0 temuan.
+- Emulator (API 34, x86_64): grid dua kolom, tekan lama memutar preview VP9 dan melepas
+  menghentikannya tanpa memutar lagu; video di Sedang diputar sinkron dengan mesin
+  (screencap adb, karena tangkapan CDP tidak merekam lapisan video).
+- Linux: WebKitGTK di CI (video-check): VP9 jalan dengan paket bawaan, H.264 butuh
+  `gstreamer1.0-libav` (README).
+
+Tertunda: tema dengan bingkai video sendiri (7C, nanti); belum diuji di HP sungguhan.

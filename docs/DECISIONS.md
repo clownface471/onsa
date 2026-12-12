@@ -2241,3 +2241,16 @@ aplikasi.
     dibatalkan), dengan format `video` dan target berkas lagunya. Tidak ada antrean kedua.
   - **MV lokal yang videonya sekaligus sumber audio** ikut tersinkron utuh ke HP, karena berkas
     itulah lagunya; yang tidak ikut hanya video pendamping.
+
+## 2026-12-12 · M18: rincian yang diputuskan sendiri saat membangun UI
+
+- **Konteks**: pilihan "Daftar | Grid" perlu disimpan, dan di HP video hanya bisa datang dari
+  satu jalan.
+- **Keputusan**: (1) pilihan disimpan di `display.trackView`; kosong berarti susunan yang
+  menentukan (Galeri → Grid, lainnya → Daftar). (2) Di HP, kotak minimal 140 px (dua kolom),
+  di desktop 220 px. (3) Di HP, tekan lama hanya memutar preview; mengangkat jari sesudahnya
+  tidak memutar lagu, ketuk biasa tetap memutar. (4) Bilah pemutar dan pemutar mini memakai
+  thumbnail bila lagu tidak punya sampul. (5) MV di folder Musik HP tidak terbaca, karena
+  Onsa membaca daftar audio MediaStore (A5); video di HP datang lewat sinkron.
+- **Alasan**: paling sederhana dan konsisten dengan pilihan pemilik proyek (4B, 9, 10) dan
+  izin media HP yang sudah ada (hanya audio).
