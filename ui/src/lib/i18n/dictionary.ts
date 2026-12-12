@@ -1458,6 +1458,18 @@ const id = {
 	'sync.askWhy':
 		'Kalau folder library di laptop sedang tidak terbaca (diska dicabut, folder dipindah), pilih Jangan hapus: sisanya tetap disinkron, dan lagunya tetap di HP.',
 	'sync.askKeep': 'Jangan hapus',
+	'sync.videos': 'Sinkron video ke HP',
+	'sync.videosHint': 'Video di sebelah lagu ikut terkirim. Ukurannya besar, jadi bawaannya mati. Unduhan yang terputus dilanjutkan pada sinkron berikutnya.',
+	'sync.videosOnTitle': 'Sinkron video ke HP',
+	'sync.videosEstimating': 'Menanyakan ukurannya ke laptop…',
+	'sync.videosEstimate': '{n} video, sekitar {bytes}, akan diunduh pada sinkron berikutnya.',
+	'sync.videosNoEstimate': 'Ukurannya belum bisa diperkirakan karena laptop tidak terjangkau. Sinkron berikutnya akan menunjukkan ukurannya saat berjalan.',
+	'sync.videosTurnOn': 'Nyalakan',
+	'sync.videosCancel': 'Batal',
+	'sync.videosOffTitle': 'Matikan sinkron video',
+	'sync.videosOffWhat': 'Ada {n} video ({bytes}) dari laptop di HP ini. Hapus dari HP?',
+	'sync.videosKeep': 'Simpan di HP',
+	'sync.videosRemove': 'Hapus video',
 	'sync.askRemove': 'Hapus dari HP'
 } as const;
 
@@ -2903,6 +2915,18 @@ const en: Record<MessageKey, string> = {
 	'sync.askWhy':
 		'If the library folder on the laptop cannot be read right now (a drive unplugged, a folder moved), choose Keep them: the rest still syncs, and the songs stay on the phone.',
 	'sync.askKeep': 'Keep them',
+	'sync.videos': 'Sync videos to the phone',
+	'sync.videosHint': 'Videos beside songs come too. They are large, so this starts off. A download cut short carries on at the next sync.',
+	'sync.videosOnTitle': 'Sync videos to the phone',
+	'sync.videosEstimating': 'Asking the laptop how much it is…',
+	'sync.videosEstimate': '{n} videos, about {bytes}, will be downloaded at the next sync.',
+	'sync.videosNoEstimate': 'The size cannot be worked out because the laptop cannot be reached. The next sync shows it as it runs.',
+	'sync.videosTurnOn': 'Turn on',
+	'sync.videosCancel': 'Cancel',
+	'sync.videosOffTitle': 'Turn off video sync',
+	'sync.videosOffWhat': 'This phone has {n} videos ({bytes}) from the laptop. Remove them from the phone?',
+	'sync.videosKeep': 'Keep on the phone',
+	'sync.videosRemove': 'Remove videos',
 	'sync.askRemove': 'Remove from the phone'
 };
 

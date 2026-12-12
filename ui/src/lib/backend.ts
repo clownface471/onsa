@@ -1376,6 +1376,16 @@ export interface SyncReport {
 export interface PhoneSync {
 	laptop: { name: string; address: string; lastSync: number | null } | null;
 	sync: SyncReport | null;
+	/** The videos beside songs come too (SPEC M18, decision 7C). */
+	videos: boolean;
+	/** The videos from the laptop on the phone now. */
+	videosHere: VideoCount;
+}
+
+/** How many videos, and how many bytes they take. */
+export interface VideoCount {
+	count: number;
+	bytes: number;
 }
 
 /** What to do when the laptop no longer has many of the phone's songs. */
@@ -1388,6 +1398,11 @@ export const syncPair = (address: string, code: string) =>
 export const syncForgetLaptop = () => call<PhoneSync>('sync_forget_laptop');
 export const syncStart = (removal: SyncRemoval) => call<void>('sync_start', { removal });
 export const syncStop = () => call<void>('sync_stop');
+/** What turning the videos on would fetch, asked of the laptop. */
+export const syncVideoEstimate = () => call<VideoCount>('sync_video_estimate');
+/** Turns the videos on or off; off with `remove` also takes them off the phone. */
+export const syncSetVideos = (on: boolean, remove: boolean) =>
+	call<PhoneSync>('sync_set_videos', { on, remove });
 
 /** The dictionary key for an error code a sync report carries. */
 export function syncErrorKey(error: { code: string }): MessageKey {

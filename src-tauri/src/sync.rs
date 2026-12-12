@@ -216,7 +216,9 @@ mod phone {
     use onsa_core::events::Events;
     use onsa_core::library::PLAYLISTS_EVENT;
     use onsa_core::settings;
-    use onsa_core::sync::phone::{self, Found, Link, Outcome, Progress, Removal, LINK_KEY};
+    use onsa_core::sync::phone::{
+        self, Found, Link, Outcome, Progress, Removal, LINK_KEY, VIDEOS_KEY,
+    };
     use onsa_core::sync::PROGRESS_EVENT;
     use serde::Serialize;
     use tauri::{AppHandle, Manager, State};
@@ -268,6 +270,20 @@ mod phone {
         pub laptop: Option<LaptopDto>,
         /// The current or last sync.
         pub sync: Option<SyncReport>,
+        /// The videos beside songs come too (decision 7C).
+        pub videos: bool,
+        /// The videos from the laptop on the phone now.
+        pub videos_here: VideoCount,
+    }
+
+    /// How many videos, and how many bytes they take.
+    #[derive(Debug, Clone, Copy, Default, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct VideoCount {
+        /// Videos.
+        pub count: usize,
+        /// Their size together.
+        pub bytes: u64,
     }
 
     fn link(library: &LibraryService) -> Result<Option<Link>, ErrorCode> {
@@ -286,7 +302,77 @@ mod phone {
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .clone(),
+            videos: library.read(|library| Ok(settings::load::<bool>(library, VIDEOS_KEY)))?,
+            videos_here: library.read(|library| {
+                let here = library.sync_videos_here()?;
+                Ok(VideoCount {
+                    count: here.len(),
+                    bytes: here.iter().map(|(_, size)| size).sum(),
+                })
+            })?,
         })
+    }
+
+    /// What turning the videos on would fetch, asked of the laptop.
+    #[tauri::command]
+    pub async fn sync_video_estimate(app: AppHandle) -> Result<VideoCount, ErrorCode> {
+        let link = link(&app.state::<LibraryService>())?.ok_or(ErrorCode::Refused)?;
+        let folders = app.state::<Folders>();
+        let (database, cache) = (folders.data.join("library.db"), folders.cache.clone());
+        let root = laptop_folder(&folders);
+        let asked = tauri::async_runtime::spawn_blocking(move || {
+            phone::video_estimate(&database, &cache, &root, &link)
+        })
+        .await
+        .map_err(|_| ErrorCode::Unreachable)?;
+        match asked {
+            Ok((count, bytes)) => Ok(VideoCount { count, bytes }),
+            Err(phone::Error::Sync(error)) => Err(ErrorCode::from(error)),
+            Err(error) => {
+                tracing::warn!("sync: the videos cannot be counted: {error}");
+                Err(ErrorCode::Io)
+            }
+        }
+    }
+
+    /// Turns the videos on or off. Turning them off with `remove` also takes
+    /// the ones already here off the phone.
+    #[tauri::command]
+    pub async fn sync_set_videos(
+        app: AppHandle,
+        on: bool,
+        remove: bool,
+    ) -> Result<PhoneState, ErrorCode> {
+        let syncing = app.state::<Syncing>();
+        if syncing.running.load(Ordering::SeqCst) {
+            return Err(ErrorCode::Busy);
+        }
+        let library = app.state::<LibraryService>();
+        library.read(|library| settings::save(library, VIDEOS_KEY, &on))?;
+        if !on && remove {
+            let folders = app.state::<Folders>();
+            let (database, cache) = (folders.data.join("library.db"), folders.cache.clone());
+            let root = laptop_folder(&folders);
+            let removed = tauri::async_runtime::spawn_blocking(move || {
+                phone::remove_videos(&database, &cache, &root)
+            })
+            .await
+            .map_err(|_| ErrorCode::Io)?;
+            match removed {
+                Ok(count) => tracing::info!(count, "sync: videos taken off the phone"),
+                Err(error) => {
+                    tracing::error!("sync: the videos cannot be removed: {error}");
+                    return Err(ErrorCode::Io);
+                }
+            }
+            library.changed();
+        }
+        state(&library, &syncing)
+    }
+
+    /// Where the laptop's songs are kept on the phone.
+    fn laptop_folder(folders: &Folders) -> std::path::PathBuf {
+        folders.data.join("Music").join("Laptop")
     }
 
     /// The phone's sync as it stands.
@@ -388,7 +474,7 @@ mod phone {
 
     fn run(app: AppHandle, link: Link, removal: Removal) {
         let folders = app.state::<Folders>();
-        let root = folders.data.join("Music").join("Laptop");
+        let root = laptop_folder(&folders);
         let stop = app.state::<Syncing>().stop.clone();
         let mut last_sent = std::time::Instant::now();
         let mut current = Progress::default();

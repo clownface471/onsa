@@ -22,12 +22,15 @@
 		syncPhoneState,
 		syncStart,
 		syncStop,
+		syncSetVideos,
+		syncVideoEstimate,
 		type FoundLaptop,
 		type LaptopSync,
 		type PhoneSync,
 		type SyncDevice,
 		type SyncRemoval,
-		type SyncReport
+		type SyncReport,
+		type VideoCount
 	} from '$lib/backend';
 	import { size } from '$lib/format';
 	import { currentLocale, t } from '$lib/i18n/index.svelte';
@@ -149,6 +152,33 @@
 		if (report) report = { ...report, outcome: null };
 		if (removal) void start(removal);
 	}
+
+	// ---- Videos on the phone (decision 7C) ----
+
+	/** Turning on: what it would fetch, once the laptop says; null while asking. */
+	let videoOn = $state<{ estimate: VideoCount | null; failed: boolean } | null>(null);
+	/** Turning off with videos here: whether to take them off too. */
+	let videoOff = $state(false);
+
+	function switchVideos(on: boolean): void {
+		if (on) {
+			videoOn = { estimate: null, failed: false };
+			syncVideoEstimate()
+				.then((estimate) => videoOn && (videoOn = { estimate, failed: false }))
+				.catch(() => videoOn && (videoOn = { estimate: null, failed: true }));
+		} else if ((phone?.videosHere.count ?? 0) > 0) {
+			videoOff = true;
+		} else {
+			void setVideos(false, false);
+		}
+	}
+
+	const setVideos = (on: boolean, remove: boolean) =>
+		guard(async () => {
+			videoOn = null;
+			videoOff = false;
+			phone = await syncSetVideos(on, remove);
+		});
 </script>
 
 <div class="page">
@@ -314,6 +344,21 @@
 					? t('sync.lastSync', { when: when(phone.laptop.lastSync) })
 					: t('sync.neverSynced')}
 			</p>
+			<label class="row">
+				<input
+					type="checkbox"
+					checked={phone.videos}
+					disabled={report?.running}
+					onchange={(event) => {
+						const on = event.currentTarget.checked;
+						// Stays as it was until the question below is answered.
+						event.currentTarget.checked = !on;
+						switchVideos(on);
+					}}
+				/>
+				<span>{t('sync.videos')}</span>
+			</label>
+			<p class="note muted">{t('sync.videosHint')}</p>
 			<div class="actions">
 				{#if report?.running}
 					<button type="button" class="btn" onclick={() => guard(syncStop)}>{t('sync.stop')}</button>
@@ -392,6 +437,48 @@
 		}}
 		oncancel={() => (forgettingLaptop = false)}
 	/>
+{/if}
+
+{#if videoOn}
+	<Modal title={t('sync.videosOnTitle')} onclose={() => (videoOn = null)}>
+		<p class="message numeric">
+			{#if videoOn.estimate}
+				{t('sync.videosEstimate', {
+					n: videoOn.estimate.count,
+					bytes: size(videoOn.estimate.bytes)
+				})}
+			{:else if videoOn.failed}
+				{t('sync.videosNoEstimate')}
+			{:else}
+				{t('sync.videosEstimating')}
+			{/if}
+		</p>
+		{#snippet footer()}
+			<button type="button" class="btn" onclick={() => (videoOn = null)}>{t('sync.videosCancel')}</button>
+			<button
+				type="button"
+				class="btn"
+				disabled={!videoOn?.estimate && !videoOn?.failed}
+				onclick={() => setVideos(true, false)}>{t('sync.videosTurnOn')}</button
+			>
+		{/snippet}
+	</Modal>
+{/if}
+
+{#if videoOff && phone}
+	<Modal title={t('sync.videosOffTitle')} onclose={() => (videoOff = false)}>
+		<p class="message numeric">
+			{t('sync.videosOffWhat', { n: phone.videosHere.count, bytes: size(phone.videosHere.bytes) })}
+		</p>
+		{#snippet footer()}
+			<button type="button" class="btn" onclick={() => setVideos(false, false)}
+				>{t('sync.videosKeep')}</button
+			>
+			<button type="button" class="btn caution" onclick={() => setVideos(false, true)}
+				>{t('sync.videosRemove')}</button
+			>
+		{/snippet}
+	</Modal>
 {/if}
 
 {#if asking}

@@ -137,8 +137,9 @@ fn music_videos_and_the_files_beside_songs() {
     let ms = mv_row.duration_ms.unwrap();
     assert!((2_900..=3_100).contains(&ms), "about three seconds: {ms}");
 
-    // A phone gets the thumbnail, never the video beside a song.
-    let (manifest, _) = library.sync_manifest().unwrap();
+    // A phone gets the thumbnail; the video beside a song is listed apart,
+    // for a phone that asks for videos (decision 7C).
+    let (manifest, sources) = library.sync_manifest().unwrap();
     let names: Vec<&str> = manifest
         .files
         .iter()
@@ -154,6 +155,11 @@ fn music_videos_and_the_files_beside_songs() {
         !names.iter().any(|name| name.contains(".video.")),
         "{names:?}"
     );
+    assert_eq!(manifest.videos.len(), 1, "{:?}", manifest.videos);
+    let video_rel = manifest.videos[0].path.clone();
+    assert!(video_rel.ends_with("Lampu Kota.video.webm"), "{video_rel}");
+    assert_eq!(sources.get(&video_rel), Some(&video));
+    phone_takes_videos_only_when_asked(&dir, &manifest, &video_rel);
 
     // The watcher sees the thumbnail go and the video go.
     std::fs::remove_file(&thumb).unwrap();
@@ -196,4 +202,49 @@ fn music_videos_and_the_files_beside_songs() {
 
     drop(library);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The phone's plan: no video unless asked for; one already here stays when
+/// the switch goes off, and goes only when the laptop no longer has it.
+fn phone_takes_videos_only_when_asked(
+    dir: &Path,
+    manifest: &onsa_library::sync::Manifest,
+    video_rel: &str,
+) {
+    let phone = Library::open(&dir.join("phone.db"), &dir.join("phone cache")).unwrap();
+    let root = dir.join("phone root");
+    let is_video_fetch = |plan: &onsa_library::sync::Plan| {
+        plan.fetch
+            .iter()
+            .filter(|fetch| fetch.file.path == video_rel)
+            .count()
+    };
+    let off = phone.sync_plan(manifest, &root, false).unwrap();
+    assert_eq!(is_video_fetch(&off), 0);
+    let on = phone.sync_plan(manifest, &root, true).unwrap();
+    assert_eq!(is_video_fetch(&on), 1);
+
+    // It arrives.
+    let fetch = on
+        .fetch
+        .iter()
+        .find(|fetch| fetch.file.path == video_rel)
+        .unwrap();
+    let local = onsa_library::sync::local_path(&root, video_rel).unwrap();
+    std::fs::create_dir_all(local.parent().unwrap()).unwrap();
+    std::fs::write(&local, vec![0u8; fetch.file.size as usize]).unwrap();
+    phone.sync_record(fetch, &local).unwrap();
+    assert_eq!(
+        phone.sync_videos_here().unwrap(),
+        vec![(video_rel.to_string(), fetch.file.size)]
+    );
+
+    // Switched off: kept, not fetched, not removed.
+    let off = phone.sync_plan(manifest, &root, false).unwrap();
+    assert!(!off.remove.iter().any(|rel| rel == video_rel), "{off:?}");
+    // On, and the laptop no longer has it: it goes.
+    let mut gone = manifest.clone();
+    gone.videos.clear();
+    let on = phone.sync_plan(&gone, &root, true).unwrap();
+    assert!(on.remove.iter().any(|rel| rel == video_rel), "{on:?}");
 }

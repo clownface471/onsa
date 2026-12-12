@@ -15,6 +15,9 @@ use super::{Beacon, CoverAsk, FileAsk, PairAnswer, PairAsk};
 /// The setting holding the paired laptop.
 pub const LINK_KEY: &str = "sync.laptop";
 
+/// The setting saying whether the videos beside songs come too (decision 7C).
+pub const VIDEOS_KEY: &str = "sync.videos";
+
 /// The laptop this phone is paired with.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -182,7 +185,8 @@ pub fn run(
     library.sync_stats_sent()?;
 
     let manifest: Manifest = serde_json::from_slice(&client.post("/manifest", Vec::new())?)?;
-    let plan = library.sync_plan(&manifest, root)?;
+    let with_videos = crate::settings::load::<bool>(&library, VIDEOS_KEY);
+    let plan = library.sync_plan(&manifest, root, with_videos)?;
     if plan.refused > 0 {
         tracing::warn!(
             count = plan.refused,
@@ -236,6 +240,54 @@ pub fn run(
         removed,
         changed,
     })
+}
+
+/// What turning the videos on would fetch: how many, and how many bytes.
+pub fn video_estimate(
+    database: &Path,
+    cache: &Path,
+    root: &Path,
+    link: &Link,
+) -> Result<(usize, u64)> {
+    let library = Library::open(database, cache)?;
+    let key = sign::unhex(&link.key).unwrap_or_default();
+    let client = Client::new(&link.address, &link.device, key)?;
+    let manifest: Manifest = serde_json::from_slice(&client.post("/manifest", Vec::new())?)?;
+    // Only the videos: what else the next sync brings is not this question.
+    let plan = library.sync_plan(&manifest, root, true)?;
+    let videos: Vec<_> = plan
+        .fetch
+        .iter()
+        .filter(|fetch| onsa_library::sync::is_video(&fetch.file.path))
+        .collect();
+    Ok((
+        videos.len(),
+        videos.iter().map(|fetch| fetch.file.size).sum(),
+    ))
+}
+
+/// Takes the videos that came from the laptop off the phone; answers how
+/// many went.
+pub fn remove_videos(database: &Path, cache: &Path, root: &Path) -> Result<usize> {
+    let mut library = Library::open(database, cache)?;
+    let plan = Plan {
+        remove: library
+            .sync_videos_here()?
+            .into_iter()
+            .map(|(rel, _)| rel)
+            .collect(),
+        ..Plan::default()
+    };
+    let removed = remove_files(&library, root, &plan)?;
+    // The songs let go of their pictures at once rather than at the next scan.
+    let changes: Vec<Change> = plan
+        .remove
+        .iter()
+        .filter_map(|rel| local_path(root, rel))
+        .map(Change::Removed)
+        .collect();
+    library.apply_changes(&changes)?;
+    Ok(removed)
 }
 
 fn move_files(

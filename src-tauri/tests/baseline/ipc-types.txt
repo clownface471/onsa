@@ -1,4 +1,4 @@
-// Every type serde reads or writes (179), reduced to what decides its JSON.
+// Every type serde reads or writes (180), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum Removal{Ask,Allow,Keep}
@@ -61,7 +61,7 @@
 #[derive(Deserialize,Serialize)]struct Beacon{name:String,port:u16}
 #[derive(Deserialize,Serialize)]struct CoverAsk{hash:String}
 #[derive(Deserialize,Serialize)]struct FileAsk{path:String,size:u64,mtime:i64}
-#[derive(Deserialize,Serialize)]struct Manifest{tracks:Vec<SyncTrack>,files:Vec<SyncFile>,playlists:Vec<SyncPlaylist>}
+#[derive(Deserialize,Serialize)]struct Manifest{tracks:Vec<SyncTrack>,files:Vec<SyncFile>,playlists:Vec<SyncPlaylist>,#[serde(default)]videos:Vec<SyncFile>}
 #[derive(Deserialize,Serialize)]struct PairAnswer{device:String,key:String,laptop:String}
 #[derive(Deserialize,Serialize)]struct PairAsk{code:String,name:String}
 #[derive(Deserialize,Serialize)]struct Rule{field:Field,op:Op,value:Value}
@@ -123,7 +123,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct OutputStage{name:String,backend:&'static str,sample_rate:u32,channels:usize,direct:bool,bits:Option<u32>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Pairable{code:String,seconds_left:u64}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct PhoneMusicDto{granted:bool,folder:String}
-#[derive(Serialize)]#[serde(rename_all="camelCase")]struct PhoneState{laptop:Option<LaptopDto>,sync:Option<SyncReport>}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct PhoneState{laptop:Option<LaptopDto>,sync:Option<SyncReport>,videos:bool,videos_here:VideoCount}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct PlanDto{moves:Vec<MoveDto>,summary:SummaryDto}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct PlaylistDto{id:i64,name:String,kind:PlaylistKind,rules:Option<Rules>,track_count:usize,created_at:i64,updated_at:i64}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Position{index:usize,seconds:f64}
@@ -164,6 +164,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct UndoDto{restored:usize,failed:Vec<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Variants{meter:MeterVariant,spectrum:SpectrumVariant,panel_texture:PanelTexture,stage_indicator:StageIndicator,time_display:TimeDisplay,rows:RowStyle,scrollbar:Scrollbar,tooltip:TooltipStyle,dialog:DialogStyle,progress:ProgressStyle}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct VideoAsked{queued:usize,skipped:Vec<VideoSkipped>}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct VideoCount{count:usize,bytes:u64}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct VideoSkipped{track_id:i64,title:String,reason:&'static str}
 #[derive(Serialize)]#[serde(rename_all="camelCase",tag="kind")]enum Outcome{Done{fetched:usize,moved:usize,removed:usize,changed:usize},AskRemoval{songs:usize,of:usize}}
 #[derive(Serialize)]#[serde(rename_all="kebab-case")]enum$name{$($()*$variant),+}

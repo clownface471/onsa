@@ -280,6 +280,10 @@ pub fn run() -> Result<()> {
             sync::sync_start,
             #[cfg(mobile)]
             sync::sync_stop,
+            #[cfg(mobile)]
+            sync::sync_video_estimate,
+            #[cfg(mobile)]
+            sync::sync_set_videos,
             #[cfg(target_os = "android")]
             android::music::phone_music,
             #[cfg(target_os = "android")]

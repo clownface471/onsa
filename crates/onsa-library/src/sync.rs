@@ -120,6 +120,22 @@ pub struct Manifest {
     pub files: Vec<SyncFile>,
     /// The playlists.
     pub playlists: Vec<SyncPlaylist>,
+    /// Videos beside the songs (SPEC M18), fetched only when the phone asks
+    /// for them. Absent from the lists of laptops older than that.
+    #[serde(default)]
+    pub videos: Vec<SyncFile>,
+}
+
+/// The folder part of a path below the sync folder.
+fn parent_of(rel: &str) -> &str {
+    rel.rsplit_once('/').map_or("", |(parent, _)| parent)
+}
+
+/// Whether a path below the sync folder is a video beside a song.
+pub fn is_video(rel: &str) -> bool {
+    crate::scan::VIDEO_BESIDE_EXTENSIONS
+        .iter()
+        .any(|ext| rel.ends_with(&format!(".video.{ext}")))
 }
 
 /// What the phone adds to one song's statistics.
@@ -372,7 +388,7 @@ impl Library {
         let mut sources: HashMap<String, PathBuf> = HashMap::new();
         let mut dirs_seen: HashSet<PathBuf> = HashSet::new();
         let mut statement = self.conn.prepare(
-            "SELECT id, path, folder_id, size, mtime FROM tracks WHERE status = 'ok' ORDER BY id",
+            "SELECT id, path, folder_id, size, mtime, video FROM tracks WHERE status = 'ok' ORDER BY id",
         )?;
         let rows = statement.query_map([], |row| {
             Ok((
@@ -381,10 +397,11 @@ impl Library {
                 row.get::<_, i64>(2)?,
                 row.get::<_, i64>(3)?,
                 row.get::<_, i64>(4)?,
+                row.get::<_, Option<String>>(5)?,
             ))
         })?;
         for row in rows {
-            let (id, path, folder, size, mtime) = row?;
+            let (id, path, folder, size, mtime, video) = row?;
             let (Some(root), Some(name)) = (roots.get(&folder), names.get(&folder)) else {
                 continue;
             };
@@ -405,8 +422,19 @@ impl Library {
                 sources.insert(file.path.clone(), source);
                 manifest.files.push(file);
             }
-            // The 16:9 thumbnail goes along (SPEC M18); the video beside a
-            // song does not, a phone list only needs its picture.
+            // The video beside a song is listed apart: the phone fetches it
+            // only when asked to (SPEC M18, decision 7C). A music video that
+            // is the song's own file goes as the song.
+            if let Some(video) = video.filter(|video| is_video(video)) {
+                if let Some((file, source)) = beside(
+                    &path.with_file_name(&video),
+                    &format!("{}/{video}", parent_of(&relative)),
+                ) {
+                    sources.insert(file.path.clone(), source);
+                    manifest.videos.push(file);
+                }
+            }
+            // The 16:9 thumbnail goes along (SPEC M18).
             let thumb = crate::scan::thumb_beside(&path);
             if let Some((file, source)) = beside(
                 &thumb,
@@ -673,8 +701,10 @@ impl Library {
         Ok(())
     }
 
-    /// What a sync from `manifest` into `root` has to do.
-    pub fn sync_plan(&self, manifest: &Manifest, root: &Path) -> Result<Plan> {
+    /// What a sync from `manifest` into `root` has to do. Videos beside the
+    /// songs are fetched only `with_videos`; without, the ones already here
+    /// stay (taking them away is asked for apart, [`Library::sync_videos_here`]).
+    pub fn sync_plan(&self, manifest: &Manifest, root: &Path, with_videos: bool) -> Result<Plan> {
         struct Known {
             rel: String,
             size: i64,
@@ -707,11 +737,13 @@ impl Library {
         // Everything the laptop names, so a move never lands on a path that
         // is in use and a removal never takes a path still wanted.
         let mut wanted: HashSet<&str> = HashSet::new();
+        let videos: &[SyncFile] = if with_videos { &manifest.videos } else { &[] };
         for file in manifest
             .tracks
             .iter()
             .map(|track| &track.file)
             .chain(&manifest.files)
+            .chain(videos)
         {
             if local_path(root, &file.path).is_some() {
                 wanted.insert(&file.path);
@@ -762,7 +794,7 @@ impl Library {
                 None => plan.fetch.push(fetch),
             }
         }
-        for file in &manifest.files {
+        for file in manifest.files.iter().chain(videos) {
             if !wanted.contains(file.path.as_str()) {
                 continue;
             }
@@ -778,7 +810,10 @@ impl Library {
         // cover arrives keeps no cover until it changes again.
         plan.fetch.sort_by_key(|fetch| fetch.remote_id.is_some());
         for k in &known {
-            if wanted.contains(k.rel.as_str()) || moved_from.contains(k.rel.as_str()) {
+            if wanted.contains(k.rel.as_str())
+                || moved_from.contains(k.rel.as_str())
+                || (!with_videos && is_video(&k.rel))
+            {
                 continue;
             }
             plan.remove.push(k.rel.clone());
@@ -787,6 +822,23 @@ impl Library {
             }
         }
         Ok(plan)
+    }
+
+    /// The videos beside songs that came from the laptop, with their sizes.
+    pub fn sync_videos_here(&self) -> Result<Vec<(String, u64)>> {
+        let mut statement = self
+            .conn
+            .prepare("SELECT rel_path, size FROM sync_files WHERE remote_id IS NULL")?;
+        let rows = statement
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+            })?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        Ok(rows
+            .into_iter()
+            .filter(|(rel, _)| is_video(rel))
+            .map(|(rel, size)| (rel, size.max(0) as u64))
+            .collect())
     }
 
     /// Notes a file that arrived complete at `local`.
