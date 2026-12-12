@@ -2179,3 +2179,65 @@ aplikasi.
 - **Alasan**: lebih kecil daripada membuang pemicu tag, dan tidak mengubah alur yang ada.
   Pengecekan yang gagal (selain "rilis tidak ada") menghentikan run, karena membangun karena salah
   baca adalah yang menimpa berkas.
+
+## 2026-12-12 · M18 video: keputusan pemilik proyek dan hasil uji awal
+
+- **Keputusan pemilik proyek (2026-12-12)**, dari daftar yang diajukan:
+  1. **Penyimpanan (1C)**: hasil unduhan = lagu audio + **video pendamping tanpa audio** di
+     sebelahnya; MV lokal yang sudah punya audio diputar dari berkasnya sendiri.
+  2. **Pengunduh (2C)**: per unduhan "Audio" (bawaan) atau "Audio + video".
+  3. **Format (3B)**: video VP9 maksimal 1080p, H.264 sebagai cadangan.
+  4. **Grid (4B)**: mode "Daftar | Grid" di halaman lagu, di semua preset; Galeri membukanya
+     sebagai Grid. Kotak 16:9.
+  5. **Preview (5A)**: dari berkas lokal, mulai di 30% durasi, berulang 8 detik, sesudah kursor
+     diam 600 ms; satu preview sekaligus; mati di hemat daya dan gerak dikurangi.
+  6. **Pemutaran (6A)**: video menggantikan sampul di Sedang diputar dan Layar penuh; tanpa
+     jendela terpisah. Webview hanya menggambar (`muted`); gambar mengikuti posisi mesin,
+     selisih kecil dikejar lewat `playbackRate`, selisih > 150 ms lewat seek. Bit-perfect dan
+     eksklusif tidak terpengaruh.
+  7. **Android (7A, lalu 7C)**: video pendamping tidak ikut sinkron; thumbnail ikut.
+  8. **Tema (8A)**: video mengisi tempat sampul di tiap susunan; grid memakai peran warna tema.
+  9. **Preview di HP**: tekan lama pada kotak; tidak ada yang berputar sendiri saat menggulir.
+  10. **Thumbnail 16:9 terpisah dari sampul**: sampul persegi tetap untuk tag dan halaman album.
+      Thumbnail dari yt-dlp disimpan saat unduh; MV lokal tanpa thumbnail diambil satu frame di
+      ±30% durasi lewat ffmpeg. Thumbnail ikut sinkron (§17.4).
+  11. **"Unduh video" untuk lagu lama** yang punya URL sumber, satu atau banyak sekaligus, tanpa
+      mengunduh ulang audionya. Lagu tanpa URL sumber dilewati beserta alasannya.
+- **Uji awal (2026-12-12)**:
+  - Mesin audio membaca audio dari `.webm` (VP9 + Opus, di path berhuruf Jepang dan spasi),
+    `.mkv` (H.264 + AAC, VP9 + Opus), dan `.mp4` lewat `onsa-cli render-wav`: 10 detik penuh.
+    Demuxer Matroska sudah ikut lewat fitur bawaan symphonia. Berkas video tanpa audio ditolak
+    dengan alasan "no audio track", tidak membuat mesin macet.
+  - **WebView2** (Edge 158, build uji Onsa sendiri): VP9 dalam WebM, VP9 tanpa audio, dan H.264
+    dalam MP4 terputar `muted`, seek ke detik 6 mendarat, 0 frame hilang.
+  - **WebKitGTK** (Ubuntu di CI, `.github/workflows/video-check.yml`): VP9 terputar dan bisa
+    di-seek hanya dengan paket yang ditarik `libwebkit2gtk-4.1-0` sendiri
+    (`gstreamer1.0-plugins-good` adalah dependensinya). H.264 baru jalan sesudah
+    `gstreamer1.0-libav` dipasang. Jadi VP9 dipilih sebagai format utama, dan README menyebut
+    libav hanya untuk cadangan H.264.
+  - Mesin ini tidak punya distro Linux (WSL hanya berisi `docker-desktop`), jadi uji Linux
+    berjalan di runner CI.
+- **Rincian yang diputuskan sendiri (pilihan paling sederhana)**:
+  - **Nama berkas pendamping**: `<nama lagu>.video.webm` (atau `.video.mp4`) dan
+    `<nama lagu>.thumb.jpg`, di folder yang sama. Nama yang tetap membuat pasangannya jelas tanpa
+    tabel tambahan, dan scanner tidak pernah membacanya sebagai lagu. Thumbnail di sebelah lagu
+    ikut sinkron dengan cara yang sama seperti `.lrc` dan sampul folder.
+  - **Thumbnail masuk tabel `covers`** (cache 128/512 yang sudah ada, rasio aslinya tetap) dan
+    ditunjuk kolom baru `tracks.thumb_id`; sampul (`cover_id`) tidak disentuh. Grid memakai
+    thumbnail, atau sampul bila tidak ada.
+  - **Kolom `tracks.video`**: nama berkas video pendamping, atau nama berkas lagu itu sendiri
+    untuk MV lokal. Diisi scanner saat lagu dibaca, dan diperbarui Onsa sendiri sesudah ia
+    menulis video atau thumbnail. Jalan pintas: pendamping yang ditaruh tangan di sebelah lagu
+    yang tidak berubah baru terbaca saat pemantau melihatnya atau lagu itu dibaca ulang.
+  - **Video disajikan rute `video/<id lagu>`** di protokol `onsa` yang sudah ada, dengan dukungan
+    `Range` (206), bukan dengan menyalakan protokol `asset` Tauri: yang bisa dibuka hanya video
+    yang tercatat untuk sebuah lagu, tidak pernah path dari antarmuka.
+  - **WebM/MKV dibaca tagnya lewat symphonia** karena lofty tidak mengenal Matroska; judul jatuh
+    ke nama berkas bila tidak ada tag.
+  - **URL sumber** untuk "Unduh video" dibaca dari tag komentar lagu (yt-dlp
+    `--embed-metadata` menulis `webpage_url` ke sana). Lagu yang diunduh tanpa ffmpeg tidak
+    punya tag itu dan dilewati dengan alasan "tidak ada URL sumber".
+  - **"Unduh video" memakai antrean unduhan yang sudah ada** (disimpan di DB, paralel, bisa
+    dibatalkan), dengan format `video` dan target berkas lagunya. Tidak ada antrean kedua.
+  - **MV lokal yang videonya sekaligus sumber audio** ikut tersinkron utuh ke HP, karena berkas
+    itulah lagunya; yang tidak ikut hanya video pendamping.

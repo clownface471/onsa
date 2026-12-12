@@ -666,6 +666,16 @@ Pemutaran video musik lokal dan unduhan video lewat yt-dlp.
 - Format unduhan dipilih yang **terbukti bisa diputar webview di Windows dan Linux**. Codec yang tersedia di webkit2gtk bergantung pada plugin GStreamer yang terpasang; apa yang dibutuhkan ditulis di README.
 - Bergantung pada M10b (ffmpeg) dan M11 (Opus).
 
+Keputusan pemilik proyek 2026-12-12 (rincian dan hasil uji awal di `docs/DECISIONS.md`):
+
+- **Penyimpanan**: hasil unduhan = lagu audio + video pendamping tanpa audio di sebelahnya (`<nama>.video.webm`). MV lokal yang sudah berisi audio (`.mp4`, `.m4v`, `.webm`, `.mkv`) diputar dari berkasnya sendiri.
+- **Pengunduh**: per unduhan "Audio" (bawaan) atau "Audio + video". Video VP9 maksimal 1080p, H.264 sebagai cadangan. VP9 terbukti jalan di WebView2 dan di WebKitGTK dengan paket bawaannya; H.264 di Linux butuh `gstreamer1.0-libav`.
+- **Thumbnail 16:9** disimpan terpisah dari sampul (`<nama>.thumb.jpg`): dari yt-dlp saat unduh, atau satu frame di ±30% durasi lewat ffmpeg untuk MV lokal. Sampul persegi tetap dipakai untuk tag dan halaman album. Thumbnail ikut sinkron ke HP; video pendamping tidak.
+- **"Unduh video"** untuk lagu lama yang punya URL sumber, satu atau banyak sekaligus, tanpa mengunduh ulang audionya. Lagu tanpa URL sumber dilewati beserta alasannya.
+- **Grid**: mode "Daftar | Grid" di halaman lagu, di semua preset; Galeri membukanya sebagai Grid. Kotak 16:9.
+- **Preview bisu**: dari berkas lokal, mulai di 30% durasi, berulang 8 detik; desktop sesudah kursor diam 600 ms, HP dengan tekan lama. Tidak ada yang berputar sendiri saat menggulir. Satu preview sekaligus, dan mati di mode hemat daya dan saat gerak dikurangi.
+- **Pemutaran**: video menggantikan sampul di Sedang diputar dan di Layar penuh, di tempat yang disediakan tiap susunan untuk sampul. Tidak ada jendela terpisah (jendela melayang tetap §17.5). Di bit-perfect dan eksklusif video tetap tampil, karena webview hanya menggambar.
+
 **Selesai bila:** di kedua OS — satu berkas video musik lokal dan satu hasil unduhan video diputar dengan audionya lewat mesin Onsa (terlihat di strip jalur sinyal), gambar dan suaranya tetap sinkron sesudah seek dan jeda, tidak ada suara ganda dari webview, dan yang dibutuhkan Linux tertulis di README.
 
 ### Usulan: aplikasi Android (ditulis 2026-12-06, menunggu keputusan urutan)
