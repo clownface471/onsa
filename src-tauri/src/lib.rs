@@ -231,6 +231,7 @@ pub fn run() -> Result<()> {
             downloads::download_resume,
             #[cfg(desktop)]
             downloads::download_start,
+            downloads::video_download,
             #[cfg(desktop)]
             downloads::download_stop,
             lyrics::lyrics_for,
@@ -444,6 +445,9 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     // What was left unfinished when Onsa was last closed (SPEC §7.3).
     #[cfg(desktop)]
     downloads::restore(app.handle());
+    // Thumbnails for videos that came without one (SPEC M18).
+    #[cfg(desktop)]
+    desktop::thumbs::start(app.handle());
     // Phones sync from the laptop only when the listener turned it on (A4).
     #[cfg(desktop)]
     sync::restore(app.handle());

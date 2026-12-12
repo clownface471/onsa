@@ -94,6 +94,12 @@ pub struct ScanReport {
     pub elapsed: Duration,
 }
 
+/// Whether the file is one that goes beside a song: `<name>.video.webm`,
+/// `<name>.video.mp4` or `<name>.thumb.jpg` (SPEC M18).
+pub fn is_beside(path: &Path) -> bool {
+    owner_stem(path).is_some()
+}
+
 /// Whether the scanner handles this file, by extension. A video beside a
 /// song is not a song of its own.
 pub fn is_supported(path: &Path) -> bool {

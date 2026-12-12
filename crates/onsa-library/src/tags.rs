@@ -112,6 +112,25 @@ pub fn read(path: &Path) -> Result<TrackMeta, String> {
     Ok(meta)
 }
 
+/// Where a downloaded song came from (SPEC M18): yt-dlp's
+/// `--embed-metadata` writes the page's address into the comment (and into
+/// `PURL`, which lofty's common tag does not carry). `None` when the
+/// comment is not a web address.
+pub fn source_url(path: &Path) -> Option<String> {
+    let tagged = lofty::read_from_path(path).ok()?;
+    tagged.tags().iter().find_map(|tag| {
+        tag.items().find_map(|item| {
+            // lofty reads a Vorbis `COMMENT` as a description.
+            let fits = matches!(item.key(), ItemKey::Comment | ItemKey::Description);
+            let text = item.value().text()?.trim();
+            (fits
+                && (text.starts_with("https://") || text.starts_with("http://"))
+                && !text.contains(char::is_whitespace))
+            .then(|| text.to_string())
+        })
+    })
+}
+
 /// WebM and Matroska, which lofty does not read (SPEC M18).
 fn is_matroska(path: &Path) -> bool {
     path.extension()

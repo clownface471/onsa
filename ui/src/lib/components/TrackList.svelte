@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import {
+		onPhone,
 		trackCount,
 		trackPlace,
 		tracksPage,
@@ -40,6 +41,7 @@
 	import { startCarry } from '$lib/carry.svelte';
 	import { navigate } from '$lib/app.svelte';
 	import { startLyricsBatch } from '$lib/lyricsBatch.svelte';
+	import { fetchVideos } from '$lib/videos.svelte';
 	import DeleteFile from './DeleteFile.svelte';
 	import Icon from './Icon.svelte';
 	import TrackEditor from './TrackEditor.svelte';
@@ -262,6 +264,25 @@
 		startLyricsBatch(scope)
 			.then(() => navigate({ kind: 'settings', section: 'lyrics' }))
 			.catch(() => {});
+	}
+
+	/**
+	 * Fetches the videos of songs already here (SPEC M18): the clicked
+	 * song, every song on this list, or every song in its folder.
+	 */
+	function videosFor(which: 'one' | 'list' | 'folder'): void {
+		const chosen = menu;
+		menu = null;
+		if (!chosen) return;
+		const scope =
+			which === 'one'
+				? { kind: 'tracks' as const, ids: [chosen.id] }
+				: which === 'folder'
+					? { kind: 'folder' as const, path: chosen.path.replace(/[\\/][^\\/]*$/, '') }
+					: source.kind === 'library'
+						? { kind: 'library' as const }
+						: { kind: 'tracks' as const, ids: source.tracks.map((track) => track.id).filter((id) => id >= 0) };
+		fetchVideos(scope).catch(() => {});
 	}
 
 	/** The song whose tags are being edited, if any (SPEC section 8). */
@@ -592,6 +613,19 @@
 				>{t('lyricsBatch.forFolder')}</button
 			>
 		</li>
+		{#if !onPhone}
+			<li>
+				<button type="button" onclick={() => videosFor('one')}>{t('video.forOne')}</button>
+			</li>
+			<li>
+				<button type="button" onclick={() => videosFor('list')}
+					>{t(source.kind === 'library' ? 'video.forLibrary' : 'video.forList')}</button
+				>
+			</li>
+			<li>
+				<button type="button" onclick={() => videosFor('folder')}>{t('video.forFolder')}</button>
+			</li>
+		{/if}
 		<li>
 			<button type="button" class="caution-item" onclick={() => deleteOne()}
 				>{t('delete.open')}</button

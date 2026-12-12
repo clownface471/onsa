@@ -30,6 +30,7 @@
 		type Binaries,
 		type BinaryStatus,
 		type DownloadFormat,
+		type VideoAsked,
 		type DownloadQueue,
 		type FetchProgress,
 		type Probe,
@@ -37,6 +38,7 @@
 		type UrlTrouble
 	} from '$lib/backend';
 	import { clock, size } from '$lib/format';
+	import { videos } from '$lib/videos.svelte';
 	import { t } from '$lib/i18n/index.svelte';
 	import type { MessageKey } from '$lib/i18n/dictionary';
 	import Icon from './Icon.svelte';
@@ -70,6 +72,8 @@
 	let installTrouble = $state<{ key: string; code: string; said: string | null } | null>(null);
 	let picked = $state<Record<string, boolean>>({});
 	let format = $state<DownloadFormat>('original');
+	/** The video too, beside the song (SPEC M18). Audio alone by default. */
+	let withVideo = $state(false);
 	let queue = $state<DownloadQueue | null>(null);
 
 	$effect(() => {
@@ -183,7 +187,8 @@
 		try {
 			queue = await downloadStart(
 				chosen.map((one) => ({ url: one.url, title: one.title })),
-				format
+				format,
+				withVideo
 			);
 			probe = null;
 			url = '';
@@ -192,6 +197,12 @@
 			failure = failureKey(error);
 		}
 	}
+
+	const SKIPPED: Record<VideoAsked['skipped'][number]['reason'], MessageKey> = {
+		noSourceUrl: 'video.noSourceUrl',
+		hasVideo: 'video.hasVideo',
+		missing: 'video.missing'
+	};
 
 	const STATE: Record<QueueItem['state'], MessageKey> = {
 		waiting: 'downloads.waiting',
@@ -285,6 +296,7 @@
 		other: 'downloads.otherTrouble',
 		cannotRun: 'downloads.cannotRun',
 		stopped: 'downloads.stopped',
+		noVideo: 'downloads.noVideo',
 		unreachable: 'downloads.unreachable',
 		releaseGone: 'downloads.releaseGone',
 		tooLarge: 'downloads.tooLarge',
@@ -552,6 +564,17 @@
 						</select>
 					</label>
 					<label class="inline">
+						<span class="label">{t('downloads.what')}</span>
+						<select
+							class="field"
+							value={withVideo ? 'video' : 'audio'}
+							onchange={(event) => (withVideo = event.currentTarget.value === 'video')}
+						>
+							<option value="audio">{t('downloads.audioOnly')}</option>
+							<option value="video">{t('downloads.audioAndVideo')}</option>
+						</select>
+					</label>
+					<label class="inline">
 						<span class="label">{t('downloads.atOnce')}</span>
 						<select
 							class="field numeric"
@@ -570,8 +593,26 @@
 				{#if format !== 'original'}
 					<p class="muted note">{t('downloads.conversionNote')}</p>
 				{/if}
+				{#if withVideo}
+					<p class="muted note">{t('downloads.videoNote')}</p>
+				{/if}
 				{#if !canConvert}
 					<p class="muted note">{t('downloads.withoutFfmpeg')}</p>
+				{/if}
+			{/if}
+
+			{#if videos.last}
+				<p class="note">{t('video.asked', { n: videos.last.queued })}</p>
+				{#if videos.last.skipped.length > 0}
+					<h2 class="label">{t('video.skippedHead', { n: videos.last.skipped.length })}</h2>
+					<ul class="items queued">
+						{#each videos.last.skipped as one (one.trackId)}
+							<li class="item run">
+								<span class="ellipsis">{one.title}</span>
+								<span class="muted state">{t(SKIPPED[one.reason])}</span>
+							</li>
+						{/each}
+					</ul>
 				{/if}
 			{/if}
 

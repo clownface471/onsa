@@ -72,8 +72,21 @@ fn music_videos_and_the_files_beside_songs() {
     // A song, with a picture-only video and a thumbnail beside it.
     let song = music.join("Lampu Kota.opus");
     let mut args = SINE.to_vec();
-    args.extend(["-t", "2", "-c:a", "libopus"]);
+    args.extend([
+        "-t",
+        "2",
+        "-c:a",
+        "libopus",
+        "-metadata",
+        "comment=https://example.com/watch?v=abc",
+    ]);
     ffmpeg(&args, &song);
+    assert_eq!(
+        onsa_library::tags::source_url(&song).as_deref(),
+        Some("https://example.com/watch?v=abc"),
+        "where a download came from is read back from its comment"
+    );
+    assert_eq!(onsa_library::tags::source_url(&mv), None);
     let video = music.join("Lampu Kota.video.webm");
     let mut args = PICTURE.to_vec();
     args.extend([

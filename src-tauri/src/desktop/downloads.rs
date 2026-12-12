@@ -482,6 +482,8 @@ struct Item {
     url: String,
     title: String,
     format: ytdlp::Format,
+    /// The video too, beside the song (SPEC M18).
+    video: bool,
     folder: PathBuf,
     state: &'static str,
     fraction: Option<f64>,
@@ -498,6 +500,7 @@ impl Item {
         url: String,
         title: String,
         format: ytdlp::Format,
+        video: bool,
         folder: PathBuf,
     ) -> Self {
         Self {
@@ -505,6 +508,7 @@ impl Item {
             url,
             title,
             format,
+            video,
             folder,
             state: "waiting",
             fraction: None,
@@ -603,6 +607,15 @@ impl Queue {
     }
 }
 
+/// How a download that brings its video along is written in the stored
+/// queue: after the audio format's name (SPEC M18).
+const WITH_VIDEO: &str = "+video";
+
+/// The format as the stored queue keeps it.
+fn stored_format(format: ytdlp::Format, video: bool) -> String {
+    format!("{}{}", format.name(), if video { WITH_VIDEO } else { "" })
+}
+
 /// Puts back what was left unfinished when Onsa was last closed.
 ///
 /// It comes back **waiting**, not running: opening Onsa does not start
@@ -624,7 +637,11 @@ pub fn restore(app: &AppHandle) {
     let queue = app.state::<Arc<Queue>>();
     let mut items = queue.items.lock().unwrap_or_else(|e| e.into_inner());
     for row in rows {
-        let (Some(format), Ok(id)) = (ytdlp::Format::from_name(&row.format), u64::try_from(row.id))
+        let (stored, video) = match row.format.strip_suffix(WITH_VIDEO) {
+            Some(audio) => (audio, true),
+            None => (row.format.as_str(), false),
+        };
+        let (Some(format), Ok(id)) = (ytdlp::Format::from_name(stored), u64::try_from(row.id))
         else {
             // A row Onsa cannot read is one it cannot carry out either.
             let _ = library.write(|library| library.forget_queued_download(row.id));
@@ -635,6 +652,7 @@ pub fn restore(app: &AppHandle) {
             row.url,
             row.title,
             format,
+            video,
             PathBuf::from(row.folder),
         ));
     }
@@ -781,8 +799,11 @@ pub fn download_start(
     app: AppHandle,
     items: Vec<DownloadRequest>,
     format: String,
+    video: bool,
 ) -> Result<QueueDto, ErrorCode> {
-    let format = ytdlp::Format::from_name(&format).ok_or(ErrorCode::Library)?;
+    let format = ytdlp::Format::from_name(&format)
+        .filter(|format| *format != ytdlp::Format::Video)
+        .ok_or(ErrorCode::Library)?;
     let into = output_folder(&app)?;
     let folder_text = into.display().to_string();
     let queue = app.state::<Arc<Queue>>().inner().clone();
@@ -794,10 +815,22 @@ pub fn download_start(
             continue;
         }
         let row = library.write(|library| {
-            library.queue_download(&one.url, &one.title, format.name(), &folder_text)
+            library.queue_download(
+                &one.url,
+                &one.title,
+                &stored_format(format, video),
+                &folder_text,
+            )
         })?;
         let id = u64::try_from(row).map_err(|_| ErrorCode::Library)?;
-        added.push(Item::waiting(id, one.url, one.title, format, into.clone()));
+        added.push(Item::waiting(
+            id,
+            one.url,
+            one.title,
+            format,
+            video,
+            into.clone(),
+        ));
     }
     queue
         .items
@@ -812,6 +845,136 @@ pub fn download_start(
     );
     run(&app)?;
     download_queue(app)
+}
+
+/// A song "Unduh video" passed over, and why (SPEC M18).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoSkipped {
+    /// The song.
+    pub track_id: i64,
+    /// What to call it.
+    pub title: String,
+    /// `noSourceUrl`, `hasVideo` or `missing`.
+    pub reason: &'static str,
+}
+
+/// What "Unduh video" did with the songs it was given.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoAsked {
+    /// Songs whose video is now waiting in the download queue.
+    pub queued: usize,
+    /// Songs left alone, each with its reason.
+    pub skipped: Vec<VideoSkipped>,
+}
+
+/// Fetches the video of songs already in the library (SPEC M18), from the
+/// address their tags say they came from, without fetching their sound
+/// again. The videos go through the download queue like any download; a
+/// song with no address, with a video already, or whose file is gone is
+/// passed over and reported.
+#[tauri::command]
+pub fn video_download(
+    app: AppHandle,
+    scope: onsa_core::lyrics::batch::BatchScope,
+) -> Result<VideoAsked, ErrorCode> {
+    use onsa_core::lyrics::batch::BatchScope;
+    const MOST: usize = 200_000;
+    let library = app.state::<crate::library::LibraryService>();
+    let rows = match scope {
+        BatchScope::Tracks { ids } => {
+            let mut rows = Vec::with_capacity(ids.len());
+            for id in ids {
+                if let Some(row) = library.read(|library| library.track(id))? {
+                    rows.push(row);
+                }
+            }
+            rows
+        }
+        BatchScope::Folder { path } => library.read(|library| {
+            library.tracks_in_scope(
+                &onsa_library::Scope {
+                    folder: Some(PathBuf::from(&path)),
+                    limit: MOST,
+                },
+                MOST,
+            )
+        })?,
+        BatchScope::Library => library.read(|library| {
+            library.tracks_in_scope(
+                &onsa_library::Scope {
+                    folder: None,
+                    limit: MOST,
+                },
+                MOST,
+            )
+        })?,
+    };
+
+    let mut asked = VideoAsked {
+        queued: 0,
+        skipped: Vec::new(),
+    };
+    let mut added = Vec::new();
+    for row in rows {
+        let title = match (&row.artist, &row.title) {
+            (Some(artist), Some(title)) => format!("{artist} — {title}"),
+            (None, Some(title)) => title.clone(),
+            _ => Path::new(&row.path)
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_else(|| row.path.clone()),
+        };
+        let song = PathBuf::from(&row.path);
+        let skip = if row.video.is_some() {
+            Some("hasVideo")
+        } else if row.status == "missing" || !song.is_file() {
+            Some("missing")
+        } else {
+            None
+        };
+        let url = match skip {
+            Some(_) => None,
+            None => onsa_library::tags::source_url(&song).filter(|url| ytdlp::is_a_url(url)),
+        };
+        let Some(url) = url else {
+            asked.skipped.push(VideoSkipped {
+                track_id: row.id,
+                title,
+                reason: skip.unwrap_or("noSourceUrl"),
+            });
+            continue;
+        };
+        let stored = library.write(|library| {
+            library.queue_download(&url, &title, ytdlp::Format::Video.name(), &row.path)
+        })?;
+        let id = u64::try_from(stored).map_err(|_| ErrorCode::Library)?;
+        added.push(Item::waiting(
+            id,
+            url,
+            title,
+            ytdlp::Format::Video,
+            false,
+            song,
+        ));
+    }
+    asked.queued = added.len();
+    let any = !added.is_empty();
+    app.state::<Arc<Queue>>()
+        .items
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .extend(added);
+    tracing::info!(
+        queued = asked.queued,
+        skipped = asked.skipped.len(),
+        "videos were asked for, for songs in the library"
+    );
+    if any {
+        run(&app)?;
+    }
+    Ok(asked)
 }
 
 /// Carries on with what is waiting: what was left unfinished when Onsa was
@@ -919,12 +1082,18 @@ fn work_through(app: &AppHandle, queue: &Queue) {
             match items.iter_mut().find(|one| one.state == "waiting") {
                 Some(item) => {
                     item.state = "running";
-                    Some((item.id, item.url.clone(), item.format, item.folder.clone()))
+                    Some((
+                        item.id,
+                        item.url.clone(),
+                        item.format,
+                        item.video,
+                        item.folder.clone(),
+                    ))
                 }
                 None => None,
             }
         };
-        let Some((id, url, format, into)) = next else {
+        let Some((id, url, format, video, into)) = next else {
             return;
         };
         let _ = app.emit(DOWNLOAD_EVENT, ());
@@ -950,7 +1119,7 @@ fn work_through(app: &AppHandle, queue: &Queue) {
         let outcome = ytdlp::download(
             &programs,
             &url,
-            format,
+            ytdlp::Wanted { format, video },
             &into,
             &work,
             queue.stop.clone(),
@@ -988,12 +1157,26 @@ fn work_through(app: &AppHandle, queue: &Queue) {
         }
 
         match outcome {
-            Ok(files) => {
-                let file = files.first().map(|path| path.display().to_string());
-                if let Some(path) = files.first() {
+            Ok(fetched) => {
+                let file = fetched.files.first().map(|path| path.display().to_string());
+                if format == ytdlp::Format::Video {
+                    // The song is already there; it only has to look again
+                    // at what is beside it.
+                    let library = app.state::<crate::library::LibraryService>();
+                    if let Err(code) = library.write(|library| library.refresh_beside(&into)) {
+                        tracing::warn!("the song does not know of its new video: {code:?}");
+                    }
+                } else if let Some(path) = fetched.files.first() {
                     hand_to_library(app, path);
                 }
-                finish(app, queue, id, "done", file, None, None);
+                let (failed, said) = match fetched.no_video {
+                    Some(trouble) => (
+                        Some("noVideo".to_string()),
+                        trouble.said.or(Some(trouble.code)),
+                    ),
+                    None => (None, None),
+                };
+                finish(app, queue, id, "done", file, failed, said);
             }
             Err(why) => {
                 let state = if why.code == "stopped" {

@@ -9,6 +9,7 @@ pub mod media;
 pub mod open;
 pub mod programs;
 pub mod sources;
+pub mod thumbs;
 pub mod tray;
 pub mod window;
 pub mod ytdlp;

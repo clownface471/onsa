@@ -76,6 +76,10 @@ export interface Track {
 	albumId: number | null;
 	coverId: number | null;
 	status: 'ok' | 'missing' | 'failed';
+	/** The 16:9 thumbnail, served like a cover (SPEC M18). */
+	thumbId: number | null;
+	/** Whether there is a video to show (SPEC M18). */
+	hasVideo: boolean;
 }
 
 export interface Album {
@@ -993,8 +997,21 @@ export function urlTroubleOf(error: unknown): UrlTrouble | null {
 	return { code, said: typeof said === 'string' ? said : null };
 }
 export const downloadQueue = () => call<DownloadQueue>('download_queue');
-export const downloadStart = (items: { url: string; title: string }[], format: DownloadFormat) =>
-	call<DownloadQueue>('download_start', { items, format });
+export const downloadStart = (
+	items: { url: string; title: string }[],
+	format: DownloadFormat,
+	video: boolean
+) => call<DownloadQueue>('download_start', { items, format, video });
+
+/** What "fetch the video" did with the songs it was given (SPEC M18). */
+export interface VideoAsked {
+	queued: number;
+	skipped: { trackId: number; title: string; reason: 'noSourceUrl' | 'hasVideo' | 'missing' }[];
+}
+
+/** Fetches the videos of songs already in the library, beside them. */
+export const videoDownload = (scope: LyricsBatchScope) =>
+	call<VideoAsked>('video_download', { scope });
 export const downloadStop = () => call<DownloadQueue>('download_stop');
 export const downloadSetAtOnce = (atOnce: number) =>
 	call<DownloadQueue>('download_set_at_once', { atOnce });
@@ -1281,6 +1298,11 @@ export const phoneMusicSettings = () => call<void>('phone_music_settings');
 /** How much of the phone's screen the status and gesture bars cover, in CSS pixels (SPEC §15 A3). */
 export const phoneInsets = () =>
 	call<{ top: number; bottom: number }>('plugin:onsa-phone|insets');
+
+/** A song's video, served in byte ranges (SPEC M18). */
+export function videoUrl(trackId: number): string {
+	return protocolUrl(`video/${trackId}`);
+}
 
 function protocolUrl(path: string): string {
 	// Windows and Android webviews reach custom schemes only as http://<scheme>.localhost.

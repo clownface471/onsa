@@ -56,6 +56,9 @@ pub enum Format {
     Mp3,
     /// Converted to FLAC.
     Flac,
+    /// No audio: the video for a song already in the library, put beside
+    /// it (SPEC M18). The item's folder is the song's file.
+    Video,
 }
 
 impl Format {
@@ -65,6 +68,7 @@ impl Format {
             Self::Original => "original",
             Self::Mp3 => "mp3",
             Self::Flac => "flac",
+            Self::Video => "video",
         }
     }
 
@@ -74,6 +78,7 @@ impl Format {
             "original" => Some(Self::Original),
             "mp3" => Some(Self::Mp3),
             "flac" => Some(Self::Flac),
+            "video" => Some(Self::Video),
             _ => None,
         }
     }
@@ -191,6 +196,81 @@ pub const WANTED: &str = "bestaudio";
 /// and a site with nothing else is refused before anything is fetched.
 pub const WANTED_AS_IS: &str = "bestaudio[ext=m4a]/bestaudio[ext=mp3]/bestaudio[ext=aac]";
 
+/// The video Onsa asks for beside a song (SPEC M18): VP9 up to 1080p, which
+/// both webviews play with what they come with, then H.264, which WebKitGTK
+/// plays only with `gstreamer1.0-libav`. Picture only: the sound is the
+/// song's.
+pub const WANTED_VIDEO: &str = "bestvideo[vcodec^=vp9][height<=1080]/\
+bestvideo[vcodec^=vp09][height<=1080]/bestvideo[vcodec^=avc1][height<=1080][ext=mp4]";
+
+/// Where yt-dlp writes one song's files, without the extension: the
+/// listener's library layout under `into`.
+pub fn song_pattern(into: &Path) -> std::ffi::OsString {
+    let mut pattern = into.as_os_str().to_os_string();
+    pattern.push(std::path::MAIN_SEPARATOR.to_string());
+    pattern.push("%(artist,uploader)s/%(title)s [%(id)s]");
+    pattern
+}
+
+/// A song's own name as a yt-dlp output template, so the video lands with
+/// the name of the song it goes with. `%` is the one character a template
+/// reads.
+pub fn named_pattern(into: &Path, song: &Path) -> std::ffi::OsString {
+    let stem = song.file_stem().unwrap_or_default().to_string_lossy();
+    into.join(stem.replace('%', "%%")).into_os_string()
+}
+
+/// `pattern` with a suffix and yt-dlp's extension field after it.
+fn with_suffix(pattern: &std::ffi::OsStr, suffix: &str) -> std::ffi::OsString {
+    let mut out = pattern.to_os_string();
+    out.push(format!("{suffix}.%(ext)s"));
+    out
+}
+
+/// The 16:9 thumbnail beside the song (SPEC M18), as the site has it,
+/// converted to JPEG. Converting needs ffmpeg, so without it none is kept.
+fn thumbnail_arguments(args: &mut Vec<std::ffi::OsString>, pattern: &std::ffi::OsStr) {
+    args.push("--write-thumbnail".into());
+    args.push("--convert-thumbnails".into());
+    args.push("jpg".into());
+    args.push("-o".into());
+    let mut thumb = std::ffi::OsString::from("thumbnail:");
+    thumb.push(with_suffix(pattern, ".thumb"));
+    args.push(thumb);
+}
+
+/// The arguments that fetch only the video for a song (SPEC M18): written
+/// as `<pattern>.video.<ext>`, and the thumbnail beside it when `thumb`.
+pub fn video_arguments(
+    url: &str,
+    pattern: &std::ffi::OsStr,
+    thumb: bool,
+    ffmpeg: Option<&Path>,
+    deno: Option<&Path>,
+) -> Vec<std::ffi::OsString> {
+    let mut args: Vec<std::ffi::OsString> = vec![
+        "--newline".into(),
+        "--no-warnings".into(),
+        "--progress-template".into(),
+        "download:%(progress)j".into(),
+        "--no-playlist".into(),
+        "-f".into(),
+        WANTED_VIDEO.into(),
+    ];
+    if let Some(found) = ffmpeg {
+        args.push("--ffmpeg-location".into());
+        args.push(found.as_os_str().to_os_string());
+        if thumb {
+            thumbnail_arguments(&mut args, pattern);
+        }
+    }
+    deno_arguments(&mut args, deno);
+    args.push("-o".into());
+    args.push(with_suffix(pattern, ".video"));
+    args.push(url.into());
+    args
+}
+
 /// The arguments one download is run with (SPEC §7.2).
 ///
 /// Built here, in one place, so what Onsa asks of yt-dlp can be read at a
@@ -227,14 +307,16 @@ pub fn arguments(
         }
         .into(),
     );
+    let pattern = song_pattern(into);
     if let Some(found) = ffmpeg {
         args.push("--embed-metadata".into());
         args.push("--embed-thumbnail".into());
+        thumbnail_arguments(&mut args, &pattern);
         args.push("-x".into());
         args.push("--ffmpeg-location".into());
         args.push(found.as_os_str().to_os_string());
         match format {
-            Format::Original => {}
+            Format::Original | Format::Video => {}
             Format::Mp3 => {
                 args.push("--audio-format".into());
                 args.push("mp3".into());
@@ -257,28 +339,28 @@ pub fn arguments(
     //
     // Left out entirely when there is no Deno, so yt-dlp keeps its own
     // default behaviour rather than being told about one that is not there.
+    deno_arguments(&mut args, deno);
+
+    args.push("-o".into());
+    args.push(with_suffix(&pattern, ""));
+
+    args.push(url.into());
+    args
+}
+
+/// Where Deno is, when Onsa fetched it (see [`arguments`]).
+fn deno_arguments(args: &mut Vec<std::ffi::OsString>, deno: Option<&Path>) {
     if let Some(found) = deno {
         let mut told = std::ffi::OsString::from("deno:");
         told.push(found.as_os_str());
         args.push("--js-runtimes".into());
         args.push(told);
     }
-
-    args.push("-o".into());
-    let mut pattern = into.as_os_str().to_os_string();
-    pattern.push(std::path::MAIN_SEPARATOR.to_string());
-    pattern.push("%(artist,uploader)s/%(title)s [%(id)s].%(ext)s");
-    args.push(pattern);
-
-    args.push(url.into());
-    args
 }
 
-/// Fetches one URL, reporting as it goes.
-///
-/// Every line yt-dlp prints is read: the progress lines become [`Step`]s,
-/// and the one line that is a path is the file that ended up on disk. A line
-/// that is neither goes to the log and stops nothing, as SPEC §7.2 asks.
+/// Fetches one URL, reporting as it goes: the song, and its video too when
+/// `video` (SPEC M18); or, with [`Format::Video`], only the video for the
+/// song at `into`, put beside it.
 ///
 /// yt-dlp does all its work in `work`, a folder of this download's own
 /// outside every library folder: the pieces, the audio before it is
@@ -288,19 +370,24 @@ pub fn arguments(
 pub fn download(
     programs: &Programs,
     url: &str,
-    format: Format,
+    Wanted { format, video }: Wanted,
     into: &Path,
     work: &Path,
     stop: Arc<AtomicBool>,
     mut watching: impl FnMut(Step),
-) -> Result<Vec<PathBuf>, Trouble> {
+) -> Result<Fetched, Trouble> {
     if !is_a_url(url) {
         return Err(Trouble::of("notAUrl"));
     }
     let found = programs
         .find(Program::YtDlp)
         .ok_or_else(|| Trouble::of("noYtDlp"))?;
-    for folder in [into, work] {
+    let folder = if format == Format::Video {
+        into.parent().unwrap_or(into)
+    } else {
+        into
+    };
+    for folder in [folder, work] {
         std::fs::create_dir_all(folder).map_err(|error| {
             tracing::warn!("the download folder cannot be made: {error}");
             Trouble::of("cannotWrite")
@@ -310,50 +397,64 @@ pub fn download(
     // What yt-dlp will find for itself, not what Onsa would choose: it
     // searches PATH on its own account (see `Programs::reachable`).
     let ffmpeg = programs.reachable(Program::Ffmpeg);
+    let ffmpeg = ffmpeg.as_ref().map(|one| one.path.as_path());
     // Deno is the other way round: yt-dlp finds one on PATH by itself, and
     // a copy Onsa fetched is not on PATH — so it is told about that one
     // only, and left to its own devices otherwise.
     let deno = programs.find(Program::Deno);
-    let args = arguments(
-        url,
-        format,
-        work,
-        ffmpeg.as_ref().map(|one| one.path.as_path()),
-        deno.as_ref().map(|one| one.path.as_path()),
-    );
-    let mut files: Vec<PathBuf> = Vec::new();
-    let finished =
-        onsa_downloader::runner::stream(&found.path, &args, stop, |line| match read_line(line) {
-            Line::Progress(step) => watching(step),
-            Line::File(path) => files.push(path),
-            Line::Other => tracing::debug!(target: "onsa::ytdlp", "{line}"),
-        })
-        .map_err(|error| {
-            tracing::warn!("yt-dlp could not be run: {error}");
-            Trouble::of("cannotRun")
-        })?;
+    let deno = deno.as_ref().map(|one| one.path.as_path());
 
-    if finished.stopped {
-        return Err(Trouble::of("stopped"));
+    // The video for a song already in the library: only the picture, and
+    // the thumbnail when the song has none yet, beside the song.
+    if format == Format::Video {
+        let song = into;
+        let thumb = !onsa_library::thumb_beside(song).exists();
+        let args = video_arguments(url, &named_pattern(work, song), thumb, ffmpeg, deno);
+        run(&found.path, &args, stop, &mut watching)?;
+        let (beside, _) = finished_in(work);
+        if !beside.iter().any(|file| is_video_beside(file)) {
+            tracing::warn!("yt-dlp finished, and left no video behind");
+            return Err(Trouble::of("cannotWrite"));
+        }
+        for file in &beside {
+            hand_over(work, folder, file).map_err(|error| {
+                tracing::warn!(file = %file.display(), "a video could not be put beside its song: {error}");
+                Trouble::of("cannotWrite")
+            })?;
+        }
+        return Ok(Fetched {
+            files: vec![song.to_path_buf()],
+            no_video: None,
+        });
     }
-    if !finished.ok {
-        let said = finished.reason();
-        tracing::warn!("yt-dlp failed: {said}");
-        return Err(why_of(&said));
+
+    let args = arguments(url, format, work, ffmpeg, deno);
+    run(&found.path, &args, stop.clone(), &mut watching)?;
+    // The picture comes second, so the song is there whatever happens to
+    // it; a video that cannot be had leaves the song and says why.
+    let mut no_video = None;
+    if video {
+        let args = video_arguments(url, &song_pattern(work), false, ffmpeg, deno);
+        if let Err(trouble) = run(&found.path, &args, stop, &mut watching) {
+            if trouble.code == "stopped" {
+                return Err(trouble);
+            }
+            no_video = Some(trouble);
+        }
     }
 
     // What is in the work folder now is what yt-dlp finished: it deletes
-    // the audio it converted from and the thumbnail it embedded. The path
-    // it printed is only logged — on Windows it prints in the console's
-    // code page, so a title in Korean comes back without its Korean, and a
-    // path that names no file is no path to move.
-    for printed in &files {
-        tracing::debug!(file = %printed.display(), "yt-dlp says it finished");
-    }
-    let files = finished_in(work);
+    // the audio it converted from. What goes beside a song is moved before
+    // the song, so the song is never read without it.
+    let (beside, files) = finished_in(work);
     if files.is_empty() {
         tracing::warn!("yt-dlp finished, and left nothing playable behind");
         return Err(Trouble::of("cannotWrite"));
+    }
+    for file in &beside {
+        if let Err(error) = hand_over(work, into, file) {
+            tracing::warn!(file = %file.display(), "a file beside a download stays behind: {error}");
+        }
     }
     let mut arrived = Vec::with_capacity(files.len());
     for file in files {
@@ -363,13 +464,80 @@ pub fn download(
         })?;
         arrived.push(placed);
     }
-    Ok(arrived)
+    Ok(Fetched {
+        files: arrived,
+        no_video,
+    })
 }
 
-/// The audio files under the folder yt-dlp worked in, by what the library
-/// reads; anything else it left (a thumbnail it could not embed) stays out.
-fn finished_in(work: &Path) -> Vec<PathBuf> {
-    let mut found = Vec::new();
+/// What one download asks for: the song in this format, and whether its
+/// video comes too.
+#[derive(Debug, Clone, Copy)]
+pub struct Wanted {
+    /// The audio format, or [`Format::Video`] for a song's video alone.
+    pub format: Format,
+    /// The video too, beside the song.
+    pub video: bool,
+}
+
+/// What one download left in the library.
+#[derive(Debug)]
+pub struct Fetched {
+    /// The songs, where they are now.
+    pub files: Vec<PathBuf>,
+    /// Why the video asked for with them could not be had, when it could not.
+    pub no_video: Option<Trouble>,
+}
+
+/// Runs yt-dlp once, to the end.
+///
+/// Every line it prints is read: the progress lines become [`Step`]s, and
+/// the path it prints is only logged — on Windows it prints in the
+/// console's code page, so a title in Korean comes back without its
+/// Korean, and a path that names no file is no path to move. A line that is
+/// neither goes to the log and stops nothing, as SPEC §7.2 asks.
+fn run(
+    program: &Path,
+    args: &[std::ffi::OsString],
+    stop: Arc<AtomicBool>,
+    watching: &mut impl FnMut(Step),
+) -> Result<(), Trouble> {
+    let finished =
+        onsa_downloader::runner::stream(program, args, stop, |line| match read_line(line) {
+            Line::Progress(step) => watching(step),
+            Line::File(path) => tracing::debug!(file = %path.display(), "yt-dlp says it finished"),
+            Line::Other => tracing::debug!(target: "onsa::ytdlp", "{line}"),
+        })
+        .map_err(|error| {
+            tracing::warn!("yt-dlp could not be run: {error}");
+            Trouble::of("cannotRun")
+        })?;
+    if finished.stopped {
+        return Err(Trouble::of("stopped"));
+    }
+    if !finished.ok {
+        let said = finished.reason();
+        tracing::warn!("yt-dlp failed: {said}");
+        return Err(why_of(&said));
+    }
+    Ok(())
+}
+
+/// Whether a file is the video that goes beside a song.
+fn is_video_beside(file: &Path) -> bool {
+    onsa_library::scan::is_beside(file)
+        && file
+            .file_stem()
+            .and_then(|stem| Path::new(stem).extension())
+            .is_some_and(|what| what.eq_ignore_ascii_case("video"))
+}
+
+/// What yt-dlp left under the folder it worked in: the files that go
+/// beside a song (its video, its thumbnail), and the songs, by what the
+/// library reads. Anything else (a thumbnail it could not convert) stays
+/// out.
+fn finished_in(work: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    let (mut beside, mut found) = (Vec::new(), Vec::new());
     let mut pending = vec![work.to_path_buf()];
     while let Some(folder) = pending.pop() {
         let Ok(entries) = std::fs::read_dir(&folder) else {
@@ -379,6 +547,9 @@ fn finished_in(work: &Path) -> Vec<PathBuf> {
             let path = entry.path();
             match entry.file_type() {
                 Ok(kind) if kind.is_dir() => pending.push(path),
+                Ok(kind) if kind.is_file() && onsa_library::scan::is_beside(&path) => {
+                    beside.push(path)
+                }
                 Ok(kind) if kind.is_file() && onsa_library::scan::is_supported(&path) => {
                     found.push(path)
                 }
@@ -386,8 +557,9 @@ fn finished_in(work: &Path) -> Vec<PathBuf> {
             }
         }
     }
+    beside.sort();
     found.sort();
-    found
+    (beside, found)
 }
 
 /// What a file is called while it is being copied into the library.
@@ -806,8 +978,13 @@ mod tests {
         let real = artist.join("PSY - GANGNAM STYLE(강남스타일) MV [9bZkp7q19f0].mp3");
         std::fs::write(&real, b"audio").unwrap();
         std::fs::write(artist.join("PSY [9bZkp7q19f0].webp"), b"a cover left over").unwrap();
-        assert_eq!(finished_in(&root), vec![real]);
-        assert!(finished_in(&root.join("nowhere")).is_empty());
+        let thumb = artist.join("PSY - GANGNAM STYLE(강남스타일) MV [9bZkp7q19f0].thumb.jpg");
+        let video = artist.join("PSY - GANGNAM STYLE(강남스타일) MV [9bZkp7q19f0].video.webm");
+        std::fs::write(&thumb, b"thumbnail").unwrap();
+        std::fs::write(&video, b"picture").unwrap();
+        assert_eq!(finished_in(&root), (vec![thumb, video.clone()], vec![real]));
+        assert!(is_video_beside(&video));
+        assert_eq!(finished_in(&root.join("nowhere")), (vec![], vec![]));
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -854,6 +1031,50 @@ mod tests {
     }
 
     /// The arguments as words, which is how these tests read them.
+    #[test]
+    fn a_video_is_the_picture_only_and_lands_beside_the_song() {
+        let ffmpeg = PathBuf::from("/usr/bin/ffmpeg");
+        let song = Path::new("/music/ミナ/夜明け 100% [abc].opus");
+        let pattern = named_pattern(Path::new("/work"), song);
+        assert!(
+            pattern.to_string_lossy().ends_with("夜明け 100%% [abc]"),
+            "a % in the name is not read as a field: {pattern:?}"
+        );
+        let words: Vec<String> =
+            video_arguments("https://example.com/v", &pattern, true, Some(&ffmpeg), None)
+                .iter()
+                .map(|one| one.to_string_lossy().to_string())
+                .collect();
+        assert!(words.contains(&WANTED_VIDEO.to_string()));
+        assert!(
+            !words.contains(&"-x".to_string()),
+            "nothing is extracted from a picture"
+        );
+        assert!(words.iter().any(|word| word.ends_with(".video.%(ext)s")));
+        assert!(words
+            .iter()
+            .any(|word| word.starts_with("thumbnail:") && word.ends_with(".thumb.%(ext)s")));
+        assert_eq!(
+            words.last().map(String::as_str),
+            Some("https://example.com/v")
+        );
+
+        // No thumbnail without ffmpeg to make it a JPEG, nor when not asked.
+        for (thumb, ffmpeg) in [(true, None), (false, Some(ffmpeg.as_path()))] {
+            let words: Vec<String> =
+                video_arguments("https://example.com/v", &pattern, thumb, ffmpeg, None)
+                    .iter()
+                    .map(|one| one.to_string_lossy().to_string())
+                    .collect();
+            assert!(!words.contains(&"--write-thumbnail".to_string()));
+        }
+
+        // A song download keeps its thumbnail beside it, when it can.
+        let words = words_of(Format::Original, Some(&ffmpeg));
+        assert!(words.contains(&"--write-thumbnail".to_string()));
+        assert!(!words_of(Format::Original, None).contains(&"--write-thumbnail".to_string()));
+    }
+
     fn words_of(format: Format, ffmpeg: Option<&Path>) -> Vec<String> {
         words_with(format, ffmpeg, None)
     }

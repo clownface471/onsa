@@ -339,6 +339,20 @@ impl Library {
         }))
     }
 
+    /// Songs with a video and no thumbnail yet, by id (SPEC M18), so a
+    /// frame can be taken for each.
+    pub fn videos_without_thumb(&self, limit: usize) -> Result<Vec<i64>> {
+        let mut statement = self.conn.prepare_cached(
+            "SELECT id FROM tracks
+             WHERE video IS NOT NULL AND thumb_id IS NULL AND status = 'ok'
+             ORDER BY id LIMIT ?1",
+        )?;
+        let ids = statement
+            .query_map([limit as i64], |row| row.get(0))?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        Ok(ids)
+    }
+
     /// The thumbnail file of a cover, `size` being 128 or 512 (anything
     /// else gets the larger one). `None` when the cover is unknown.
     pub fn cover_file(&self, cover_id: i64, size: u32) -> Result<Option<std::path::PathBuf>> {
