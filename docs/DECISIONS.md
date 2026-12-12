@@ -2254,3 +2254,26 @@ aplikasi.
   Onsa membaca daftar audio MediaStore (A5); video di HP datang lewat sinkron.
 - **Alasan**: paling sederhana dan konsisten dengan pilihan pemilik proyek (4B, 9, 10) dan
   izin media HP yang sudah ada (hanya audio).
+
+## 2026-12-12 · M18 7C: sakelar "Sinkron video ke HP"
+
+- **Konteks**: pemilik proyek meminta 7C sekarang: video pendamping boleh ikut ke HP lewat
+  sakelar di pengaturan sinkron, bawaannya mati.
+- **Keputusan**:
+  1. Sakelar ada di sisi **HP** (halaman Sinkron), disimpan di pengaturan HP `sync.videos`.
+     Ruang simpan yang terpakai milik HP, jadi HP yang memutuskan.
+  2. Laptop selalu mencantumkan video pendamping di daftar terpisah (`Manifest.videos`,
+     `serde(default)` supaya HP dan laptop versi lama tetap saling mengerti). HP mengambilnya
+     hanya kalau sakelar nyala, lewat jalur unduhan yang sama dengan lagu (berkas `.part`,
+     dilanjutkan dari byte terakhir pada sinkron berikutnya). MV yang berkasnya sendiri video
+     tetap ikut sebagai lagu seperti sebelumnya.
+  3. Perkiraan ukuran ditanyakan ke laptop saat sakelar dinyalakan (jumlah dan ukuran video yang
+     belum ada di HP), lalu ditampilkan sebelum pemilik menekan "Nyalakan". Kalau laptop tidak
+     terjangkau, sakelar tetap boleh dinyalakan dan ukurannya tampil di progres sinkron.
+  4. Saat sakelar dimatikan dan ada video dari laptop di HP, HP bertanya: "Simpan di HP" atau
+     "Hapus video". Selama sakelar mati, video yang tersimpan tidak diambil ulang dan tidak
+     dihapus oleh sinkron. Saat sakelar nyala, video yang sudah dihapus di laptop ikut terhapus
+     di HP, sama seperti lagu.
+- **Alasan**: memakai ulang jalur sinkron yang sudah teruji (lanjut-unduhan, pencatatan
+  `sync_files`), tanpa protokol baru; pilihan hapus yang eksplisit menghindari hilangnya data
+  tanpa sengaja.

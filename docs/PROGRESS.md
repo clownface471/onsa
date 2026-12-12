@@ -3264,4 +3264,20 @@ Diuji:
 - Linux: WebKitGTK di CI (video-check): VP9 jalan dengan paket bawaan, H.264 butuh
   `gstreamer1.0-libav` (README).
 
-Tertunda: tema dengan bingkai video sendiri (7C, nanti); belum diuji di HP sungguhan.
+Tertunda: belum diuji di HP sungguhan.
+
+## 2026-12-12 · M18 7C: sinkron video ke HP
+
+- Sakelar "Sinkron video ke HP" di halaman Sinkron HP, bawaannya mati (DECISIONS 2026-12-12 7C).
+  Nyala: perkiraan jumlah dan ukuran ditanyakan ke laptop dan ditampilkan sebelum dinyalakan;
+  video pendamping ikut lewat jalur `.part` yang bisa dilanjutkan. Mati: kalau ada video dari
+  laptop di HP, ditanya simpan atau hapus.
+- Tes: `onsa-library/tests/video.rs` memeriksa daftar video di manifest dan rencana HP
+  (mati → tidak diambil, yang ada tetap; nyala → diambil; dihapus di laptop → dihapus di HP).
+- CI untuk push M18 (`1481447`): CI dan Video check hijau.
+- Emulator (API 34) dipasangkan dengan laptop uji (build `test-harness`): sinkron sakelar mati
+  membawa thumbnail tanpa video; perkiraan "3 video, sekitar 2,8 MB" sama dengan ukuran di laptop;
+  sinkron sakelar nyala membawa ketiga video dengan md5 sama persis, termasuk satu yang
+  dilanjutkan dari `.part` separuh yang ditaruh lebih dulu, dan lagunya langsung punya video;
+  mati + "Hapus video" menghapus berkasnya dan lagu kembali ke thumbnail; mati + "Simpan di HP"
+  menyimpannya, dan sinkron berikutnya tidak mengambil ulang atau menghapus.
