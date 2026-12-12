@@ -70,8 +70,13 @@ berbeda sebagai "(beragam)".
 mengikuti penghemat baterai sistem tanpa mengubah suara. Di Android: semua lagu di HP terbaca
 (A5) dan DAC USB bit-perfect di Android 14 (A6).
 
+**v1.8.0** berisi **M18**: video musik. MV `.webm`/`.mkv`/`.mp4` diputar sebagai lagu, video
+dan thumbnail 16:9 bisa disimpan di sebelah lagu (diunduh bersama lagu atau menyusul lewat
+"Unduh video"), gambarnya mengikuti jam mesin audio tanpa mengubah jalur suara, halaman Lagu
+punya tampilan Grid dengan preview, dan video bisa ikut sinkron ke HP lewat sakelar.
+
 Garis berikutnya ada di [`docs/SPEC.md`](docs/SPEC.md) §15 dan
-[`docs/PROGRESS.md`](docs/PROGRESS.md): sisa v1.7 "Video" (M18).
+[`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ## Memasang di Linux
 
@@ -83,15 +88,15 @@ belum dirilis bisa diambil dari artifact **onsa-linux-packages** di jalannya CI 
 **.deb** (Debian, Ubuntu, dan turunannya) — `apt` yang mengurus dependensinya:
 
 ```sh
-sudo apt install ./Onsa_1.7.0_amd64.deb
+sudo apt install ./Onsa_1.8.0_amd64.deb
 onsa
 ```
 
 **AppImage** — satu berkas, jalan di tempatnya diletakkan:
 
 ```sh
-chmod +x Onsa_1.7.0_amd64.AppImage
-./Onsa_1.7.0_amd64.AppImage
+chmod +x Onsa_1.8.0_amd64.AppImage
+./Onsa_1.8.0_amd64.AppImage
 ```
 
 AppImage butuh FUSE untuk memasang dirinya sendiri. Di sistem yang tidak punya (`libfuse2`
@@ -122,7 +127,7 @@ lalu di dalam Ubuntu-nya:
 
 ```sh
 sudo apt update
-sudo apt install ./Onsa_1.7.0_amd64.deb
+sudo apt install ./Onsa_1.8.0_amd64.deb
 onsa
 ```
 
