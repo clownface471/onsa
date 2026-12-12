@@ -149,7 +149,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SourceDto{name:String,broken:bool,music:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SourceStage{codec:Option<String>,sample_rate:u32,bit_depth:Option<u8>,channels:usize}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SourcesDto{available:bool,version:Option<String>,sources:Vec<SourceDto>}
-#[derive(Serialize)]#[serde(rename_all="camelCase")]struct StatsDto{play_count:u32,last_played:Option<i64>,rating:u8}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct StatsDto{play_count:u32,skip_count:u32,last_played:Option<i64>,rating:u8}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Status{armed:bool,seconds_left:Option<f64>,tracks_left:Option<u32>,plan:Option<Plan>,fading:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Step{fraction:Option<f64>,speed:Option<f64>,eta:Option<f64>,name:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SuggestionDto{track_id:i64,path:String,field:String,current:Option<String>,value:String,reasons:Vec<String>}

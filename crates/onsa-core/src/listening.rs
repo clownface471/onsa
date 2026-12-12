@@ -1,6 +1,10 @@
 //! When a song counts as played: heard for half its length or four minutes,
 //! whichever comes first (decision 2026-12-08). Only time actually heard
 //! counts; a seek forward is not listening.
+//!
+//! And when it counts as skipped (decision 2026-12-12): the listener moved
+//! on to another song by hand before it counted as played. Stop, Previous,
+//! the queue running out and the sleep timer are not skips.
 
 /// Four minutes, the most a song asks for.
 const ENOUGH_MS: i64 = 4 * 60 * 1000;
@@ -47,6 +51,13 @@ impl Listen {
             last: at,
             counted: false,
         }
+    }
+
+    /// The listener moved by hand from this song to `to` (another song,
+    /// or `None` when that is not known yet, as with Next); `stopped` when
+    /// nothing was playing or paused. True when that counts as a skip.
+    pub fn skipped_for(&self, stopped: bool, to: Option<i64>) -> bool {
+        !stopped && !self.counted && to != Some(self.track_id)
     }
 
     /// How long it has been heard, in milliseconds.
@@ -125,6 +136,21 @@ mod tests {
         );
         assert_eq!(play(&mut listen, 190.0, 200.0), 0);
         assert!(listen.heard_ms() < 25_000);
+    }
+
+    #[test]
+    fn moving_on_by_hand_before_it_counts_is_a_skip() {
+        let mut listen = Listen::new(7, 0, 0, 0.0, Some(200.0));
+        play(&mut listen, 0.0, 30.0);
+        assert!(listen.skipped_for(false, None), "Next");
+        assert!(listen.skipped_for(false, Some(8)), "another song chosen");
+        assert!(!listen.skipped_for(false, Some(7)), "the same song again");
+        assert!(!listen.skipped_for(true, Some(8)), "nothing was playing");
+        play(&mut listen, 30.0, 101.0);
+        assert!(
+            !listen.skipped_for(false, None),
+            "already counted as played"
+        );
     }
 
     #[test]

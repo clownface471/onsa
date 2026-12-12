@@ -63,4 +63,15 @@ impl onsa_core::player::Host for Shell {
             tracing::warn!(track_id, "a play could not be recorded: {code:?}");
         }
     }
+
+    fn track_skipped(&self, track_id: i64) {
+        let Some(library) = self.0.try_state::<crate::library::LibraryService>() else {
+            return;
+        };
+        let recorded =
+            library.write(|library: &mut onsa_library::Library| library.record_skip(track_id));
+        if let Err(code) = recorded {
+            tracing::warn!(track_id, "a skip could not be recorded: {code:?}");
+        }
+    }
 }

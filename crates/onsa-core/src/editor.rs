@@ -58,6 +58,8 @@ pub struct FieldDto {
 pub struct StatsDto {
     /// Times played (heard for half its length or four minutes).
     pub play_count: u32,
+    /// Times skipped: moved on from by hand before it counted as played.
+    pub skip_count: u32,
     /// When it was last played, in milliseconds since 1970.
     pub last_played: Option<i64>,
     /// 0 (none) to 5.
@@ -178,6 +180,7 @@ pub fn fields<E>(library: &LibraryService<E>, track_id: i64) -> Result<TrackFiel
     Ok(TrackFieldsDto {
         stats: StatsDto {
             play_count: stats.play_count,
+            skip_count: stats.skip_count,
             last_played: stats.last_played,
             rating: stats.rating,
         },

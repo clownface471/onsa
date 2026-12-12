@@ -66,6 +66,9 @@ pub trait Host: Events + Send + Sync + 'static {
     /// A song was heard long enough to count as played
     /// ([`crate::listening`]); the library records it.
     fn track_played(&self, track_id: i64, started_at: i64, listened_ms: i64);
+    /// The listener moved on from a song before it counted as played
+    /// ([`crate::listening`]); the library records a skip.
+    fn track_skipped(&self, track_id: i64);
 }
 
 /// The player kept in the application state.
@@ -411,6 +414,7 @@ impl<H: Host> Player<H> {
     /// be missing are left out.
     pub fn play(&self, rows: Vec<TrackRow>, index: usize) -> Result<(), ErrorCode> {
         let clicked = rows.get(index).map(|row| row.id);
+        self.shared.moved_by_hand(clicked);
         let rows = playable(rows);
         if rows.is_empty() {
             return Ok(());
@@ -616,6 +620,7 @@ impl<H: Host> Player<H> {
 
     /// Next track.
     pub fn next(&self) -> Result<(), ErrorCode> {
+        self.shared.moved_by_hand(None);
         self.shared.command(Engine::next)
     }
 
@@ -636,17 +641,18 @@ impl<H: Host> Player<H> {
 
     /// Plays another queue entry, named by its id.
     pub fn jump(&self, entry: u64) -> Result<(), ErrorCode> {
-        let index = {
+        let (index, to) = {
             let state = lock(&self.shared.state);
             match state
                 .queue
                 .id_for(entry)
                 .and_then(|id| state.queue.index_of(id))
             {
-                Some(index) => index,
+                Some(index) => (index, state.queue.entries().get(index).map(|e| e.row.id)),
                 None => return Ok(()),
             }
         };
+        self.shared.moved_by_hand(to);
         self.shared.command(|engine| engine.jump(index))
     }
 
@@ -749,6 +755,26 @@ fn ignore_no_output(result: Result<(), ErrorCode>) -> Result<(), ErrorCode> {
 }
 
 impl<H: Host> Shared<H> {
+    /// The listener chose to move on, to song `to` when that is known. A
+    /// song left before it counted as played is a skip.
+    fn moved_by_hand(&self, to: Option<i64>) {
+        let skipped = {
+            let mut state = lock(&self.state);
+            let stopped = state.play_state == PlayState::Stopped;
+            match state.listen.take() {
+                Some(listen) if listen.skipped_for(stopped, to) => Some(listen.track_id),
+                // Choosing the song that is playing keeps its listen going.
+                kept => {
+                    state.listen = kept;
+                    None
+                }
+            }
+        };
+        if let Some(track_id) = skipped {
+            self.host.track_skipped(track_id);
+        }
+    }
+
     /// Opens the engine on the configured output. Returns whether it worked.
     fn open_engine(self: &Arc<Self>) -> bool {
         let (output, playback, dsp) = {

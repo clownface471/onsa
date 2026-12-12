@@ -1092,6 +1092,8 @@ export interface TrackFields {
 /** How often a song was heard, and its rating. */
 export interface TrackStats {
 	playCount: number;
+	/** Moved on from by hand before it counted as played. */
+	skipCount: number;
 	/** Milliseconds since 1970, or null when never played. */
 	lastPlayed: number | null;
 	/** 0 (none) to 5. */

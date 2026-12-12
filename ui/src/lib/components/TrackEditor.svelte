@@ -252,6 +252,8 @@
 			<dl>
 				<dt class="label">{t('field.play_count')}</dt>
 				<dd class="numeric">{track.stats.playCount}</dd>
+				<dt class="label">{t('field.skip_count')}</dt>
+				<dd class="numeric">{track.stats.skipCount}</dd>
 				<dt class="label">{t('field.last_played')}</dt>
 				<dd class="numeric">
 					{track.stats.lastPlayed === null ? t('editor.neverPlayed') : when(track.stats.lastPlayed)}
