@@ -432,6 +432,7 @@ mod tests {
             sample_rate: None,
             bit_depth: None,
             channels: None,
+            ..TrackRow::default()
         }
     }
 

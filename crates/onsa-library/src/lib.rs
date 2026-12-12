@@ -46,7 +46,10 @@ pub use m3u::{ImportReport, PathStyle};
 pub use overrides::{Edited, Field, ReplayGain};
 pub use playlist::{PlaylistKind, PlaylistRow};
 pub use rename::{Move, RenamePlan};
-pub use scan::{ChangeReport, ScanProgress, ScanReport, SUPPORTED_EXTENSIONS};
+pub use scan::{
+    beside_song, thumb_beside, ChangeReport, ScanProgress, ScanReport, SUPPORTED_EXTENSIONS,
+    VIDEO_BESIDE_EXTENSIONS,
+};
 pub use search::{AlbumRow, NameCount, SearchResults, TrackRow, TrackSort};
 pub use smart::{Match, Rule, Rules, Sort, SortField};
 pub use stats::{Play, TrackStats};

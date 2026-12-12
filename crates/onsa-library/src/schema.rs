@@ -9,15 +9,16 @@
 //! can be taken back again (M7), and version 4 lets that record hold a
 //! cover as well, version 5 holds the lyrics (M8), version 6 the
 //! subfolders left out of scanning (M13), version 7 the download queue
-//! (v1.4.1), version 8 the songs a lyrics run is going through (M17), and version 9 the
-//! phone sync (A4). The scrobble queue arrives as a later migration with the
+//! (v1.4.1), version 8 the songs a lyrics run is going through (M17), version 9 the
+//! phone sync (A4), version 10 the phone's own copies left out (A5), and
+//! version 11 a song's video and 16:9 thumbnail (M18). The scrobble queue arrives as a later migration with the
 //! milestone that uses it.
 //!
 //! The numbers follow the order the work was done in, not the milestone
 //! numbers (see `docs/DECISIONS.md`).
 
 /// The migrations, in order. Index 0 is version 1.
-pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7, V8, V9, V10];
+pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11];
 
 const V1: &str = r#"
 CREATE TABLE folders (
@@ -346,4 +347,29 @@ CREATE TABLE hidden_copies (
     album       TEXT,
     duration_ms INTEGER
 );
+"#;
+
+/// Version 11 (M18): a song's video and its 16:9 thumbnail. `video` is the
+/// file name of the video beside the song (`<name>.video.webm`), or the
+/// song's own file name when the song is a music video; `thumb_id` is the
+/// `<name>.thumb.jpg` beside it, kept with the covers but apart from the
+/// cover, which stays the square one for tags and albums.
+const V11: &str = r#"
+ALTER TABLE tracks ADD COLUMN video TEXT;
+ALTER TABLE tracks ADD COLUMN thumb_id INTEGER REFERENCES covers(id) ON DELETE SET NULL;
+DROP VIEW track_view;
+CREATE VIEW track_view AS
+SELECT t.id, t.path, t.folder_id, t.duration_ms, t.codec, t.sample_rate,
+       t.bit_depth, t.channels, t.bitrate, t.album_id, t.cover_id, t.status,
+       t.added_at, t.video, t.thumb_id,
+       COALESCE((SELECT value FROM overrides o WHERE o.track_id = t.id AND o.field = 'title'), t.title) AS title,
+       COALESCE((SELECT value FROM overrides o WHERE o.track_id = t.id AND o.field = 'artist'), t.artist) AS artist,
+       COALESCE((SELECT value FROM overrides o WHERE o.track_id = t.id AND o.field = 'album'), t.album) AS album,
+       COALESCE((SELECT value FROM overrides o WHERE o.track_id = t.id AND o.field = 'album_artist'), t.album_artist) AS album_artist,
+       COALESCE((SELECT CAST(value AS INTEGER) FROM overrides o WHERE o.track_id = t.id AND o.field = 'track_number'), t.track_number) AS track_number,
+       COALESCE((SELECT CAST(value AS INTEGER) FROM overrides o WHERE o.track_id = t.id AND o.field = 'disc_number'), t.disc_number) AS disc_number,
+       COALESCE((SELECT CAST(value AS INTEGER) FROM overrides o WHERE o.track_id = t.id AND o.field = 'year'), t.year) AS year,
+       COALESCE((SELECT value FROM overrides o WHERE o.track_id = t.id AND o.field = 'genre'), t.genre) AS genre,
+       COALESCE((SELECT value FROM overrides o WHERE o.track_id = t.id AND o.field = 'composer'), t.composer) AS composer
+FROM tracks t;
 "#;

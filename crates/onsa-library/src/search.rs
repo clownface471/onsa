@@ -49,6 +49,11 @@ pub struct TrackRow {
     pub bit_depth: Option<u8>,
     /// Channel count of the file.
     pub channels: Option<u8>,
+    /// The 16:9 thumbnail beside the song, from the cover cache (M18).
+    pub thumb_id: Option<i64>,
+    /// File name of the song's video in the song's folder: the video beside
+    /// it, or the song's own name when the song is a music video (M18).
+    pub video: Option<String>,
 }
 
 /// An album as the interface lists it.
@@ -130,7 +135,7 @@ impl TrackSort {
 
 pub(crate) const TRACK_COLUMNS: &str =
     "id, path, title, artist, album, album_artist, track_number, \
-     disc_number, year, genre, duration_ms, album_id, cover_id, status,      codec, sample_rate, bit_depth, channels";
+     disc_number, year, genre, duration_ms, album_id, cover_id, status, codec, sample_rate, bit_depth, channels, thumb_id, video";
 
 /// The columns [`track_row`] reads, in its order, from a table under
 /// another name.
@@ -162,6 +167,8 @@ pub(crate) fn track_row(row: &Row<'_>) -> rusqlite::Result<TrackRow> {
         sample_rate: row.get(15)?,
         bit_depth: row.get(16)?,
         channels: row.get(17)?,
+        thumb_id: row.get(18)?,
+        video: row.get(19)?,
     })
 }
 
@@ -309,6 +316,27 @@ impl Library {
             |row| row.get(0),
         )?;
         Ok(count as u64)
+    }
+
+    /// The video of a song (SPEC M18): the file beside it, or the song's own
+    /// file when it is a music video. `None` when it has none.
+    pub fn video_file(&self, track_id: i64) -> Result<Option<std::path::PathBuf>> {
+        let found: Option<(String, Option<String>)> = self
+            .conn
+            .query_row(
+                "SELECT path, video FROM tracks WHERE id = ?1",
+                [track_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        Ok(found.and_then(|(path, video)| {
+            // Only a bare file name is followed, so the video is always in
+            // the song's own folder.
+            let video = video.filter(|name| {
+                std::path::Path::new(name).file_name() == Some(std::ffi::OsStr::new(name))
+            })?;
+            Some(std::path::Path::new(&path).with_file_name(video))
+        }))
     }
 
     /// The thumbnail file of a cover, `size` being 128 or 512 (anything

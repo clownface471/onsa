@@ -19,11 +19,47 @@ use crate::error::{Error, Result};
 use crate::tags::{self, TrackMeta};
 
 /// File extensions the scanner picks up: the formats the engine plays
-/// (SPEC §3.2). WebM is left out: it plays, but its tags cannot be read.
+/// (SPEC §3.2), music videos among them (M18). WebM and Matroska tags are
+/// read through symphonia, since lofty does not know them.
 pub const SUPPORTED_EXTENSIONS: &[&str] = &[
     "flac", "mp3", "m4a", "m4b", "mp4", "aac", "ogg", "oga", "opus", "wav", "wave", "aif", "aiff",
-    "aifc",
+    "aifc", "webm", "mkv", "m4v",
 ];
+
+/// Containers whose file is the music video itself: the song's own file is
+/// played as its picture (SPEC M18). One without a picture simply shows the
+/// cover, as the webview reports nothing to draw.
+const VIDEO_EXTENSIONS: &[&str] = &["mp4", "m4v", "webm", "mkv"];
+
+/// Extensions a video beside a song may have, in the order they are looked
+/// for: VP9 first, the format Onsa downloads, then H.264 (SPEC M18).
+pub const VIDEO_BESIDE_EXTENSIONS: &[&str] = &["webm", "mp4"];
+
+/// `<name>.<what>.<extension>` beside `song`, for the files that go with it.
+pub fn beside_song(song: &Path, what: &str, extension: &str) -> PathBuf {
+    let mut name = song.file_stem().unwrap_or_default().to_os_string();
+    name.push(format!(".{what}.{extension}"));
+    song.with_file_name(name)
+}
+
+/// The 16:9 thumbnail that goes with `song` (SPEC M18).
+pub fn thumb_beside(song: &Path) -> PathBuf {
+    beside_song(song, "thumb", "jpg")
+}
+
+/// The song a file beside it goes with, by name: the stem of
+/// `<name>.video.webm` or `<name>.thumb.jpg`, when the file is one.
+fn owner_stem(path: &Path) -> Option<&std::ffi::OsStr> {
+    let stem = Path::new(path.file_stem()?);
+    let what = stem.extension()?.to_str()?;
+    let extension = path.extension()?.to_str()?;
+    let known = (what.eq_ignore_ascii_case("video")
+        && VIDEO_BESIDE_EXTENSIONS
+            .iter()
+            .any(|known| extension.eq_ignore_ascii_case(known)))
+        || (what.eq_ignore_ascii_case("thumb") && extension.eq_ignore_ascii_case("jpg"));
+    known.then(|| stem.file_stem()).flatten()
+}
 
 /// Files written per transaction.
 const BATCH_FILES: usize = 200;
@@ -58,15 +94,18 @@ pub struct ScanReport {
     pub elapsed: Duration,
 }
 
-/// Whether the scanner handles this file, by extension.
+/// Whether the scanner handles this file, by extension. A video beside a
+/// song is not a song of its own.
 pub fn is_supported(path: &Path) -> bool {
-    path.extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| {
-            SUPPORTED_EXTENSIONS
-                .iter()
-                .any(|known| extension.eq_ignore_ascii_case(known))
-        })
+    owner_stem(path).is_none()
+        && path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| {
+                SUPPORTED_EXTENSIONS
+                    .iter()
+                    .any(|known| extension.eq_ignore_ascii_case(known))
+            })
 }
 
 pub(crate) fn now_ms() -> i64 {
@@ -239,6 +278,7 @@ impl Indexer {
                       WHERE o.track_id = tracks.id AND o.field = 'cover' AND tracks.path = ?1",
                     [text],
                 )?;
+                self.attach_beside(tx, path, text)?;
                 Ok(true)
             }
             Err(reason) => {
@@ -257,6 +297,44 @@ impl Indexer {
                 Ok(false)
             }
         }
+    }
+
+    /// Points the song at its video and its 16:9 thumbnail (SPEC M18): the
+    /// song's own file when it is a music video, else a video beside it,
+    /// and `<name>.thumb.jpg` beside it.
+    pub(crate) fn attach_beside(
+        &mut self,
+        tx: &Transaction<'_>,
+        path: &Path,
+        text: &str,
+    ) -> Result<()> {
+        let own = path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| {
+                VIDEO_EXTENSIONS
+                    .iter()
+                    .any(|known| extension.eq_ignore_ascii_case(known))
+            });
+        let video = if own {
+            Some(path.to_path_buf())
+        } else {
+            VIDEO_BESIDE_EXTENSIONS
+                .iter()
+                .map(|extension| beside_song(path, "video", extension))
+                .find(|candidate| candidate.is_file())
+        };
+        let video = video.and_then(|video| video.file_name()?.to_str().map(str::to_owned));
+        let thumb = thumb_beside(path);
+        let thumb_id = match std::fs::read(&thumb) {
+            Ok(bytes) => self.cover_from_bytes(tx, &bytes, &thumb)?,
+            Err(_) => None,
+        };
+        tx.execute(
+            "UPDATE tracks SET video = ?2, thumb_id = ?3 WHERE path = ?1",
+            params![text, video, thumb_id],
+        )?;
+        Ok(())
     }
 
     fn cover_for(
@@ -752,6 +830,9 @@ impl Library {
 
     /// A file (or folder) appeared or changed.
     pub(crate) fn file_changed(&mut self, path: &Path, report: &mut ChangeReport) -> Result<()> {
+        if owner_stem(path).is_some() {
+            return self.beside_changed(path, report);
+        }
         let Some(folder_id) = self.folder_for(path)? else {
             return Ok(());
         };
@@ -862,7 +943,48 @@ impl Library {
     }
 
     /// A file (or folder) went away: its tracks are marked missing.
+    /// A video or thumbnail beside a song appeared, changed or went: the
+    /// songs with that name in that folder look again at what is beside them.
+    fn beside_changed(&mut self, path: &Path, report: &mut ChangeReport) -> Result<()> {
+        let (Some(stem), Some(dir)) = (owner_stem(path), path.parent()) else {
+            return Ok(());
+        };
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return Ok(());
+        };
+        let songs: Vec<PathBuf> = entries
+            .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+            .filter(|song| song.file_stem() == Some(stem) && is_supported(song))
+            .collect();
+        for song in songs {
+            if self.refresh_beside(&song)? {
+                report.updated += 1;
+            }
+        }
+        Ok(())
+    }
+
+    /// Reads again the video and thumbnail beside a song the library holds,
+    /// for when Onsa itself has just written one (SPEC M18). Returns whether
+    /// the song is in the library.
+    pub fn refresh_beside(&mut self, song: &Path) -> Result<bool> {
+        let text = path_text(song)?;
+        let tx = self.conn.transaction()?;
+        let known = tx
+            .query_row("SELECT 1 FROM tracks WHERE path = ?1", [&text], |_| Ok(()))
+            .optional()?
+            .is_some();
+        if known {
+            Indexer::new(&self.covers_dir).attach_beside(&tx, song, &text)?;
+        }
+        tx.commit()?;
+        Ok(known)
+    }
+
     pub(crate) fn file_removed(&mut self, path: &Path, report: &mut ChangeReport) -> Result<()> {
+        if owner_stem(path).is_some() {
+            return self.beside_changed(path, report);
+        }
         let Ok(text) = path_text(path) else {
             return Ok(());
         };

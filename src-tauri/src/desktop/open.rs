@@ -88,6 +88,7 @@ fn bare_row(path: &Path) -> TrackRow {
         sample_rate: None,
         bit_depth: None,
         channels: None,
+        ..TrackRow::default()
     }
 }
 

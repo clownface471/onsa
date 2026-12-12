@@ -36,6 +36,10 @@ pub struct TrackDto {
     pub cover_id: Option<i64>,
     /// `ok`, `missing` or `failed`.
     pub status: String,
+    /// The 16:9 thumbnail, served like a cover (SPEC M18).
+    pub thumb_id: Option<i64>,
+    /// Whether the song has a video to show (SPEC M18).
+    pub has_video: bool,
 }
 
 impl From<&TrackRow> for TrackDto {
@@ -55,6 +59,8 @@ impl From<&TrackRow> for TrackDto {
             album_id: row.album_id,
             cover_id: row.cover_id,
             status: row.status.clone(),
+            thumb_id: row.thumb_id,
+            has_video: row.video.is_some(),
         }
     }
 }
