@@ -407,6 +407,8 @@ export interface DisplayPrefs {
 	layout: string | null;
 	/** The panel choices made in each layout but Klasik, by layout. */
 	panelsBy: Record<string, Record<string, boolean>>;
+	/** Songs as a list or as a grid of thumbnails (SPEC M18); null: the layout decides. */
+	trackView?: 'list' | 'grid' | null;
 }
 
 /** Where one list was left standing, and under which ordering. */

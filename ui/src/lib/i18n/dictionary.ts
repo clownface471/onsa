@@ -29,6 +29,9 @@ const id = {
 
 	'nav.library': 'Library',
 	'nav.tracks': 'Lagu',
+	'library.showAs': 'Tampilkan lagu sebagai',
+	'library.asList': 'Daftar',
+	'library.asGrid': 'Grid',
 	'nav.albums': 'Album',
 	'nav.artists': 'Artis',
 	'nav.genres': 'Genre',
@@ -1479,6 +1482,9 @@ const en: Record<MessageKey, string> = {
 
 	'nav.library': 'Library',
 	'nav.tracks': 'Tracks',
+	'library.showAs': 'Show songs as',
+	'library.asList': 'List',
+	'library.asGrid': 'Grid',
 	'nav.albums': 'Albums',
 	'nav.artists': 'Artists',
 	'nav.genres': 'Genres',

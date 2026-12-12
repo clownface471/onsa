@@ -541,6 +541,10 @@ pub struct DisplayPrefs {
     /// `panels` above. Layouts nobody arranged are not in here at all.
     #[serde(default)]
     pub panels_by: BTreeMap<String, BTreeMap<String, bool>>,
+    /// How the song list shows songs (SPEC M18): `list` or `grid`. Nothing
+    /// means nobody chose, and the layout decides: Galeri opens on the grid.
+    #[serde(default)]
+    pub track_view: Option<String>,
 }
 
 /// What the song list is ordered by until somebody says otherwise. The
@@ -562,6 +566,7 @@ impl Default for DisplayPrefs {
             panels: BTreeMap::new(),
             layout: None,
             panels_by: BTreeMap::new(),
+            track_view: None,
         }
     }
 }

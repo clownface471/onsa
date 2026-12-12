@@ -20,7 +20,7 @@
 
 <div class="mini">
 	<div class="art">
-		{#if track?.coverId != null}<img src={coverUrl(track.coverId, 128)} alt="" />{/if}
+		{#if (track?.coverId ?? track?.thumbId) != null}<img src={coverUrl((track?.coverId ?? track?.thumbId)!, 128)} alt="" />{/if}
 	</div>
 
 	<div class="info well">

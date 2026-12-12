@@ -231,6 +231,7 @@ pub fn run() -> Result<()> {
             downloads::download_resume,
             #[cfg(desktop)]
             downloads::download_start,
+            #[cfg(desktop)]
             downloads::video_download,
             #[cfg(desktop)]
             downloads::download_stop,

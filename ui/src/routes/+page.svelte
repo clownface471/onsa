@@ -23,7 +23,8 @@
 	import { showPlaying } from '$lib/places.svelte';
 	import { followLyrics } from '$lib/lyrics.svelte';
 	import { player } from '$lib/player.svelte';
-	import { settings, updateDsp } from '$lib/settings.svelte';
+	import { settings, updateDisplay, updateDsp } from '$lib/settings.svelte';
+	import TrackGrid from '$lib/components/TrackGrid.svelte';
 	import { themeFailure } from '$lib/theme/index.svelte';
 	import AlbumGrid from '$lib/components/AlbumGrid.svelte';
 	import Ceiling from '$lib/components/Ceiling.svelte';
@@ -63,6 +64,10 @@
 	const view = $derived(app.view);
 	/** What goes where: a standard preset, or the theme's own (SPEC M16). */
 	const arranged = $derived(arrangement());
+	/** The song list's look: what the listener chose, or what the layout opens on. */
+	const trackView = $derived(
+		settings.value?.display.trackView ?? (arranged.libraryHome === 'albums' ? 'grid' : 'list')
+	);
 	/** Whether the theme draws anything in its sky (SPEC section 9.1). */
 	const skyDrawn = $derived(
 		(activeTheme()?.decor ?? []).some((one) => ['clouds', 'sparkles', 'sky-eye'].includes(one))
@@ -248,7 +253,21 @@
 				{#if library.query.trim()}
 					<SearchView />
 				{:else if view.kind === 'tracks'}
-					<TrackList source={{ kind: 'library' }} view="tracks" />
+					<!-- Songs as a list or as a grid of thumbnails (SPEC M18). -->
+					<div class="songs">
+						<div class="shown-as" role="group" aria-label={t('library.showAs')}>
+							{#each ['list', 'grid'] as const as how (how)}
+								<button
+									type="button"
+									class="toggle label"
+									aria-pressed={trackView === how}
+									onclick={() => void updateDisplay({ trackView: how })}
+									>{t(how === 'list' ? 'library.asList' : 'library.asGrid')}</button
+								>
+							{/each}
+						</div>
+						{#if trackView === 'grid'}<TrackGrid />{:else}<TrackList source={{ kind: 'library' }} view="tracks" />{/if}
+					</div>
 				{:else if view.kind === 'albums'}
 					<!-- A layout that opens the library on its covers shows them
 					     as covers (Galeri); the others list them. -->
@@ -597,5 +616,34 @@
 		   sidebar and the queue take their share first (SPEC section 9.2). */
 		container: content / inline-size;
 		min-height: 0;
+	}
+
+	.songs {
+		display: grid;
+		grid-template-rows: auto minmax(0, 1fr);
+		height: 100%;
+		min-width: 0;
+	}
+
+	.shown-as {
+		display: flex;
+		gap: 4px;
+		justify-content: flex-end;
+		padding: 6px 12px 0;
+	}
+
+	.shown-as .toggle {
+		padding: 3px 10px;
+		border: var(--onsa-hairline) solid var(--onsa-surface-line);
+		border-radius: var(--onsa-radius-sm);
+		background: none;
+		color: var(--onsa-role-label);
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.shown-as .toggle[aria-pressed='true'] {
+		color: var(--onsa-role-active);
+		border-color: var(--onsa-role-active);
 	}
 </style>
