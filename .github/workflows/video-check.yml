@@ -1,0 +1,52 @@
+name: Video check
+
+# Which video formats WebKitGTK plays, and with which GStreamer plugins
+# (SPEC M18: download formats proven to play in the webview on Linux). Runs
+# only when the check itself changes, or by hand: it says what the README
+# has to ask Linux users to install, not something every push changes.
+on:
+  push:
+    paths:
+      - "scripts/webkit-video-check.py"
+      - ".github/workflows/video-check.yml"
+  workflow_dispatch:
+
+jobs:
+  webkitgtk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebKitGTK without recommended packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg xvfb python3-gi \
+            gir1.2-webkit2-4.1 libwebkit2gtk-4.1-0
+          dpkg -l | grep -E "gstreamer1.0-" | awk '{print $2, $3}'
+
+      - name: Test files (VP9 + Opus in WebM, VP9 alone, H.264 + AAC in MP4)
+        run: |
+          mkdir -p "$RUNNER_TEMP/video"
+          cd "$RUNNER_TEMP/video"
+          ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 10 -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -c:a libopus "vp9 テスト.webm"
+          ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -t 10 -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -an vp9-video-only.webm
+          ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -f lavfi -i sine=frequency=440:sample_rate=44100 -t 10 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac h264.mp4
+
+      - name: Plays with what WebKitGTK pulls in by itself
+        continue-on-error: true
+        run: xvfb-run -a python3 scripts/webkit-video-check.py "$RUNNER_TEMP"/video/*
+
+      - name: Plays with gstreamer1.0-plugins-good
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y --no-install-recommends gstreamer1.0-plugins-good
+          xvfb-run -a python3 scripts/webkit-video-check.py "$RUNNER_TEMP"/video/*
+
+      - name: VP9 plays with plugins-good (the format Onsa downloads)
+        run: xvfb-run -a python3 scripts/webkit-video-check.py "$RUNNER_TEMP"/video/*.webm
+
+      - name: Plays with gstreamer1.0-libav as well (H.264)
+        run: |
+          sudo apt-get install -y --no-install-recommends gstreamer1.0-libav
+          xvfb-run -a python3 scripts/webkit-video-check.py "$RUNNER_TEMP"/video/*
