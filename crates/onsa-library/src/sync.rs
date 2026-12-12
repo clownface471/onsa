@@ -116,7 +116,7 @@ pub struct SyncPlaylist {
 pub struct Manifest {
     /// The songs.
     pub tracks: Vec<SyncTrack>,
-    /// Files beside the songs: folder covers and `.lrc` lyrics.
+    /// Files beside the songs: folder covers, `.lrc` lyrics and 16:9 thumbnails.
     pub files: Vec<SyncFile>,
     /// The playlists.
     pub playlists: Vec<SyncPlaylist>,
@@ -399,6 +399,19 @@ impl Library {
                 &lrc,
                 &format!(
                     "{relative_stem}.lrc",
+                    relative_stem = strip_extension(&relative)
+                ),
+            ) {
+                sources.insert(file.path.clone(), source);
+                manifest.files.push(file);
+            }
+            // The 16:9 thumbnail goes along (SPEC M18); the video beside a
+            // song does not, a phone list only needs its picture.
+            let thumb = crate::scan::thumb_beside(&path);
+            if let Some((file, source)) = beside(
+                &thumb,
+                &format!(
+                    "{relative_stem}.thumb.jpg",
                     relative_stem = strip_extension(&relative)
                 ),
             ) {

@@ -137,6 +137,24 @@ fn music_videos_and_the_files_beside_songs() {
     let ms = mv_row.duration_ms.unwrap();
     assert!((2_900..=3_100).contains(&ms), "about three seconds: {ms}");
 
+    // A phone gets the thumbnail, never the video beside a song.
+    let (manifest, _) = library.sync_manifest().unwrap();
+    let names: Vec<&str> = manifest
+        .files
+        .iter()
+        .map(|file| file.path.as_str())
+        .collect();
+    assert!(
+        names
+            .iter()
+            .any(|name| name.ends_with("Lampu Kota.thumb.jpg")),
+        "{names:?}"
+    );
+    assert!(
+        !names.iter().any(|name| name.contains(".video.")),
+        "{names:?}"
+    );
+
     // The watcher sees the thumbnail go and the video go.
     std::fs::remove_file(&thumb).unwrap();
     library

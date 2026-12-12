@@ -104,6 +104,11 @@ disebut sebagai dependensi `.deb`, jadi `apt` memasangnya sendiri; untuk AppImag
 harus sudah ada di sistem. Di PipeWire atau PulseAudio, suaranya lewat lapisan kompatibilitas
 ALSA mereka.
 
+Video musik (M18) diputar lewat GStreamer milik WebKitGTK. Video VP9, bentuk yang diunduh
+Onsa, sudah jalan dengan paket di atas. Untuk video H.264 (`.mp4`, cadangan bila VP9 tidak
+ada), pasang juga `gstreamer1.0-libav`; tanpanya video itu tidak tampil, tapi lagunya
+tetap berbunyi dan sampulnya yang tampil.
+
 ### Mencobanya di WSL (Windows 11)
 
 Windows 11 menjalankan aplikasi berjendela Linux lewat WSLg, jadi Onsa versi Linux bisa
