@@ -3281,3 +3281,18 @@ Tertunda: belum diuji di HP sungguhan.
   dilanjutkan dari `.part` separuh yang ditaruh lebih dulu, dan lagunya langsung punya video;
   mati + "Hapus video" menghapus berkasnya dan lagu kembali ke thumbnail; mati + "Simpan di HP"
   menyimpannya, dan sinkron berikutnya tidak mengambil ulang atau menghapus.
+
+## 2026-12-12 · v1.8.0: draf rilis, belum diterbitkan
+
+- Versi 1.8.0 (M18 + 7C) di `Cargo.toml`, `Cargo.lock`, `tauri.conf.json`, `ui/package.json`,
+  `ui/package-lock.json`, dan README; catatan rilis di `docs/rilis/v1.8.0.md` (termasuk Linux H.264
+  butuh `gstreamer1.0-libav` dan APK belum diuji di HP sungguhan).
+- Release build manual di `902cd70` (run 48929338889, ketiga job hijau), tanpa tag. sha256 Windows
+  dan APK dicocokkan dengan berkas sha256 dari build; `linux-sha256.txt` dihitung dari kedua paket.
+  - `Onsa_1.8.0_x64-setup.exe` `f2c5b2b71d60fc24a552b2c92aea2e2d28502743be7fe776bf815567ca7c502e`
+  - `Onsa_1.8.0_amd64.deb` `e3c0e4c08b8b3739f2c32d490930f59deb2f345f8d9f2131ef263a79ad9e885c`
+  - `Onsa_1.8.0_amd64.AppImage` `8d6c9f7da39d3a61148a285e70eb0cdc08e1633826e1524c29094681c8481df5`
+  - `onsa-1.8.0-android-arm64.apk` `9eccf7a92b084c106263dc067b7c6b7f6d871ae2cc5fcc1bac93ccce4009b165`
+- GitHub Release `v1.8.0` dibuat sebagai **draf** dengan target `902cd70` dan ketujuh berkas itu.
+  Tag dibuat GitHub saat pemilik proyek menerbitkannya; job `check` di Release build melewati
+  build ulang karena rilisnya sudah punya lampiran.
