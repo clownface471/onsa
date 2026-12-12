@@ -30,11 +30,13 @@ async function one(src) {
   document.body.appendChild(v);
   try { await v.play(); } catch (e) { return { error: String(e), code: v.error && v.error.code }; }
   await new Promise((r) => setTimeout(r, 2000));
+  const moved = v.currentTime;
   v.currentTime = 6;
   await new Promise((r) => { v.addEventListener('seeked', r, { once: true }); setTimeout(r, 5000); });
   await new Promise((r) => setTimeout(r, 500));
-  const out = { w: v.videoWidth, h: v.videoHeight, t: v.currentTime,
-                frames: v.webkitDecodedFrameCount, error: v.error && v.error.code };
+  const out = { moved, w: v.videoWidth, h: v.videoHeight, t: v.currentTime,
+                frames: v.getVideoPlaybackQuality().totalVideoFrames,
+                painted: v.webkitDecodedFrameCount, error: v.error && v.error.code };
   v.remove();
   return out;
 }
@@ -64,7 +66,8 @@ def main() -> int:
         results = json.loads(title[4:])
         played = True
         for src, result in results.items():
-            ok = (result.get("frames") or 0) > 0 and abs(result.get("t", 0) - 6) < 2
+            ok = ((result.get("frames") or 0) > 0 and result.get("moved", 0) > 1
+                  and abs(result.get("t", 0) - 6) < 2)
             played &= ok
             print(("OK  " if ok else "FAIL"), pathlib.Path(src).name, json.dumps(result))
         outcome["code"] = 0 if played else 1
