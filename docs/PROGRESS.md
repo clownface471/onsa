@@ -3460,3 +3460,10 @@ Tertunda: belum diuji di HP sungguhan.
 - Temuan di luar perubahan ini (sudah ada di v1.10.0, dicatat di "Nanti"): `.webm` berisi audio
   saja dianggap video, jadi thumbnail-nya gagal dengan satu peringatan di log.
 - `zip` 9 dan SvelteKit 3 dibiarkan atas keputusan pemilik; alasannya di "Nanti".
+
+## 2026-12-13 · Draf rilis v1.10.1
+
+- Versi 1.10.1 (commit `2b8cef8`), build rilis CI 49081105032 lulus di Windows, Linux, dan Android.
+- sha256 Windows dan Android cocok; `linux-sha256.txt` dihitung dari `.deb` dan `.AppImage`.
+- Draf "Onsa v1.10.1" dengan 7 berkas, catatan dari `docs/rilis/v1.10.1.md`. Belum ada tag
+  `v1.10.1` di remote; belum diterbitkan.
