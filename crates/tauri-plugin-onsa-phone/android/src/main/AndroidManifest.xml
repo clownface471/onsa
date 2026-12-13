@@ -6,6 +6,9 @@
     <!-- Reading the phone's own Music folder (SPEC §15 A5), asked for when the
          listener turns it on. Only read: nothing there is ever written. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- Music videos in Music/, Download/ and folders the listener adds
+         (decision 2026-12-12), asked for with the music. Only read. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />

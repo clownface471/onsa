@@ -398,6 +398,16 @@ const id = {
 	'phoneMusic.reading':
 		'Onsa membaca semua lagu di HP ini dan memeriksanya lagi setiap kali dibuka. Lagu yang juga dikirim laptop tampil sekali saja, sebagai salinan dari laptop.',
 	'phoneMusic.readOnly': 'Lagu di sana hanya dibaca. Edit tetap tersimpan di Onsa, tetapi tidak ditulis ke berkas.',
+	'phoneVideos.title': 'Video musik di HP',
+	'phoneVideos.what':
+		'Onsa bisa membaca video musik di HP (folder Music dan Download) dan memutarnya seperti lagu. Video hanya dibaca.',
+	'phoneVideos.allow': 'Izinkan membaca video di HP',
+	'phoneVideos.always':
+		'Video di folder Music dan Download selalu dibaca. Folder lain bisa ditambah di sini.',
+	'phoneVideos.addFolder': 'Tambah folder video…',
+	'phoneVideos.add': 'Tambah',
+	'phoneVideos.remove': 'Lepas',
+	'phoneVideos.noOthers': 'Tidak ada folder lain yang berisi video.',
 	'librarySettings.add': 'Tambah folder…',
 	'librarySettings.rescan': 'Scan ulang',
 	'librarySettings.stopUsing': 'Berhenti memakai',
@@ -1869,6 +1879,16 @@ const en: Record<MessageKey, string> = {
 	'phoneMusic.reading':
 		"Onsa reads every song on this phone and looks again every time it opens. A song the laptop also sent shows once, as the laptop's copy.",
 	'phoneMusic.readOnly': 'Songs there are only read. Edits stay in Onsa but are not written to the files.',
+	'phoneVideos.title': 'Music videos on this phone',
+	'phoneVideos.what':
+		'Onsa can read the music videos on this phone (the Music and Download folders) and play them like songs. Videos are only read.',
+	'phoneVideos.allow': 'Allow reading videos on this phone',
+	'phoneVideos.always':
+		'Videos in the Music and Download folders are always read. Other folders can be added here.',
+	'phoneVideos.addFolder': 'Add a video folder…',
+	'phoneVideos.add': 'Add',
+	'phoneVideos.remove': 'Remove',
+	'phoneVideos.noOthers': 'No other folder has videos in it.',
 	'librarySettings.add': 'Add folder…',
 	'librarySettings.rescan': 'Rescan',
 	'librarySettings.stopUsing': 'Stop using',

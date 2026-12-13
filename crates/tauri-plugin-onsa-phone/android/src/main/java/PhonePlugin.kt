@@ -50,6 +50,20 @@ class BitPerfectArgs {
   var rate: Int = 0
 }
 
+/** Folders, besides Music/ and Download/, whose videos the listener wants. */
+@InvokeArg
+class MusicFilesArgs {
+  var videoFolders: List<String> = emptyList()
+}
+
+/** One frame of a video, for its thumbnail. */
+@InvokeArg
+class FrameArgs {
+  var video: String = ""
+  var atMs: Long = 0
+  var target: String = ""
+}
+
 @InvokeArg
 class NowPlaying {
   var title: String = ""
@@ -75,7 +89,11 @@ class NowPlaying {
   permissions = [
     // Reading the phone's own Music folder (SPEC §15 A5): one permission
     // from Android 13 on, the older, wider one before it.
-    Permission(strings = [Manifest.permission.READ_MEDIA_AUDIO], alias = "musicNew"),
+    // Music videos come with it (decision 2026-12-12).
+    Permission(
+      strings = [Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO],
+      alias = "musicNew"
+    ),
     Permission(strings = [Manifest.permission.READ_EXTERNAL_STORAGE], alias = "musicOld"),
     // Scanning the laptop's pairing QR code (decision 2026-12-12).
     Permission(strings = [Manifest.permission.CAMERA], alias = "camera"),
@@ -214,8 +232,15 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
   private val musicPermission =
     if (musicNew) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
 
+  private val videoPermission =
+    if (musicNew) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
+
+  private fun granted(permission: String) =
+    context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
   private fun musicState() = JSObject().apply {
-    put("granted", context.checkSelfPermission(musicPermission) == PackageManager.PERMISSION_GRANTED)
+    put("granted", granted(musicPermission))
+    put("videos", granted(videoPermission))
     // Every volume (the phone's own storage, an SD card) sits under it.
     put("folder", "/storage")
   }
@@ -227,6 +252,7 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
    */
   @Command
   fun musicFiles(invoke: Invoke) {
+    val folders = listOf("Music/", "Download/") + invoke.parseArgs(MusicFilesArgs::class.java).videoFolders
     val files = JSArray()
     if (context.checkSelfPermission(musicPermission) == PackageManager.PERMISSION_GRANTED) {
       try {
@@ -243,7 +269,77 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
       } catch (_: SecurityException) {
       }
     }
+    // Music videos (decision 2026-12-12): only in Music/, Download/ and the
+    // folders the listener added, so recordings and films stay out.
+    if (granted(videoPermission)) {
+      eachVideo { path, folder ->
+        if (folders.any { folder.startsWith(it, ignoreCase = true) }) files.put(path)
+      }
+    }
     invoke.resolve(JSObject().apply { put("files", files) })
+  }
+
+  /** Every video MediaStore knows: its path and its folder (`Movies/Clips/`). */
+  private fun eachVideo(each: (String, String) -> Unit) {
+    try {
+      context.contentResolver.query(
+        MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL),
+        arrayOf(MediaStore.Video.Media.DATA, MediaStore.Video.Media.RELATIVE_PATH),
+        null,
+        null,
+        null
+      )?.use { rows ->
+        val path = rows.getColumnIndexOrThrow(MediaStore.Video.Media.DATA)
+        val folder = rows.getColumnIndexOrThrow(MediaStore.Video.Media.RELATIVE_PATH)
+        while (rows.moveToNext()) {
+          val file = rows.getString(path) ?: continue
+          each(file, rows.getString(folder) ?: "")
+        }
+      }
+    } catch (_: SecurityException) {
+    }
+  }
+
+  /** The folders with videos in them, for the listener to add one. */
+  @Command
+  fun videoFolders(invoke: Invoke) {
+    val found = sortedSetOf<String>(String.CASE_INSENSITIVE_ORDER)
+    if (granted(videoPermission)) eachVideo { _, folder -> if (folder.isNotEmpty()) found.add(folder) }
+    invoke.resolve(JSObject().apply { put("folders", JSArray(found.toList())) })
+  }
+
+  /**
+   * Saves one frame of a video, `atMs` in, as a JPEG at `target`: the
+   * thumbnail of a music video on the phone (decision 2026-12-12).
+   */
+  @Command
+  fun videoFrame(invoke: Invoke) {
+    val args = invoke.parseArgs(FrameArgs::class.java)
+    val retriever = android.media.MediaMetadataRetriever()
+    try {
+      retriever.setDataSource(args.video)
+      val frame = retriever.getFrameAtTime(
+        args.atMs * 1000,
+        android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+      )
+      if (frame == null) {
+        invoke.reject("no frame")
+        return
+      }
+      val wide = if (frame.width > 1280) {
+        Bitmap.createScaledBitmap(frame, 1280, frame.height * 1280 / frame.width, true)
+      } else {
+        frame
+      }
+      java.io.File(args.target).also { it.parentFile?.mkdirs() }.outputStream().use {
+        wide.compress(Bitmap.CompressFormat.JPEG, 85, it)
+      }
+      invoke.resolve()
+    } catch (error: Exception) {
+      invoke.reject(error.message ?: "no frame")
+    } finally {
+      retriever.release()
+    }
   }
 
   /** Whether Onsa may read the phone's Music folder, and where that is. */
@@ -262,7 +358,8 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
   /** Asks for the permission to read music, unless it is there already. */
   @Command
   fun askMusic(invoke: Invoke) {
-    if (context.checkSelfPermission(musicPermission) == PackageManager.PERMISSION_GRANTED) {
+    // Asked again when only the songs were allowed, by a version before videos.
+    if (granted(musicPermission) && granted(videoPermission)) {
       invoke.resolve(musicState())
     } else {
       requestPermissionForAlias(if (musicNew) "musicNew" else "musicOld", invoke, "musicAsked")

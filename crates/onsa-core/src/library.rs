@@ -55,7 +55,12 @@ enum Job {
     /// The same, and the folders have moved or grown, so walk them too.
     Refresh,
     Changes(Vec<Change>),
+    /// A scan, then a change that needs what it found.
+    RescanThen(AfterScan),
 }
+
+/// A change made on the library thread once a scan is done.
+type AfterScan = Box<dyn FnOnce(&mut Library) -> onsa_library::Result<()> + Send>;
 
 /// The library service kept in the application state.
 pub struct LibraryService<E> {
@@ -131,6 +136,17 @@ impl<E: Events + Clone + Send + 'static> LibraryService<E> {
         self.jobs.send(Job::Rescan).map_err(|_| ErrorCode::Library)
     }
 
+    /// Scans every folder again, then makes `then` on the library thread,
+    /// where the scan ran: for a change that needs what the scan found.
+    pub fn rescan_then(
+        &self,
+        then: impl FnOnce(&mut Library) -> onsa_library::Result<()> + Send + 'static,
+    ) -> Result<(), ErrorCode> {
+        self.jobs
+            .send(Job::RescanThen(Box::new(then)))
+            .map_err(|_| ErrorCode::Library)
+    }
+
     /// Watches whatever the library folders are now, and tells the interface
     /// the contents changed. Nothing is read from disk.
     pub fn rewatch(&self) -> Result<(), ErrorCode> {
@@ -181,6 +197,11 @@ impl<E: Events + Clone> Worker<E> {
                     self.scan()
                 }
                 Job::Changes(changes) => self.apply(&changes),
+                Job::RescanThen(then) => self.scan().and_then(|()| {
+                    then(&mut self.library)?;
+                    let _ = self.events.emit(CHANGED_EVENT, ());
+                    Ok(())
+                }),
             };
             if let Err(error) = result {
                 tracing::error!("library: {error}");

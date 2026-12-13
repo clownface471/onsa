@@ -168,3 +168,15 @@ virtual (poster QR di ruangan 3D); di sini yang diuji kamera HP sungguhan.
 | QR.4 | Tekan Sinkron di HP. | Sinkron berjalan seperti biasa (kunci dari QR diterima laptop). | | |
 | QR.5 | Pindai QR lain (mis. QR di bungkus produk). | Pesan "Kode QR itu bukan kode pemasangan Onsa…"; tidak ada yang berubah. | | |
 | QR.6 | Tolak izin kamera (Pengaturan Android → Aplikasi → Onsa → Izin → Kamera → Jangan izinkan), lalu tekan Pindai lagi. | Pesan bahwa kamera tidak bisa dipakai, dengan saran mengetik kode. Jalur kode manual tetap berfungsi. | | |
+
+## 1c · Video musik yang sudah ada di HP
+
+Taruh satu MV (`.mp4`) di folder `Music` HP, satu di `Download`, dan satu di folder lain yang
+berisi video (mis. `Movies`). Kalau HP sudah memakai Onsa versi lama, izin lagu sudah ada.
+
+| No | Langkah | Yang seharusnya terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| V.1 | Pengaturan → Library → **Izinkan membaca video di HP**. | Android menanyakan akses foto dan video. Pilih "Izinkan semua". | | |
+| V.2 | Buka halaman Lagu. | MV dari `Music` dan `Download` muncul seperti lagu, dengan thumbnail dari tengah video. MV di folder lain belum muncul. | | |
+| V.3 | Putar salah satu MV, buka Sedang diputar. | Video tampil di tempat sampul, sinkron dengan suara. | | |
+| V.4 | Pengaturan → Library → **Tambah folder video…**, pilih folder lain itu. | MV di folder itu ikut muncul sesudah pindai. Lepas lagi → hilang dari library, berkasnya tetap ada di HP. | | |

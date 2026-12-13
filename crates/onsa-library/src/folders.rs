@@ -153,6 +153,23 @@ impl Library {
         Ok(gone as u64)
     }
 
+    /// Takes out of the library the tracks below `root` whose path holds
+    /// `/<relative>` and that the last scan no longer found: the videos of
+    /// a phone folder the listener let go (decision 2026-12-12), whatever
+    /// volume they were on. The files stay where they are.
+    pub fn forget_missing_in(&mut self, root: &Path, relative: &str) -> Result<u64> {
+        let gone = self.conn.execute(
+            "DELETE FROM tracks WHERE status = 'missing'
+             AND path LIKE ?1 ESCAPE '\\' AND instr(replace(path, '\\', '/'), ?2) > 0",
+            params![
+                crate::scan::below(&path_text(root)?),
+                format!("/{}", relative.trim_start_matches('/'))
+            ],
+        )?;
+        self.forget_orphans()?;
+        Ok(gone as u64)
+    }
+
     /// Looks in a subfolder again. The next scan brings back what is in it.
     pub fn include(&mut self, path: &Path) -> Result<bool> {
         let path = std::path::absolute(path).map_err(|source| Error::io(path, source))?;

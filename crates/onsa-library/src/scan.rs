@@ -47,6 +47,14 @@ pub fn thumb_beside(song: &Path) -> PathBuf {
     beside_song(song, "thumb", "jpg")
 }
 
+/// Where the frame taken from a song's video is kept when nothing may be
+/// written beside the song: the phone's own music (decision 2026-12-12).
+fn frame_in(covers_dir: &Path, song: &str) -> PathBuf {
+    covers_dir
+        .join("frames")
+        .join(format!("{}.jpg", cover::sha256_hex(song.as_bytes())))
+}
+
 /// The song a file beside it goes with, by name: the stem of
 /// `<name>.video.webm` or `<name>.thumb.jpg`, when the file is one.
 fn owner_stem(path: &Path) -> Option<&std::ffi::OsStr> {
@@ -331,7 +339,13 @@ impl Indexer {
                 .find(|candidate| candidate.is_file())
         };
         let video = video.and_then(|video| video.file_name()?.to_str().map(str::to_owned));
-        let thumb = thumb_beside(path);
+        // A video in a folder Onsa only reads keeps its frame in the cache.
+        let beside = thumb_beside(path);
+        let thumb = if beside.is_file() {
+            beside
+        } else {
+            frame_in(&self.covers_dir, text)
+        };
         let thumb_id = match std::fs::read(&thumb) {
             Ok(bytes) => self.cover_from_bytes(tx, &bytes, &thumb)?,
             Err(_) => None,
@@ -968,6 +982,12 @@ impl Library {
             }
         }
         Ok(())
+    }
+
+    /// Where a frame of the song's video goes when nothing may be written
+    /// beside the song; [`Self::refresh_beside`] then picks it up.
+    pub fn frame_thumb(&self, song: &Path) -> Result<PathBuf> {
+        Ok(frame_in(&self.covers_dir, &path_text(song)?))
     }
 
     /// Reads again the video and thumbnail beside a song the library holds,

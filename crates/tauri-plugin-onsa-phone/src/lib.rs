@@ -50,6 +50,9 @@ pub struct MusicAccess {
     pub granted: bool,
     /// The phone's Music folder.
     pub folder: String,
+    /// Videos may be read too (decision 2026-12-12).
+    #[serde(default)]
+    pub videos: bool,
 }
 
 /// What a QR scan read (decision 2026-12-12).
@@ -114,12 +117,61 @@ impl<R: Runtime> Phone<R> {
 
     /// Every song on the phone that MediaStore calls music, by path; none
     /// without the permission.
-    pub fn music_files(&self) -> Result<Vec<String>, tauri::plugin::mobile::PluginInvokeError> {
+    /// Music videos come along from Music/, Download/ and `video_folders`
+    /// (MediaStore's relative paths, such as `Movies/Clips/`).
+    pub fn music_files(
+        &self,
+        video_folders: &[String],
+    ) -> Result<Vec<String>, tauri::plugin::mobile::PluginInvokeError> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Ask<'a> {
+            video_folders: &'a [String],
+        }
         #[derive(Deserialize)]
         struct Files {
             files: Vec<String>,
         }
-        Ok(self.0.run_mobile_plugin::<Files>("musicFiles", ())?.files)
+        Ok(self
+            .0
+            .run_mobile_plugin::<Files>("musicFiles", Ask { video_folders })?
+            .files)
+    }
+
+    /// The folders on the phone with videos in them.
+    pub fn video_folders(&self) -> Result<Vec<String>, tauri::plugin::mobile::PluginInvokeError> {
+        #[derive(Deserialize)]
+        struct Folders {
+            folders: Vec<String>,
+        }
+        Ok(self
+            .0
+            .run_mobile_plugin::<Folders>("videoFolders", ())?
+            .folders)
+    }
+
+    /// Saves the frame of `video` at `at_ms` as a JPEG at `target`.
+    pub fn video_frame(
+        &self,
+        video: &str,
+        at_ms: i64,
+        target: &str,
+    ) -> Result<(), tauri::plugin::mobile::PluginInvokeError> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Frame<'a> {
+            video: &'a str,
+            at_ms: i64,
+            target: &'a str,
+        }
+        self.0.run_mobile_plugin(
+            "videoFrame",
+            Frame {
+                video,
+                at_ms,
+                target,
+            },
+        )
     }
 
     /// Asks the listener for that permission (the system's own question).

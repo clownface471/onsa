@@ -1,4 +1,4 @@
-// Every type serde reads or writes (181), reduced to what decides its JSON.
+// Every type serde reads or writes (185), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum Removal{Ask,Allow,Keep}
@@ -8,7 +8,7 @@
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct ChangeDto{track_id:i64,field:String,value:Option<String>}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct CoverPick{track_id:i64,key:String}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct DownloadRequest{url:String,title:String}
-#[derive(Deserialize)]#[serde(rename_all="camelCase")]struct MusicAccess{granted:bool,folder:String}
+#[derive(Deserialize)]#[serde(rename_all="camelCase")]struct MusicAccess{granted:bool,folder:String,#[serde(default)]videos:bool}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct Scanned{text:Option<String>,denied:bool}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct TrayLabels{show:String,play:String,previous:String,next:String,quit:String}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]struct TypedDto{field:String,value:Option<String>}
@@ -18,6 +18,7 @@
 #[derive(Deserialize)]#[serde(untagged)]enum Stored{Switch(bool),Mode(PowerMode)}
 #[derive(Deserialize)]struct Device{name:String}
 #[derive(Deserialize)]struct Files{files:Vec<String>}
+#[derive(Deserialize)]struct Folders{folders:Vec<String>}
 #[derive(Deserialize)]struct Saver{on:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum Action{Pause,Stop,Quit}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum BufferChoice{Low,Normal,Large}
@@ -82,6 +83,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct AppInfo{name:&'static str,version:&'static str,default_theme_id:&'static str}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct AppState{theme_id:Option<String>,locale:Option<String>,has_folders:bool,log_debug:bool,log_dir:String,graphic_freqs:[f64;10],max_bands:usize,mini:bool,close_to_tray:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Arrangement{sidebar:SidebarPlace,queue:QueuePlace,transport:TransportStyle,signal:bool,library_home:LibraryHome,now_playing:NowPlayingStyle,cover:CoverFrame,position:PositionStyle,chrome:Chrome,plates:bool,panels:BTreeMap<String,bool>,sizes:Sizes}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct Ask<'a>{video_folders:&'a[String]}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct AutoEqDto{bands:Vec<BandPrefs>,preamp_db:Option<f64>,skipped:usize}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct BatchDto{id:i64,note:String,scope:Option<String>,created_at:i64,undone_at:Option<i64>,steps:usize}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct BatchItem{track_id:i64,title:String,artist:Option<String>,kind:String,source:String,had:bool}
@@ -103,6 +105,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Fonts{ui:String,numeric:String,label:String,display:String,lyrics:String,accent:String,cjk_fallback:String}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Found{#[serde(flatten)]progress:Progress,track:Option<TrackMatch>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Found{address:String,name:String}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct Frame<'a>{video:&'a str,at_ms:i64,target:&'a str}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct GainDto{track_gain_db:Option<f64>,track_peak:Option<f64>,album_gain_db:Option<f64>,album_peak:Option<f64>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct ImportDto{playlist_id:Option<i64>,name:String,found:usize,missing:Vec<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct ItemDto{id:u64,url:String,title:String,state:String,fraction:Option<f64>,speed:Option<f64>,eta:Option<f64>,file:Option<String>,failed:Option<String>,said:Option<String>}
@@ -123,7 +126,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct NowPlaying{title:String,artist:Option<String>,album:Option<String>,cover:Option<String>,duration_ms:Option<i64>,position_ms:i64,state:String,line:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct OutputStage{name:String,backend:&'static str,sample_rate:u32,channels:usize,direct:bool,bits:Option<u32>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Pairable{code:String,secret:String,seconds_left:u64}
-#[derive(Serialize)]#[serde(rename_all="camelCase")]struct PhoneMusicDto{granted:bool,folder:String}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct PhoneMusicDto{granted:bool,folder:String,videos:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct PhoneState{laptop:Option<LaptopDto>,sync:Option<SyncReport>,videos:bool,videos_here:VideoCount}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct PlanDto{moves:Vec<MoveDto>,summary:SummaryDto}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct PlaylistDto{id:i64,name:String,kind:PlaylistKind,rules:Option<Rules>,track_count:usize,created_at:i64,updated_at:i64}
@@ -166,6 +169,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Variants{meter:MeterVariant,spectrum:SpectrumVariant,panel_texture:PanelTexture,stage_indicator:StageIndicator,time_display:TimeDisplay,rows:RowStyle,scrollbar:Scrollbar,tooltip:TooltipStyle,dialog:DialogStyle,progress:ProgressStyle}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct VideoAsked{queued:usize,skipped:Vec<VideoSkipped>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct VideoCount{count:usize,bytes:u64}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct VideoFoldersDto{added:Vec<String>,others:Vec<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct VideoSkipped{track_id:i64,title:String,reason:&'static str}
 #[derive(Serialize)]#[serde(rename_all="camelCase",tag="kind")]enum Outcome{Done{fetched:usize,moved:usize,removed:usize,changed:usize},AskRemoval{songs:usize,of:usize}}
 #[derive(Serialize)]#[serde(rename_all="kebab-case")]enum$name{$($()*$variant),+}

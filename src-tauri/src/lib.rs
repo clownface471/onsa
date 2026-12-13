@@ -292,6 +292,10 @@ pub fn run() -> Result<()> {
             android::music::phone_music_ask,
             #[cfg(target_os = "android")]
             android::music::phone_music_settings,
+            #[cfg(target_os = "android")]
+            android::music::phone_video_folders,
+            #[cfg(target_os = "android")]
+            android::music::phone_video_folder_set,
         ])
         .run(context())
         .context("the application window could not be started")
@@ -471,6 +475,8 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     media::start(app.handle());
     #[cfg(target_os = "android")]
     android::media::start(app.handle());
+    #[cfg(target_os = "android")]
+    android::thumbs::start(app.handle());
 
     // Files given on the command line, as "Open with Onsa" does.
     #[cfg(desktop)]

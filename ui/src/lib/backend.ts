@@ -1294,12 +1294,24 @@ export const onPhone = typeof navigator !== 'undefined' && /Android/i.test(navig
 export interface PhoneMusic {
 	granted: boolean;
 	folder: string;
+	/** Music videos may be read too. */
+	videos: boolean;
 }
 export const phoneMusic = () => call<PhoneMusic>('phone_music');
 /** Asks for the permission (Android's own question), then adds the folder. */
 export const phoneMusicAsk = () => call<PhoneMusic>('phone_music_ask');
 /** Opens Onsa's page in the system settings. */
 export const phoneMusicSettings = () => call<void>('phone_music_settings');
+
+/** Folders whose music videos Onsa reads besides Music/ and Download/. Android only. */
+export interface VideoFolders {
+	added: string[];
+	/** Other folders with videos in them. */
+	others: string[];
+}
+export const phoneVideoFolders = () => call<VideoFolders>('phone_video_folders');
+export const phoneVideoFolderSet = (folder: string, read: boolean) =>
+	call<VideoFolders>('phone_video_folder_set', { folder, read });
 
 /** How much of the phone's screen the status and gesture bars cover, in CSS pixels (SPEC §15 A3). */
 export const phoneInsets = () =>

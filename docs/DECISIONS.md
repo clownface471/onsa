@@ -2329,3 +2329,24 @@ aplikasi.
      Kamera ditolak atau QR bukan milik Onsa memberi pesan yang menyebut jalan lain (ketik kode).
 - **Alasan**: rahasia tidak pernah lewat jaringan, kunci tidak pernah lewat jaringan, dan laptop
   yang berpura-pura tidak bisa menipu HP karena tidak tahu rahasianya.
+
+## 2026-12-12 · Video musik dari HP: cara kerjanya (1c)
+
+- **Konteks**: pemilik proyek memilih video di `Music/` dan `Download/` plus folder tambahan pilihan
+  sendiri (1c-1 C), dengan thumbnail dari frame 30% (1c-2 A). Android tidak punya pemilih folder
+  di Onsa, jadi caranya menambah folder diputuskan di sini.
+- **Keputusan**:
+  1. Izin video (`READ_MEDIA_VIDEO`) diminta bersama izin lagu. Bila izin lagu sudah ada dari
+     versi lama, Pengaturan → Library menampilkan tombol "Izinkan membaca video di HP".
+  2. Video dibaca dari MediaStore video, hanya yang folder relatifnya diawali `Music/`,
+     `Download/`, atau folder tambahan. Video lain (kamera, WhatsApp, film) tidak masuk.
+  3. **Menambah folder**: "Tambah folder video…" menampilkan folder lain yang menurut MediaStore
+     berisi video (mis. `Movies/Clips/`); pendengar mengetuk Tambah, dan bisa Lepas lagi. Daftar
+     disimpan di pengaturan `phone.video_folders` dan library dipindai ulang.
+  4. Video HP diperlakukan seperti lagu di folder HP (A5): hanya dibaca, dan disembunyikan bila
+     sama dengan kiriman laptop (aturan "salinan kiriman laptop" yang sudah ada).
+  5. Thumbnail: frame pada 30% durasi dengan `MediaMetadataRetriever`, diperkecil ke lebar paling
+     besar 1280, disimpan di cache sampul (`covers/frames/<sha256 jalur>.jpg`), karena folder HP
+     tidak boleh ditulisi. Pemindai memakai berkas itu bila tidak ada `.thumb.jpg` di samping lagu.
+- **Alasan**: memilih dari folder yang memang berisi video lebih aman dan lebih mudah daripada
+  mengetik jalur; tidak ada berkas yang ditulis ke penyimpanan bersama HP.

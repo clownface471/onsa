@@ -3296,3 +3296,38 @@ Tertunda: belum diuji di HP sungguhan.
 - GitHub Release `v1.8.0` dibuat sebagai **draf** dengan target `902cd70` dan ketujuh berkas itu.
   Tag dibuat GitHub saat pemilik proyek menerbitkannya; job `check` di Release build melewati
   build ulang karena rilisnya sudah punya lampiran.
+
+## 2026-12-13 · Bagian 1 sesudah v1.8.0: skip, pairing QR, video dari HP
+
+- **1a Skip** (`dce1f07`): lagu yang ditinggalkan dengan Berikutnya, memilih lagu lain, atau
+  lompat di antrean sebelum terhitung diputar dicatat sebagai skip (`Listen::skipped_for`,
+  `Host::track_skipped` → `record_skip`); Stop, Sebelumnya, antrean habis, dan timer tidak.
+  Angkanya tampil di Statistik editor lagu dan sudah ikut sinkron sebagai selisih.
+  Tes: `listening::moving_on_by_hand_before_it_counts_is_a_skip`.
+- **1b Pairing QR** (`8c4325e`): laptop menggambar QR (crate `qrcode`, lolos `cargo deny`), HP
+  memindai dengan aktivitas CameraX + ZXing. Kunci = HMAC(rahasia QR, id HP) di kedua sisi; HP
+  dan laptop saling membuktikan tahu rahasianya (DECISIONS 2026-12-12 "Pairing QR").
+  - Tes: `onsa-core/tests/sync.rs::a_phone_pairs_by_qr_code_without_the_key_crossing_the_network`
+    (QR palsu ditolak tanpa mendaftarkan perangkat; QR asli memasangkan dan sinkron berjalan
+    dengan kunci turunan), `sign` dan `QrPairing` punya tes sendiri.
+  - Emulator (API 34, kamera virtual `virtualscene`, poster QR dipasang lewat konsol emulator
+    dan kamera diarahkan lewat gRPC emulator): pemindai terbuka, QR terbaca, HP terpasang ke
+    laptop uji, laptop menampilkan HP dan kodenya hangus, lalu sinkron berjalan dengan kunci
+    dari QR. Batal di kamera tidak mengubah apa pun; QR yang kodenya sudah kedaluwarsa ditolak.
+  - Laptop uji (build `test-harness`): QR tampil gelap di atas terang di tema gelap.
+  - Kamera HP sungguhan dan dialog izin kamera: `docs/uji-hp.md` bagian 1b.
+- **1c Video dari HP**: lihat commit 1c. MediaStore video di `Music/`, `Download/`, dan folder
+  tambahan; frame 30% lewat `MediaMetadataRetriever` ke `covers/frames/`; melepas folder
+  mengeluarkan videonya dari library (DECISIONS 2026-12-12 "Video musik dari HP").
+  - Tes: `onsa-library/tests/video.rs::a_phone_music_video_gets_its_frame_from_the_cache`
+    (MP4 di folder yang hanya dibaca jadi lagu, frame dari cache jadi thumbnail dan bertahan
+    sesudah pindai ulang, tidak ada berkas ditulis di samping video, folder dilepas → keluar).
+  - Emulator (API 34), lima MP4 uji (Music/, Download/ ×2, Movies/Clips/, DCIM/Camera/):
+    - HP yang izin lagunya dari versi lama: tombol izin memunculkan dialog Android "photos and
+      videos"; sesudah "Allow all", `videos` = true.
+    - Library memuat MV di Music/ dan Download/; Movies/Clips/ dan DCIM/Camera/ hanya ditawarkan
+      di "Tambah folder video…". Tambah Movies/Clips/ → videonya masuk; Lepas → keluar dari
+      library, berkasnya tetap; lagu laptop lain yang berstatus hilang tidak tersentuh.
+    - Salinan HP "Me at the zoo" dengan durasi yang sama disembunyikan, yang tampil kiriman laptop.
+    - Thumbnail frame dibuat untuk tiap video HP; tidak ada berkas ditulis di folder HP.
+    - MV dari Music/ diputar di Now Playing dengan gambar (640×360) dan suara lewat mesin Onsa.

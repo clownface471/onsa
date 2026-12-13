@@ -3,6 +3,7 @@
 pub mod audio;
 pub mod media;
 pub mod music;
+pub mod thumbs;
 
 /// The phone's name, for the laptop's list of paired phones (SPEC §15 A4).
 pub fn device_name(app: &tauri::AppHandle) -> String {

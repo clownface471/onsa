@@ -248,3 +248,70 @@ fn phone_takes_videos_only_when_asked(
     let on = phone.sync_plan(&gone, &root, true).unwrap();
     assert!(on.remove.iter().any(|rel| rel == video_rel), "{on:?}");
 }
+
+/// A music video on a phone (decision 2026-12-12): an MP4 in a folder
+/// Onsa only reads is a song, and the frame taken for it, kept in the
+/// cache rather than beside it, becomes its thumbnail and stays one.
+#[test]
+fn a_phone_music_video_gets_its_frame_from_the_cache() {
+    if Command::new("ffmpeg").arg("-version").output().is_err() {
+        eprintln!("skipping: ffmpeg is not on PATH, so no video can be made");
+        return;
+    }
+    let dir = temp_dir("phone frame");
+    let phone = dir.join("storage");
+    let music = phone.join("Download");
+    std::fs::create_dir_all(&music).unwrap();
+    let mv = music.join("星 MV.mp4");
+    let mut args = PICTURE.to_vec();
+    args.extend(SINE);
+    args.extend(["-t", "3", "-c:v", "libx264", "-c:a", "aac", "-shortest"]);
+    ffmpeg(&args, &mv);
+
+    let mut library = Library::open(&dir.join("library.db"), &dir.join("cache")).unwrap();
+    let listed = vec![mv.clone()];
+    library.list_folder(phone.clone(), move || listed.clone());
+    library.add_folder(&phone).unwrap();
+    library.scan(|_| {}).unwrap();
+    let rows = tracks(&library);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    let id = rows[0].id;
+    assert_eq!(library.videos_without_thumb(10).unwrap(), vec![id]);
+
+    // What the phone's frame retriever does: a JPEG where Onsa asks.
+    let frame = library.frame_thumb(&mv).unwrap();
+    std::fs::create_dir_all(frame.parent().unwrap()).unwrap();
+    ffmpeg(
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=size=320x180",
+            "-frames:v",
+            "1",
+        ],
+        &frame,
+    );
+    assert!(library.refresh_beside(&mv).unwrap());
+    assert!(library.videos_without_thumb(10).unwrap().is_empty());
+    assert!(!music.read_dir().unwrap().any(|f| f
+        .unwrap()
+        .file_name()
+        .to_string_lossy()
+        .contains("thumb")));
+
+    library.scan(|_| {}).unwrap();
+    assert!(
+        library.videos_without_thumb(10).unwrap().is_empty(),
+        "a rescan keeps it"
+    );
+
+    // The folder is let go: the next list leaves the video out, and it
+    // leaves the library while the file stays.
+    library.list_folder(phone.clone(), Vec::new);
+    library.scan(|_| {}).unwrap();
+    assert_eq!(library.forget_missing_in(&phone, "Music/").unwrap(), 0);
+    assert_eq!(library.forget_missing_in(&phone, "Download/").unwrap(), 1);
+    assert!(tracks(&library).is_empty());
+    assert!(mv.is_file());
+}

@@ -15,6 +15,9 @@
 		onPhone,
 		phoneMusic,
 		phoneMusicAsk,
+		phoneVideoFolders,
+		phoneVideoFolderSet,
+		type VideoFolders,
 		phoneMusicSettings,
 		pickAnyFolder,
 		pickFolder,
@@ -83,6 +86,23 @@
 		document.addEventListener('visibilitychange', look);
 		return () => document.removeEventListener('visibilitychange', look);
 	});
+
+	/** Music videos on the phone (decision 2026-12-12). */
+	let videoFolders = $state<VideoFolders | null>(null);
+	let pickingVideoFolder = $state(false);
+
+	$effect(() => {
+		if (!onPhone || !music?.videos) return;
+		phoneVideoFolders()
+			.then((state) => (videoFolders = state))
+			.catch((error) => (failure = failureKey(error)));
+	});
+
+	const setVideoFolder = (folder: string, read: boolean) =>
+		guard(async () => {
+			videoFolders = await phoneVideoFolderSet(folder, read);
+			pickingVideoFolder = false;
+		});
 
 	const askMusic = () =>
 		guard(async () => {
@@ -193,6 +213,65 @@
 			{#if music.granted && musicAdded}
 				<p class="note">{t('phoneMusic.reading')}</p>
 				<p class="note muted">{t('phoneMusic.readOnly')}</p>
+				<h3 class="label">{t('phoneVideos.title')}</h3>
+				{#if !music.videos}
+					<p class="note muted">{t('phoneVideos.what')}</p>
+					<div class="actions">
+						<button type="button" class="btn" onclick={askMusic}>{t('phoneVideos.allow')}</button>
+					</div>
+				{:else if videoFolders}
+					<p class="note muted">{t('phoneVideos.always')}</p>
+					{#if videoFolders.added.length > 0}
+						<ul>
+							{#each videoFolders.added as folder (folder)}
+								<li>
+									<span class="ellipsis numeric">{folder}</span>
+									<span></span>
+									<span class="row-actions">
+										<button
+											type="button"
+											class="link"
+											disabled={library.scan.running}
+											onclick={() => setVideoFolder(folder, false)}
+										>
+											{t('phoneVideos.remove')}
+										</button>
+									</span>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+					{#if pickingVideoFolder}
+						{#if videoFolders.others.length === 0}
+							<p class="note muted">{t('phoneVideos.noOthers')}</p>
+						{:else}
+							<ul>
+								{#each videoFolders.others as folder (folder)}
+									<li>
+										<span class="ellipsis numeric">{folder}</span>
+										<span></span>
+										<span class="row-actions">
+											<button
+												type="button"
+												class="link"
+												disabled={library.scan.running}
+												onclick={() => setVideoFolder(folder, true)}
+											>
+												{t('phoneVideos.add')}
+											</button>
+										</span>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					{:else}
+						<div class="actions">
+							<button type="button" class="btn" onclick={() => (pickingVideoFolder = true)}>
+								{t('phoneVideos.addFolder')}
+							</button>
+						</div>
+					{/if}
+				{/if}
 			{:else if music.granted}
 				<p class="note muted">{t('phoneMusic.what')}</p>
 				<div class="actions">
