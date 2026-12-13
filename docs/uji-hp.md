@@ -160,6 +160,13 @@ satu 24-bit/96 kHz, satu 192 kHz. Kecilkan volume HP dulu. "Detail sinyal" ada d
 Butuh laptop dan HP di Wi-Fi yang sama. Di emulator, pemindaian sudah diuji dengan kamera
 virtual (poster QR di ruangan 3D); di sini yang diuji kamera HP sungguhan.
 
+> Untuk menguji ulang pemindai di emulator: kamera belakang AVD `onsa-api34` perlu diubah sementara
+> ke `hw.camera.back=virtualscene` di `~/.android/avd/onsa-api34.avd/config.ini` (bawaannya
+> `emulated`, dikembalikan 2026-12-13). Gambar QR dipasang dengan
+> `adb emu virtualscene-image wall <berkas.png>`; pakai nama berkas baru tiap kali karena emulator
+> menyimpan gambar menurut namanya, dan pasang sebelum pemindai dibuka. Kembalikan ke `emulated`
+> sesudahnya.
+
 | No | Langkah | Yang seharusnya terjadi | Hasil | Catatan |
 |---|---|---|---|---|
 | QR.1 | Laptop: Pengaturan → Sinkron → Pasangkan HP. | Kode QR (gelap di atas terang) tampil di atas kode enam angka. | | |

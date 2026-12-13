@@ -9,6 +9,8 @@
 		excludeFolder,
 		exclusions,
 		failureKey,
+		featuresProgress,
+		type FeaturesProgress,
 		includeFolder,
 		libraryFolders,
 		moveFolder,
@@ -34,6 +36,8 @@
 
 	let folders = $state<LibraryFolder[]>([]);
 	let outOfScan = $state<Exclusion[]>([]);
+	/** Songs measured for taste and mood (M19); null until known. */
+	let measured = $state<FeaturesProgress | null>(null);
 	let failure = $state<MessageKey | null>(null);
 	/** The folder somebody is being asked about letting go, if any. */
 	let letting = $state<string | null>(null);
@@ -47,6 +51,9 @@
 			.catch((error) => (failure = failureKey(error)));
 		exclusions()
 			.then((list) => (outOfScan = list))
+			.catch((error) => (failure = failureKey(error)));
+		featuresProgress()
+			.then((progress) => (measured = progress))
 			.catch((error) => (failure = failureKey(error)));
 	}
 
@@ -342,6 +349,16 @@
 			{/if}
 		</div>
 	</section>
+
+	{#if measured}
+		<section>
+			<h2 class="label">{t('features.title')}</h2>
+			<p class="numeric">
+				{t('features.progress', { done: measured.done, total: measured.total })}
+			</p>
+			<p class="note muted">{t(onPhone ? 'features.whatPhone' : 'features.what')}</p>
+		</section>
+	{/if}
 </div>
 
 {#if letting}

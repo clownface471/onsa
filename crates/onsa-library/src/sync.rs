@@ -19,6 +19,7 @@ use crate::cover;
 use crate::db::Library;
 use crate::edits::now_ms;
 use crate::error::Result;
+use crate::features::Features;
 use crate::scan::{mtime_ms, path_text};
 
 /// When a sync would remove more than this many songs, the phone asks.
@@ -81,8 +82,17 @@ pub struct SyncStats {
     pub rating_at: Option<i64>,
 }
 
+/// What a song sounds like, as the laptop measured it (M19, 6C).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct SyncFeatures {
+    /// The measures' version.
+    pub version: u32,
+    /// The measures; `None` when the file could not be read.
+    pub measures: Option<Features>,
+}
+
 /// One song on the laptop.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SyncTrack {
     /// The track's id on the laptop.
     pub id: i64,
@@ -94,6 +104,9 @@ pub struct SyncTrack {
     pub lyrics: Option<SyncLyrics>,
     /// Statistics, the laptop's totals.
     pub stats: SyncStats,
+    /// What it sounds like, once measured. Absent from laptops older than M19.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub features: Option<SyncFeatures>,
 }
 
 /// One playlist on the laptop.
@@ -112,7 +125,7 @@ pub struct SyncPlaylist {
 }
 
 /// Everything the laptop has for the phone.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Manifest {
     /// The songs.
     pub tracks: Vec<SyncTrack>,
@@ -384,6 +397,8 @@ impl Library {
             }
         }
 
+        let mut measured = crate::features::every(&self.conn)?;
+
         let mut manifest = Manifest::default();
         let mut sources: HashMap<String, PathBuf> = HashMap::new();
         let mut dirs_seen: HashSet<PathBuf> = HashSet::new();
@@ -470,6 +485,9 @@ impl Library {
                 overrides: overrides.remove(&id).unwrap_or_default(),
                 lyrics: lyrics.remove(&id),
                 stats: stats.remove(&id).unwrap_or_default(),
+                features: measured
+                    .remove(&id)
+                    .map(|(version, measures)| SyncFeatures { version, measures }),
             });
         }
         drop(statement);
@@ -1084,6 +1102,11 @@ fn finish_track(tx: &Transaction<'_>, id: i64, track: &SyncTrack) -> Result<()> 
              WHERE track_id = ?1 AND COALESCE(rating_at, -1) <= ?3",
             params![id, laptop.rating.min(5), at],
         )?;
+    }
+
+    // What it sounds like, as the laptop measured it.
+    if let Some(features) = track.features {
+        crate::features::store(tx, id, features.version, features.measures)?;
     }
     Ok(())
 }

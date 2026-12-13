@@ -1,4 +1,4 @@
-// Every type serde reads or writes (185), reduced to what decides its JSON.
+// Every type serde reads or writes (189), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum Removal{Ask,Allow,Keep}
@@ -16,6 +16,7 @@
 #[derive(Deserialize)]#[serde(tag="kind",rename_all="camelCase",rename_all_fields="camelCase")]enum BatchScope{Tracks{ids:Vec<i64>},Folder{path:String},Library}
 #[derive(Deserialize)]#[serde(tag="kind",rename_all="camelCase",rename_all_fields="camelCase")]enum PlayContext{Library{sort:SortKey,descending:bool,index:usize},Album{album_id:i64,index:usize},Artist{name:String,index:usize},Genre{name:String,index:usize},Folder{path:String,index:usize},Queue,Playlist{playlist_id:i64,index:usize},Tracks{ids:Vec<i64>,index:usize}}
 #[derive(Deserialize)]#[serde(untagged)]enum Stored{Switch(bool),Mode(PowerMode)}
+#[derive(Deserialize)]struct Charging{on:bool}
 #[derive(Deserialize)]struct Device{name:String}
 #[derive(Deserialize)]struct Files{files:Vec<String>}
 #[derive(Deserialize)]struct Folders{folders:Vec<String>}
@@ -36,6 +37,7 @@
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]enum ToneStrength{Off,Subtle,Medium,Strong}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]struct BandPrefs{kind:FilterType,freq:f64,gain_db:f64,q:f64,#[serde(default="enabled")]enabled:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]struct CoverOffer{key:String,width:u32,height:u32,chosen:bool}
+#[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]struct Features{tempo_bpm:Option<f64>,loudness_db:f64,brightness_hz:f64,dynamics_db:f64}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]struct FieldProposal{field:String,current:Option<String>,suggested:Option<String>,chosen:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]struct Link{address:String,laptop:String,device:String,key:String,last_sync:Option<i64>}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]struct ListPlace{top:f64,sort:String,descending:bool}
@@ -69,12 +71,13 @@
 #[derive(Deserialize,Serialize)]struct Rule{field:Field,op:Op,value:Value}
 #[derive(Deserialize,Serialize)]struct StatsBatch{batch:String,tracks:Vec<StatsDelta>}
 #[derive(Deserialize,Serialize)]struct StatsDelta{id:i64,path:String,plays:u32,skips:u32,last_played:Option<i64>,rating:u8,rating_at:Option<i64>}
+#[derive(Deserialize,Serialize)]struct SyncFeatures{version:u32,measures:Option<Features>}
 #[derive(Deserialize,Serialize)]struct SyncFile{path:String,size:u64,mtime:i64}
 #[derive(Deserialize,Serialize)]struct SyncLyrics{source:Option<String>,text:Option<String>,synced:bool,offset_ms:i64,fetched_at:Option<i64>}
 #[derive(Deserialize,Serialize)]struct SyncOverride{field:String,value:Option<String>,unwritten:bool}
 #[derive(Deserialize,Serialize)]struct SyncPlaylist{id:i64,name:String,kind:String,rules:Option<String>,tracks:Vec<i64>}
 #[derive(Deserialize,Serialize)]struct SyncStats{plays:u32,skips:u32,last_played:Option<i64>,rating:u8,rating_at:Option<i64>}
-#[derive(Deserialize,Serialize)]struct SyncTrack{id:i64,file:SyncFile,overrides:Vec<SyncOverride>,lyrics:Option<SyncLyrics>,stats:SyncStats}
+#[derive(Deserialize,Serialize)]struct SyncTrack{id:i64,file:SyncFile,overrides:Vec<SyncOverride>,lyrics:Option<SyncLyrics>,stats:SyncStats,#[serde(default,skip_serializing_if="Option::is_none")]features:Option<SyncFeatures>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]enum KeySource{Settings,Environment,Build,None}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]enum KeyTest{Works,Refused,Missing,Offline,Unreachable}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]enum TroubleWhy{BuiltinName,Unreadable,NotJson,NotObject,Mended}
@@ -100,6 +103,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Entry{url:String,title:String,seconds:Option<f64>,uploader:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct EqStage{enabled:bool,kind:EqKind,bands:usize,preamp_db:f32,auto_preamp:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct ExclusionDto{path:String,present:bool}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct FeaturesProgressDto{done:usize,total:usize}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct FetchProgress{key:String,done:u64,total:Option<u64>,finished:bool,failed:Option<String>,said:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct FieldDto{name:String,value:Option<String>,edited:bool,unwritten:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Fonts{ui:String,numeric:String,label:String,display:String,lyrics:String,accent:String,cjk_fallback:String}

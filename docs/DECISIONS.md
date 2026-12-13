@@ -2350,3 +2350,29 @@ aplikasi.
      tidak boleh ditulisi. Pemindai memakai berkas itu bila tidak ada `.thumb.jpg` di samping lagu.
 - **Alasan**: memilih dari folder yang memang berisi video lebih aman dan lebih mudah daripada
   mengetik jalur; tidak ada berkas yang ditulis ke penyimpanan bersama HP.
+
+## 2026-12-13 · M19: mengukur ciri suara (cara kerjanya)
+
+- **Konteks**: pemilik proyek memilih ciri suara tanpa model AI, beberapa potongan per lagu di
+  latar yang berhenti saat hemat daya (3B), dan analisis di laptop yang ikut sinkron, sementara lagu
+  milik HP diukur saat mengisi daya (6C). Rinciannya diputuskan di sini.
+- **Keputusan**:
+  1. Tiga potongan 30 detik di 25%, 50%, dan 75% lagu; lagu yang lebih pendek dari 90 detik
+     (atau yang panjangnya tidak diketahui) diukur dari awal sampai 90 detik. Mono, frame ±46 ms.
+  2. Ukuran: **tempo** (autokorelasi kekuatan onset, 60–200 BPM, condong ke sekitar 120 seperti
+     telinga; kosong bila tidak ada ketukan yang jelas), **kekerasan** (rata-rata dBFS bagian yang
+     berbunyi), **terang-gelap** (spectral centroid, Hz), **dinamika** (jarak persentil 95 dan 10
+     level blok 0,4 detik, dB). Lagu yang sunyi atau tak terbaca dicatat sebagai tak terbaca dan
+     tidak dicoba lagi sampai versi ukuran naik (`FEATURES_VERSION`).
+  3. Satu thread, satu lagu sekali jalan, bekerja ±25% waktu (20 ms kerja, 60 ms istirahat), jadi
+     pemutaran tidak terganggu tanpa perlu mengatur prioritas thread per OS. Berhenti saat hemat
+     daya aktif (pilihan pendengar atau sistem), diperiksa tiap 5 detik; lagu yang terhenti di
+     tengah diukur ulang nanti.
+  4. Di HP: hanya lagu milik HP (bukan kiriman laptop), hanya saat mengisi daya dan tidak hemat
+     daya. Kiriman laptop membawa ukurannya di daftar sinkron (`SyncTrack.features`, kosong pada
+     laptop versi lama).
+  5. Skip kini juga dicatat dengan waktunya (tabel `skips`), seperti putar di `plays`. Kolom
+     `origin` di keduanya disiapkan untuk riwayat dari perangkat lain (bagian berikutnya).
+- **Alasan**: ukuran sinyal biasa cukup untuk peta tenang–bersemangat dan gelap–terang, bisa diuji
+  dengan sinyal buatan, dan tidak butuh dependensi baru (memakai realfft dan symphonia yang sudah
+  ada).

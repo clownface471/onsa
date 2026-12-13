@@ -50,13 +50,19 @@ impl Library {
         Ok(())
     }
 
-    /// Records a skip.
-    pub fn record_skip(&self, track_id: i64) -> Result<()> {
-        self.conn.execute(
+    /// Records a skip: one more, and when.
+    pub fn record_skip(&mut self, track_id: i64) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        tx.execute(
+            "INSERT INTO skips (track_id, at) VALUES (?1, ?2)",
+            params![track_id, crate::edits::now_ms()],
+        )?;
+        tx.execute(
             "INSERT INTO stats (track_id, skip_count) VALUES (?1, 1)
              ON CONFLICT(track_id) DO UPDATE SET skip_count = skip_count + 1",
             [track_id],
         )?;
+        tx.commit()?;
         Ok(())
     }
 

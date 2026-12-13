@@ -1373,3 +1373,47 @@ fn a_listed_folder_reads_only_its_list_and_hides_copies_of_sent_songs() {
     assert!(phone.join("Pagi.wav").exists(), "a phone song was touched");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn measures_are_kept_and_redone_when_they_change() {
+    let dir = temp_dir("features");
+    let music = dir.join("音楽 folder");
+    fixture(&music);
+    let mut library = open(&dir);
+    library.add_folder(&music).unwrap();
+    library.scan(|_| {}).unwrap();
+    let todo = library.tracks_to_measure(1, false, 100).unwrap();
+    let total = todo.len();
+    assert!(total >= 2);
+    assert_eq!(library.features_progress(1).unwrap().done, 0);
+
+    let measured = onsa_library::Features {
+        tempo_bpm: Some(121.5),
+        loudness_db: -12.0,
+        brightness_hz: 1_800.0,
+        dynamics_db: 6.5,
+    };
+    library.save_features(todo[0].0, 1, Some(measured)).unwrap();
+    library.save_features(todo[1].0, 1, None).unwrap();
+    assert_eq!(library.features(todo[0].0).unwrap(), Some(measured));
+    assert_eq!(library.features(todo[1].0).unwrap(), None, "unreadable");
+    assert_eq!(library.all_features().unwrap().len(), 1);
+    let progress = library.features_progress(1).unwrap();
+    assert_eq!((progress.done, progress.total), (2, total));
+    assert_eq!(
+        library.tracks_to_measure(1, false, 100).unwrap().len(),
+        total - 2
+    );
+    // New measures: everything is measured again.
+    assert_eq!(
+        library.tracks_to_measure(2, false, 100).unwrap().len(),
+        total
+    );
+
+    // A skip is kept with its time.
+    library.record_skip(todo[0].0).unwrap();
+    assert_eq!(library.stats(todo[0].0).unwrap().skip_count, 1);
+
+    drop(library);
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -123,6 +123,18 @@ fn a_phone_gets_the_laptop_library_and_keeps_up_with_it() {
     laptop_library
         .record_play(laptop_tracks[0].0, 1_000, 60_000)
         .unwrap();
+    let measured = onsa_library::Features {
+        tempo_bpm: Some(128.0),
+        loudness_db: -10.0,
+        brightness_hz: 2_400.0,
+        dynamics_db: 7.0,
+    };
+    laptop_library
+        .save_features(laptop_tracks[0].0, 1, Some(measured))
+        .unwrap();
+    laptop_library
+        .save_features(laptop_tracks[1].0, 1, None)
+        .unwrap();
 
     let laptop = Laptop::start(
         Quiet,
@@ -211,6 +223,14 @@ fn a_phone_gets_the_laptop_library_and_keeps_up_with_it() {
         .count();
     assert_eq!(covered, 5);
     assert_eq!(phone_library.stats(phone_first).unwrap().play_count, 1);
+    // The laptop's measures came along, and the phone does not measure
+    // what came from the laptop again.
+    assert_eq!(phone_library.features(phone_first).unwrap(), Some(measured));
+    assert_eq!(phone_library.features_progress(1).unwrap().done, 2);
+    assert!(phone_library
+        .tracks_to_measure(1, true, 100)
+        .unwrap()
+        .is_empty());
 
     // Nothing new: nothing is sent again.
     assert_eq!(

@@ -1,10 +1,13 @@
 // The database a new library is created with. RENCANA-INTI I0.
-user_version 11
+user_version 12
 index edit_steps_batch on edit_steps: CREATE INDEX edit_steps_batch ON edit_steps(batch_id, position)
 index folder_exclusions_folder on folder_exclusions: CREATE INDEX folder_exclusions_folder ON folder_exclusions(folder_id)
 index lyrics_batch_todo on lyrics_batch: CREATE INDEX lyrics_batch_todo ON lyrics_batch(seq) WHERE kind IS NULL
 index playlist_items_track on playlist_items: CREATE INDEX playlist_items_track ON playlist_items(track_id)
+index plays_from on plays: CREATE UNIQUE INDEX plays_from ON plays(track_id, started_at, origin) WHERE origin IS NOT NULL
 index plays_track on plays: CREATE INDEX plays_track ON plays(track_id)
+index skips_from on skips: CREATE UNIQUE INDEX skips_from ON skips(track_id, at, origin) WHERE origin IS NOT NULL
+index skips_track on skips: CREATE INDEX skips_track ON skips(track_id)
 index tracks_album on tracks: CREATE INDEX tracks_album ON tracks(album_id)
 index tracks_folder on tracks: CREATE INDEX tracks_folder ON tracks(folder_id)
 index tracks_status on tracks: CREATE INDEX tracks_status ON tracks(status)
@@ -13,6 +16,7 @@ table covers on covers: CREATE TABLE covers ( id INTEGER PRIMARY KEY, hash TEXT 
 table download_queue on download_queue: CREATE TABLE download_queue ( id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT NOT NULL, title TEXT NOT NULL, format TEXT NOT NULL, folder TEXT NOT NULL, added_at INTEGER NOT NULL )
 table edit_batches on edit_batches: CREATE TABLE edit_batches ( id INTEGER PRIMARY KEY, note TEXT NOT NULL, -- what the run was scope TEXT, -- the folder it was held to created_at INTEGER NOT NULL, undone_at INTEGER -- when it was taken back, if ever )
 table edit_steps on edit_steps: CREATE TABLE "edit_steps" ( id INTEGER PRIMARY KEY, batch_id INTEGER NOT NULL REFERENCES edit_batches(id) ON DELETE CASCADE, position INTEGER NOT NULL, track_id INTEGER NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('override', 'tag', 'move', 'cover')), field TEXT, -- for 'override' and 'tag' before TEXT, -- what was there; NULL means nothing after TEXT -- what was put there )
+table features on features: CREATE TABLE features ( track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE, version INTEGER NOT NULL, -- of the measures; older ones are redone tempo_bpm REAL, -- NULL: no beat to find loudness_db REAL, -- NULL: the file could not be read brightness_hz REAL, dynamics_db REAL, analyzed_at INTEGER NOT NULL )
 table folder_exclusions on folder_exclusions: CREATE TABLE folder_exclusions ( id INTEGER PRIMARY KEY, folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE, path TEXT NOT NULL UNIQUE, added_at INTEGER NOT NULL )
 table folders on folders: CREATE TABLE folders ( id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, added_at INTEGER NOT NULL )
 table hidden_copies on hidden_copies: CREATE TABLE hidden_copies ( path TEXT PRIMARY KEY, folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE, mtime INTEGER NOT NULL, size INTEGER NOT NULL, title TEXT, artist TEXT, album TEXT, duration_ms INTEGER )
@@ -21,8 +25,9 @@ table lyrics_batch on lyrics_batch: CREATE TABLE lyrics_batch ( track_id INTEGER
 table overrides on overrides: CREATE TABLE overrides ( track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, field TEXT NOT NULL, value TEXT, unwritten INTEGER NOT NULL DEFAULT 1, -- not yet written to the file PRIMARY KEY (track_id, field) )
 table playlist_items on playlist_items: CREATE TABLE playlist_items ( playlist_id INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE, position INTEGER NOT NULL, track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, PRIMARY KEY (playlist_id, position) )
 table playlists on playlists: CREATE TABLE playlists ( id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('manual', 'smart')), rules TEXT, -- JSON, smart playlists only created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL )
-table plays on plays: CREATE TABLE plays ( id INTEGER PRIMARY KEY, track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, started_at INTEGER NOT NULL, listened_ms INTEGER NOT NULL )
+table plays on plays: CREATE TABLE plays ( id INTEGER PRIMARY KEY, track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, started_at INTEGER NOT NULL, listened_ms INTEGER NOT NULL , origin TEXT)
 table settings on settings: CREATE TABLE settings ( key TEXT PRIMARY KEY, value TEXT NOT NULL -- JSON )
+table skips on skips: CREATE TABLE skips ( id INTEGER PRIMARY KEY, track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, at INTEGER NOT NULL, origin TEXT )
 table stats on stats: CREATE TABLE stats ( track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE, play_count INTEGER NOT NULL DEFAULT 0, skip_count INTEGER NOT NULL DEFAULT 0, last_played INTEGER, rating INTEGER NOT NULL DEFAULT 0 CHECK (rating BETWEEN 0 AND 5) , rating_at INTEGER)
 table sync_devices on sync_devices: CREATE TABLE sync_devices ( id TEXT PRIMARY KEY, -- chosen at pairing, random hex name TEXT NOT NULL, key TEXT NOT NULL, -- the shared key, hex paired_at INTEGER NOT NULL, last_sync INTEGER, last_batch TEXT -- the last statistics batch applied )
 table sync_files on sync_files: CREATE TABLE sync_files ( rel_path TEXT PRIMARY KEY, -- below the sync folder, '/' between parts local_path TEXT NOT NULL, -- where it is on the phone size INTEGER NOT NULL, -- as the laptop had it mtime INTEGER NOT NULL, remote_id INTEGER UNIQUE, -- the track's id on the laptop; NULL for a cover image or .lrc plays_base INTEGER NOT NULL DEFAULT 0, -- the play count the laptop already knows about skips_base INTEGER NOT NULL DEFAULT 0 )

@@ -1310,6 +1310,14 @@ export interface VideoFolders {
 	others: string[];
 }
 export const phoneVideoFolders = () => call<VideoFolders>('phone_video_folders');
+
+/** How many songs have been measured for taste and mood (M19). */
+export interface FeaturesProgress {
+	done: number;
+	total: number;
+}
+
+export const featuresProgress = () => call<FeaturesProgress>('features_progress');
 export const phoneVideoFolderSet = (folder: string, read: boolean) =>
 	call<VideoFolders>('phone_video_folder_set', { folder, read });
 

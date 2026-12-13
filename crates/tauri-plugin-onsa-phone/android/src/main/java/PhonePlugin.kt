@@ -26,6 +26,7 @@ import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.BatteryManager
 import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.Settings
@@ -348,6 +349,13 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
   fun batterySaver(invoke: Invoke) {
     val power = activity.getSystemService(Context.POWER_SERVICE) as PowerManager
     invoke.resolve(JSObject().apply { put("on", power.isPowerSaveMode) })
+  }
+
+  /** Whether the phone is charging, when songs of its own get measured (M19). */
+  @Command
+  fun charging(invoke: Invoke) {
+    val battery = activity.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+    invoke.resolve(JSObject().apply { put("on", battery.isCharging) })
   }
 
   @Command

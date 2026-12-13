@@ -685,6 +685,12 @@ impl<H: Host> Player<H> {
         let _ = ignore_no_output(self.shared.apply_playback());
     }
 
+    /// Whether power is being saved now, by the listener's choice or the
+    /// system's battery saver.
+    pub fn saving_power(&self) -> bool {
+        lock(&self.shared.state).saving()
+    }
+
     /// Says what the interface has on screen. Analysis costs nothing while
     /// nothing shows it (SPEC §4.4).
     pub fn watch(&self, watching: Watching) {

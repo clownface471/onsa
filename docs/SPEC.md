@@ -683,7 +683,7 @@ Keputusan pemilik proyek 2026-12-12 (rincian dan hasil uji awal di `docs/DECISIO
 Keputusan pemilik proyek 2026-12-12 (DECISIONS). Dikerjakan sesudah pemilik proyek bilang lanjut.
 
 - **Sinyal**: jumlah putar dan skip, rating, terakhir diputar, jam dan hari diputar, diputar sampai habis atau tidak, lagu yang sering diputar berurutan, lagu baru, genre dan artis, dan ciri suara. Skip disimpan sebagai riwayat bertanggal.
-- **Ciri suara**: tempo, energi/kekerasan, terang-gelap (spectral centroid), dan dinamika, dari beberapa potongan per lagu, dianalisis di latar dengan prioritas rendah dan berhenti saat hemat daya. Tanpa model AI.
+- **Ciri suara**: tempo, energi/kekerasan, terang-gelap (spectral centroid), dan dinamika, dari beberapa potongan per lagu, dianalisis di latar dengan prioritas rendah dan berhenti saat hemat daya. Tanpa model AI. Rinciannya (tiga potongan 30 detik, kerja ±25% waktu, versi ukuran) di DECISIONS 2026-12-13.
 - **Mood**: analisis menaruh lagu di peta ("tenang ↔ bersemangat", "gelap ↔ terang"); kelompok diberi nama netral dari petanya ("Tenang · gelap") sampai pendengar memberi label, lalu Onsa menyarankan label yang sama untuk lagu yang mirip dan belajar dari koreksi.
 - **Tampil**: halaman **Untukmu** (baris "Jam segini biasanya", "Favorit yang lama tak didengar", "Baru dan belum diputar", satu baris per mood) dan **"Lanjutkan dari lagu ini"** di menu lagu. Setiap saran diberi alasan singkat. Halaman tampil sejak awal, dengan catatan bahwa sarannya makin akurat.
 - **HP**: ciri suara dianalisis di laptop dan ikut sinkron per lagu; penilaian saran dihitung di tiap perangkat; riwayat putar dan skip dikirim dua arah sebagai selisih; lagu yang hanya ada di HP dianalisis di HP saat mengisi daya.

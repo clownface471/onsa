@@ -15,6 +15,7 @@ mod dto;
 mod editor;
 mod error;
 mod events;
+mod features;
 mod folders;
 mod library;
 mod logging;
@@ -204,6 +205,7 @@ pub fn run() -> Result<()> {
             programs::program_pick,
             #[cfg(desktop)]
             programs::program_open_page,
+            features::features_progress,
             online::match_state,
             online::match_start,
             online::match_stop,
@@ -450,6 +452,8 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     app.manage(library);
     app.manage(player);
     power::start(app.handle());
+    // What each song sounds like, for taste and mood (M19).
+    features::start(app.handle());
     #[cfg(desktop)]
     app.manage(WindowMode::default());
     app.manage(sleep::SleepTimer::default());

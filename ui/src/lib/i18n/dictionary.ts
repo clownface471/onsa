@@ -419,6 +419,12 @@ const id = {
 	'librarySettings.movedDialog': 'Di mana folder ini sekarang?',
 	'librarySettings.movedWhat':
 		'Kalau foldernya kamu pindah atau huruf drive-nya berubah, pakai "Folder ini pindah…". Jumlah putar, playlist, dan editan yang belum ditulis ikut pindah bersama lagunya.',
+	'features.title': 'Ciri suara',
+	'features.progress': '{done} dari {total} lagu sudah diukur',
+	'features.what':
+		'Onsa mengukur tempo, energi, terang-gelap, dan dinamika tiap lagu di latar, pelan-pelan supaya pemutaran tidak terganggu, dan berhenti saat menghemat daya. Hasilnya dipakai untuk saran dan mood.',
+	'features.whatPhone':
+		'Lagu dari laptop membawa ukurannya sendiri. Lagu milik HP diukur di latar hanya saat HP mengisi daya dan tidak menghemat daya.',
 	'librarySettings.excluded': 'Subfolder yang tidak dipindai',
 	'librarySettings.excludedWhat':
 		'Untuk folder sampel, berkas kerja, atau apa pun yang bukan musik yang mau didengarkan. Berkasnya tetap ada di disk; Onsa hanya berhenti melihat ke sana.',
@@ -1900,6 +1906,12 @@ const en: Record<MessageKey, string> = {
 	'librarySettings.movedDialog': 'Where is this folder now?',
 	'librarySettings.movedWhat':
 		'If you moved the folder, or its drive letter changed, use "This folder moved…". Play counts, playlists and edits not yet written to the files all move with the songs.',
+	'features.title': 'How songs sound',
+	'features.progress': '{done} of {total} songs measured',
+	'features.what':
+		"Onsa measures each song's tempo, energy, brightness and dynamics in the background, slowly so playback is not disturbed, and stops while saving power. The results feed suggestions and moods.",
+	'features.whatPhone':
+		"Songs from the laptop bring their measures with them. The phone's own songs are measured in the background only while it charges and is not saving power.",
 	'librarySettings.excluded': 'Subfolders left out of scanning',
 	'librarySettings.excludedWhat':
 		'For sample folders, working files, or anything that is not music you want to listen to. The files stay on disk; Onsa simply stops looking there.',

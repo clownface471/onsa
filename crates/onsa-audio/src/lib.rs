@@ -15,6 +15,7 @@ pub mod dsp;
 mod engine;
 mod error;
 mod fade;
+pub mod features;
 mod lane;
 mod mp4;
 mod opus;
@@ -35,6 +36,7 @@ pub use engine::{
 };
 pub use error::{Error, Result};
 pub use fade::{CrossfadeCurve, MICRO_FADE_SECONDS};
+pub use features::{analyze_file, SoundFeatures, FEATURES_VERSION};
 pub use output::device::{list_devices, DeviceChoice, DeviceFault, DeviceInfo, OutputRate};
 pub use output::offline::OfflineSink;
 pub use resample::{ResamplerQuality, StreamResampler};

@@ -1,4 +1,4 @@
-// Commands the interface may call (169 registered in lib.rs), with the
+// Commands the interface may call (170 registered in lib.rs), with the
 // arguments it sends and what they answer. Arguments Tauri fills in
 // itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
 acoustid_test()->Result<KeyTest,ErrorCode>
@@ -22,6 +22,7 @@ download_stop()->Result<QueueDto,ErrorCode>
 edit_history(limit:usize)->Result<Vec<BatchDto>,ErrorCode>
 edit_undo(batch:i64)->Result<UndoDto,ErrorCode>
 eq_curve(dsp:DspPrefs)->CurveDto
+features_progress()->Result<FeaturesProgressDto,ErrorCode>
 files_delete(tracks:Vec<i64>)->Result<DeleteDto,ErrorCode>
 files_delete_allowed(folder:String)->Result<KeptDto,ErrorCode>
 folders_pick(title:String)->Result<Option<String>,ErrorCode>

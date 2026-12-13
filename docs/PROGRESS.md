@@ -3346,3 +3346,21 @@ Tertunda: belum diuji di HP sungguhan.
   - `onsa-1.9.0-android-arm64.apk` `74e5eee0e3f2dfc6259f6d02bb7bc84491857825149d5e2b0281bc53eea06d2e`
 - GitHub Release `v1.9.0` dibuat sebagai **draf** dengan target `af08ca4` dan ketujuh berkas itu.
   Belum ada tag; M19 menunggu pemilik proyek bilang lanjut.
+
+## 2026-12-13 · M19 bagian 1: ciri suara diukur dan disimpan
+
+- Sebelum mulai: emulator dimatikan dan kamera belakang AVD `onsa-api34` dikembalikan ke `emulated`.
+  Cara uji QR dengan kamera virtual dicatat di `docs/uji-hp.md` (bagian 1b).
+- `onsa-audio::features`: tempo, kekerasan, terang-gelap, dinamika dari tiga potongan. Tes dengan
+  sinyal buatan: klik 90/120/140 BPM terbaca ±3 BPM; nada datar tanpa tempo; derau lebih terang dari
+  nada rendah; beda level 24 dB terbaca; dinamika naik pada lagu pelan-lalu-keras; berkas WAV dengan
+  nama Jepang dibaca per potongan dan bisa dihentikan.
+- Migrasi 12: tabel `features`, `skips` (skip bertanggal), kolom `plays.origin`.
+- Pekerja latar `src-tauri/src/features.rs` (desktop dan HP), perintah `features_progress`, dan
+  baris "Ciri suara: X dari Y lagu sudah diukur" di Pengaturan → Library.
+- Ukuran ikut sinkron ke HP; HP tidak mengukur ulang kiriman laptop (tes `onsa-core/tests/sync.rs`).
+- Uji desktop (build uji, profil baru, enam lagu buatan di folder `音楽 テスト`): keenamnya terukur
+  dalam ±20 detik. Tempo 89,9 / 128,6 / 139,7 / 99,9 BPM untuk lagu 90 / 128 / 140 / 100 BPM;
+  dengung tanpa ketukan dan lagu sunyi tanpa tempo; lagu sunyi dicatat tak terbaca; dinamika lagu
+  pelan-lalu-keras 27,4 dB, yang lain 3–9 dB; terang 7570 Hz untuk lagu berderau, 151 Hz untuk
+  dengung rendah.
