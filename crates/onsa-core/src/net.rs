@@ -190,8 +190,6 @@ impl RateLimit {
 }
 
 /// MusicBrainz: one request a second, as its own rules ask (SPEC §8).
-// Waiting for the lookups it holds back, which land next.
-#[allow(dead_code)]
 pub static MUSICBRAINZ: RateLimit = RateLimit::new(Duration::from_millis(1000));
 /// AcoustID: three requests a second, as its documentation asks.
 pub static ACOUSTID: RateLimit = RateLimit::new(Duration::from_millis(334));

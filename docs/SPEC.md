@@ -501,6 +501,30 @@ Fitur khas Onsa: rona spektrum (dan elemen lain yang dipilih tema) bergeser meng
 - Tidak ada telemetri. Akses jaringan hanya terjadi untuk fitur yang pengguna nyalakan: LRCLIB, Last.fm, MusicBrainz, dan unduhan binary/yt-dlp. Setiap fitur jaringan bisa dimatikan.
 - CSP Tauri dibuat ketat. Frontend tidak memuat sumber daya dari internet, termasuk font.
 
+## Status (2026-12-13)
+
+**Pengembangan v1 utuh selesai di v1.10.0** (M19 terakhir). Status: **menunggu uji HP** sungguhan
+oleh pemilik proyek (`docs/uji-hp.md`). Lisensi proyek: **ditahan, keputusan pemilik** (§16).
+
+### Nanti
+
+Sengaja ditunda; satu baris per hal, belum ada rencana.
+
+- Lirik per kata lewat Whisper.
+- Playlist otomatis / antrean yang mengisi sendiri dari saran Untukmu.
+- Bingkai video per tema.
+- Jendela video melayang.
+- Scrobble Last.fm (M9).
+- Model AI untuk mood (sekarang tanpa model, dari ciri suara dan label).
+- Uji Linux di layar sungguhan (sejauh ini lewat CI dan WSLg).
+- Folder pintar (§6.5) dan ekspor playlist saat keluar.
+- Halaman Tentang dengan daftar lisensi pihak ketiga (sisa M12).
+- Memisahkan artis kolaborasi menjadi beberapa artis.
+- WebM Opus gapless sampai ujung (selisih ≤ 20 ms).
+- Inset bawah bilah gestur Android bila WebView HP tidak melaporkannya.
+- Fitur nanti di §17.5 (recap, kenali lagu lewat mikrofon, tempo/nada, widget, terjemahan lirik, chord).
+- Distribusi tambahan (Flatpak, AUR, winget), EBU R128, ListenBrainz (§16).
+
 ---
 
 ## 15. Milestone

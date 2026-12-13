@@ -3409,3 +3409,10 @@ Tertunda: belum diuji di HP sungguhan.
   `.deb` dan `.AppImage`.
 - Draf "Onsa v1.10.0" dengan 7 berkas, catatan dari `docs/rilis/v1.10.0.md`. Belum ada tag
   `v1.10.0` di remote (diperiksa `git ls-remote`); belum diterbitkan.
+
+## 2026-12-13 · Pengembangan v1 utuh selesai (v1.10.0): menunggu uji HP
+
+- Status dan daftar "Nanti" ada di awal `docs/SPEC.md`. Lisensi: ditahan, keputusan pemilik.
+- Pembersihan: branch `wip/2026-11-29` (hanya berisi `.claude/launch.json`) dihapus lokal dan di
+  GitHub; branch `porto-manifes` dibiarkan karena dibaca portofolio. Penanda `dead_code` usang
+  di `MUSICBRAINZ` dihapus.
