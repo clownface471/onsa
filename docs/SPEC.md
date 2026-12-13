@@ -524,6 +524,9 @@ Sengaja ditunda; satu baris per hal, belum ada rencana.
 - Inset bawah bilah gestur Android bila WebView HP tidak melaporkannya.
 - Fitur nanti di §17.5 (recap, kenali lagu lewat mikrofon, tempo/nada, widget, terjemahan lirik, chord).
 - Distribusi tambahan (Flatpak, AUR, winget), EBU R128, ListenBrainz (§16).
+- `zip` 7 → 9: advisorinya (RUSTSEC-2026-0367…0548) tidak terjangkau; Onsa tidak memakai `extract()`, `ZipStreamReader`, AES, atau decoder lama, dan menolak symlink sendiri.
+- SvelteKit 2 → 3: advisorinya khusus server (form action, fungsi remote, header cache prerender, `cookie`); Onsa memakai adapter statis tanpa server.
+- `.webm` yang hanya berisi audio dianggap video: pengambilan thumbnail gagal dan menulis satu peringatan di log, tanpa akibat lain.
 
 ---
 

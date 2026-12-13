@@ -3445,3 +3445,18 @@ Tertunda: belum diuji di HP sungguhan.
     `trash`), `derivative` dan `zbus_names`/`zvariant` (lewat `souvlaki` → `zbus` 3), `paste`
     (lewat `lofty`), `proc-macro-error` (lewat GTK 0.18 milik Tauri).
   - `cargo deny check licenses`, `bans`, `sources`: lolos.
+
+## 2026-12-13 · rusqlite 0.41 (SQLite yang ditambal) dan draf v1.10.1
+
+- `rusqlite` 0.40 → 0.41.1 (`libsqlite3-sys` 0.39.1), langkah terkecil yang menutup
+  RUSTSEC-2026-0459. Tidak ada perubahan kode; clippy bersih.
+- **Uji migrasi dengan salinan library laptop pemilik** (database + WAL, disalin; aslinya tidak
+  disentuh; skema 10, 477 lagu): dibuka build v1.10.0 → skema 13 (478 lagu, 71 album), lalu
+  dibuka build baru → `integrity_check` ok, angka sama, Untukmu dan pengukuran jalan. Salinan
+  skema 10 yang dibuka langsung build baru: migrasi 11, 12, 13 tercatat di log, `integrity_check` ok.
+- Uji emulator (APK debug x86_64, data HP lama di skema 13): dipasangkan dengan build uji laptop
+  berisi enam lagu buatan; 6 lagu terkirim, nama mood laptop sampai di HP, nama mood yang diganti
+  di HP sampai di laptop. Emulator dimatikan sesudahnya.
+- Temuan di luar perubahan ini (sudah ada di v1.10.0, dicatat di "Nanti"): `.webm` berisi audio
+  saja dianggap video, jadi thumbnail-nya gagal dengan satu peringatan di log.
+- `zip` 9 dan SvelteKit 3 dibiarkan atas keputusan pemilik; alasannya di "Nanti".

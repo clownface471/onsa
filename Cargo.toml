@@ -55,7 +55,7 @@ notify-debouncer-full = "0.7"
 # OpenSSL. Blocking, because every network call in Onsa happens on a worker
 # thread already.
 reqwest = { version = "0.13", features = ["blocking", "json", "gzip", "query"] }
-rusqlite = { version = "0.40", features = ["bundled", "functions"] }
+rusqlite = { version = "0.41", features = ["bundled", "functions"] }
 sha2 = "0.10"
 rubato = "5"
 # libopus built from its bundled source with CMake and linked statically
