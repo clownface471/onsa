@@ -3401,3 +3401,11 @@ Tertunda: belum diuji di HP sungguhan.
 - Arah sebaliknya: "Batalkan" di HP (lagu id 35) sampai di laptop sebagai lagu 6, nonaktif.
 - Halaman Untukmu di layar HP tampil rapi (tangkapan layar diperiksa). Emulator dimatikan
   sesudahnya.
+
+## 2026-12-13 · Draf rilis v1.10.0 (M19)
+
+- Versi 1.10.0 (commit `2a23d0b`), build rilis CI 49058489889 lulus di Windows, Linux, dan Android.
+- sha256 Windows dan Android cocok dengan berkas yang diunduh; `linux-sha256.txt` dihitung dari
+  `.deb` dan `.AppImage`.
+- Draf "Onsa v1.10.0" dengan 7 berkas, catatan dari `docs/rilis/v1.10.0.md`. Belum ada tag
+  `v1.10.0` di remote (diperiksa `git ls-remote`); belum diterbitkan.
