@@ -79,6 +79,11 @@ punya tampilan Grid dengan preview, dan video bisa ikut sinkron ke HP lewat sake
 HP bisa dipasangkan dengan memindai kode QR laptop tanpa kunci lewat Wi-Fi, dan video musik yang
 sudah ada di folder Music/Download HP (plus folder pilihan) masuk library dengan thumbnail.
 
+**v1.10.0** menambah halaman **Untukmu**: saran lagu dengan alasan singkat, dihitung di perangkat
+dari riwayat dengar dan dari ciri suara tiap lagu (diukur di latar belakang, tanpa layanan luar),
+rak per mood yang bisa diberi nama, koreksi yang bisa dibatalkan, dan "Lanjutkan dari lagu ini".
+Riwayat dan koreksi ikut sinkron ke HP dua arah.
+
 Garis berikutnya ada di [`docs/SPEC.md`](docs/SPEC.md) §15 dan
 [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
@@ -92,15 +97,15 @@ belum dirilis bisa diambil dari artifact **onsa-linux-packages** di jalannya CI 
 **.deb** (Debian, Ubuntu, dan turunannya) — `apt` yang mengurus dependensinya:
 
 ```sh
-sudo apt install ./Onsa_1.9.0_amd64.deb
+sudo apt install ./Onsa_1.10.0_amd64.deb
 onsa
 ```
 
 **AppImage** — satu berkas, jalan di tempatnya diletakkan:
 
 ```sh
-chmod +x Onsa_1.9.0_amd64.AppImage
-./Onsa_1.9.0_amd64.AppImage
+chmod +x Onsa_1.10.0_amd64.AppImage
+./Onsa_1.10.0_amd64.AppImage
 ```
 
 AppImage butuh FUSE untuk memasang dirinya sendiri. Di sistem yang tidak punya (`libfuse2`
@@ -131,7 +136,7 @@ lalu di dalam Ubuntu-nya:
 
 ```sh
 sudo apt update
-sudo apt install ./Onsa_1.9.0_amd64.deb
+sudo apt install ./Onsa_1.10.0_amd64.deb
 onsa
 ```
 
