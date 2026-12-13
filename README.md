@@ -75,6 +75,10 @@ dan thumbnail 16:9 bisa disimpan di sebelah lagu (diunduh bersama lagu atau meny
 "Unduh video"), gambarnya mengikuti jam mesin audio tanpa mengubah jalur suara, halaman Lagu
 punya tampilan Grid dengan preview, dan video bisa ikut sinkron ke HP lewat sakelar.
 
+**v1.9.0** berisi tiga sisa kecil: jumlah lagu yang dilewati dicatat (dan ikut sinkron),
+HP bisa dipasangkan dengan memindai kode QR laptop tanpa kunci lewat Wi-Fi, dan video musik yang
+sudah ada di folder Music/Download HP (plus folder pilihan) masuk library dengan thumbnail.
+
 Garis berikutnya ada di [`docs/SPEC.md`](docs/SPEC.md) §15 dan
 [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
@@ -88,15 +92,15 @@ belum dirilis bisa diambil dari artifact **onsa-linux-packages** di jalannya CI 
 **.deb** (Debian, Ubuntu, dan turunannya) — `apt` yang mengurus dependensinya:
 
 ```sh
-sudo apt install ./Onsa_1.8.0_amd64.deb
+sudo apt install ./Onsa_1.9.0_amd64.deb
 onsa
 ```
 
 **AppImage** — satu berkas, jalan di tempatnya diletakkan:
 
 ```sh
-chmod +x Onsa_1.8.0_amd64.AppImage
-./Onsa_1.8.0_amd64.AppImage
+chmod +x Onsa_1.9.0_amd64.AppImage
+./Onsa_1.9.0_amd64.AppImage
 ```
 
 AppImage butuh FUSE untuk memasang dirinya sendiri. Di sistem yang tidak punya (`libfuse2`
@@ -127,7 +131,7 @@ lalu di dalam Ubuntu-nya:
 
 ```sh
 sudo apt update
-sudo apt install ./Onsa_1.8.0_amd64.deb
+sudo apt install ./Onsa_1.9.0_amd64.deb
 onsa
 ```
 

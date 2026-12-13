@@ -3316,7 +3316,7 @@ Tertunda: belum diuji di HP sungguhan.
     dari QR. Batal di kamera tidak mengubah apa pun; QR yang kodenya sudah kedaluwarsa ditolak.
   - Laptop uji (build `test-harness`): QR tampil gelap di atas terang di tema gelap.
   - Kamera HP sungguhan dan dialog izin kamera: `docs/uji-hp.md` bagian 1b.
-- **1c Video dari HP**: lihat commit 1c. MediaStore video di `Music/`, `Download/`, dan folder
+- **1c Video dari HP**: `d1d20dd`. MediaStore video di `Music/`, `Download/`, dan folder
   tambahan; frame 30% lewat `MediaMetadataRetriever` ke `covers/frames/`; melepas folder
   mengeluarkan videonya dari library (DECISIONS 2026-12-12 "Video musik dari HP").
   - Tes: `onsa-library/tests/video.rs::a_phone_music_video_gets_its_frame_from_the_cache`
