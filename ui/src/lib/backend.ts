@@ -455,11 +455,6 @@ export class BackendError extends Error {
 	}
 }
 
-/** Whether the interface is running inside the Onsa window. */
-export function hasBackend(): boolean {
-	return isTauri();
-}
-
 /** The error codes the backend can send, mapped to dictionary keys. */
 const ERROR_KEYS: Record<string, MessageKey> = {
 	theme_not_found: 'error.theme_not_found',
@@ -526,7 +521,6 @@ export const startupOpenFolder = () => call<void>('startup_open_folder');
 export const appInfo = () => call<AppInfo>('app_info');
 export const appState = () => call<AppState>('app_state');
 export const themeList = () => call<Theme[]>('theme_list');
-export const themeGet = (id: string) => call<Theme>('theme_get', { id });
 export const setTheme = (id: string) => call<void>('set_theme', { id });
 export const setLocaleSetting = (locale: string) => call<void>('set_locale', { locale });
 export const logOpenFolder = () => call<void>('log_open_folder');
@@ -1034,7 +1028,6 @@ export const tidyApplyCovers = (note: string, picks: CoverPick[]) =>
 // Playlists ----------------------------------------------------------------
 
 export const playlists = () => call<Playlist[]>('playlist_list');
-export const playlistGet = (id: number) => call<Playlist | null>('playlist_get', { id });
 export const playlistTracks = (id: number) => call<Track[]>('playlist_tracks', { id });
 export const playlistCreate = (name: string, rules: Rules | null = null) =>
 	call<number>('playlist_create', { name, rules });
@@ -1111,8 +1104,6 @@ export interface TypedField {
 export const trackFields = (trackId: number) => call<TrackFields>('track_fields', { trackId });
 export const trackRate = (trackId: number, rating: number) =>
 	call<void>('track_rate', { trackId, rating });
-export const trackPreview = (trackId: number, fields: TypedField[]) =>
-	call<TidySummary>('track_preview', { trackId, fields });
 export const trackApply = (note: string, trackId: number, fields: TypedField[]) =>
 	call<TidyReport>('track_apply', { note, trackId, fields });
 export const trackWrite = (note: string, trackId: number) =>

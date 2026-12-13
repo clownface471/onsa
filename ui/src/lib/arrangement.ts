@@ -133,10 +133,3 @@ export function arrangementFor(
 	return STANDARD[choice === 'signature' ? 'classic' : choice];
 }
 
-/**
- * What a theme's layout looks like when the theme is worn in a standard
- * preset: none of it. The theme keeps its look — colours, fonts, material
- * — but the arrangement is the preset's (SPEC M16). This is here so that
- * statement is something a test can hold.
- */
-export const standardArrangement = (preset: Preset): Arrangement => STANDARD[preset];

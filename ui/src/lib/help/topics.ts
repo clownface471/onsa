@@ -441,5 +441,3 @@ export function topicFor(view: View, searching: boolean): HelpTopic | undefined 
 	return byId.get(view.kind);
 }
 
-/** The pages the help page lists, in the order the navigation has them. */
-export const CONTENTS: string[] = TOPICS.map((entry) => entry.id);

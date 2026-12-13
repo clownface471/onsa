@@ -52,16 +52,6 @@ export function rememberPlace(view: ListView, place: ListPlace): void {
 	}, SETTLE);
 }
 
-/** Forgets where a list was, for a position that no longer means anything. */
-export function forgetPlace(view: ListView): void {
-	delete live[view];
-	const places = { ...(settings.value?.display.places ?? {}) };
-	if (view in places) {
-		delete places[view];
-		void updateDisplay({ places });
-	}
-}
-
 /**
  * The count of times somebody has asked to be shown the playing track.
  *

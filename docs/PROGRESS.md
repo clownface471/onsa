@@ -384,7 +384,7 @@ Dijalankan pada build rilis portable di Windows 11, dikendalikan lewat port debu
 ### Tertunda / belum diverifikasi
 
 - **Linux**: dialog pemilih file, ikon tray, drag-and-drop, dan uji dengar lewat aplikasi belum dicoba. Uji cabut/colok perangkat di Linux tetap menunggu M12.
-- **Uji dengar oleh pemilik proyek** untuk fitur baru (langkahnya ada di `docs/UJI-M4.md`), terutama mengubah antrean saat lagu berjalan, repeat satu lagu, sleep timer, tombol media, dan tray.
+- **Uji dengar oleh pemilik proyek** untuk fitur baru (langkahnya ada di `docs/arsip/UJI-M4.md`), terutama mengubah antrean saat lagu berjalan, repeat satu lagu, sleep timer, tombol media, dan tray.
 - **Repeat satu lagu tidak memancarkan event "lagu dimulai" baru**; kalau M9 (scrobble) butuh batas pemutaran, mesin perlu penanda pemutaran keberapa (lihat DECISIONS).
 - **Asosiasi file** baru terdaftar lewat installer (M12).
 - Visualizer, warna nada, dan mode hemat daya ada di M5. Lirik di M8. Playlist, termasuk menyimpan antrean sebagai playlist, ada di M6. Pengaturan pintasan keyboard menyusul.
@@ -454,7 +454,7 @@ Dijalankan pada build rilis portable di Windows 11 dengan library 620 lagu, dike
 ### Tertunda / belum diverifikasi
 
 - **Linux**: visualizer dan warna nada belum dicoba lewat WSLg.
-- **Uji dengar dan uji pandang oleh pemilik proyek** (langkahnya di `docs/UJI-M5.md`).
+- **Uji dengar dan uji pandang oleh pemilik proyek** (langkahnya di `docs/arsip/UJI-M5.md`).
 - **Penyempurnaan mode hemat daya** ada di M11, termasuk mengikuti keadaan baterai sistem.
 - Warna nada baru menyentuh elemen yang disebut tema; ketiga tema bawaan menyebut spektrum saja.
 
@@ -560,7 +560,7 @@ Ketahuan saat memverifikasi M6, bukan dilaporkan. Sesi disimpan saat jendela keh
 ### Tertunda / belum diverifikasi
 
 - **Linux**: halaman playlist dan dialog file belum dicoba lewat WSLg.
-- **Uji coba oleh pemilik proyek** (langkahnya di `docs/UJI-M6.md`).
+- **Uji coba oleh pemilik proyek** (langkahnya di `docs/arsip/UJI-M6.md`).
 - Playlist belum bisa **ditarik-lepas dari daftar lagu**; menambahkan lewat klik kanan sudah ada, satu album atau satu artis sekaligus belum.
 - Daftar playlist belum muncul **di dalam sidebar**; sidebar baru punya satu pintu masuk ke halamannya.
 - **Folder pintar** (SPEC §6.5) dan ekspor playlist **saat keluar** belum dikerjakan.
@@ -3416,3 +3416,32 @@ Tertunda: belum diuji di HP sungguhan.
 - Pembersihan: branch `wip/2026-11-29` (hanya berisi `.claude/launch.json`) dihapus lokal dan di
   GitHub; branch `porto-manifes` dibiarkan karena dibaca portofolio. Penanda `dead_code` usang
   di `MUSICBRAINZ` dihapus.
+
+## 2026-12-13 · Pembersihan pasca-pengembangan (lanjutan)
+
+- Alat uji yang masih berguna untuk sesi HP dipindah ke `tools/` (pembuat lagu uji, klien port
+  debugging, poster QR, pemutar kamera virtual emulator lewat gRPC), dengan `tools/README.md`.
+  Folder sementara di luar repo (unduhan rilis 1.8.0/1.9.0/1.10.0, profil dan skrip uji M18/M19,
+  gambar QR) dihapus atas persetujuan pemilik proyek.
+- Tujuh ekspor frontend yang tidak dipakai dihapus. `docs/UJI-M4.md`, `UJI-M5.md`, dan `UJI-M6.md`
+  pindah ke `docs/arsip/`.
+- README ditulis ulang (deskripsi, fitur utama, pemasangan Windows/Linux/APK, catatan GStreamer);
+  `docs/uji-hp.md` menjadi satu urutan: pasang, sinkron & QR, latar & layar kunci, DAC Bunny,
+  video, Untukmu.
+- **Audit dependensi** (`cargo deny check`, `npm audit`; `cargo audit` tidak terpasang, dan
+  `cargo deny` membaca basis data RustSec yang sama):
+  - Diperbarui dalam versi yang kompatibel: `rustls` 0.23.49, `rustls-webpki` 0.103.17,
+    `serde_json` 1.0.157, `url` 2.5.9, `cookie` 0.18.4; di UI `@sveltejs/kit` 2.70.4, `vite` 8.4.2,
+    `devalue` 5.9.4, `source-map-js` 1.3.0, `@sveltejs/adapter-static` 3.0.11 (`npm audit fix`
+    tanpa `--force`).
+  - **Menunggu keputusan pemilik** (butuh versi mayor):
+    - `zip` 7 → 9 (sembilan advisori). Semuanya tentang `extract()`, `ZipStreamReader`, AES, atau
+      decoder lama; Onsa tidak memakai satu pun (membongkar sendiri per entri, menolak symlink,
+      memeriksa path, hanya fitur `deflate`), dan arsipnya hanya dari rilis resmi dengan checksum.
+    - `rusqlite` 0.40 → versi yang membawa `libsqlite3-sys` ≥ 0.39 (CVE SQLite, RUSTSEC-2026-0459).
+    - `@sveltejs/kit` 2 → 3 (form action, fungsi remote, header cache prerender, `cookie` < 0.7).
+      Onsa memakai adapter statis tanpa server, jadi jalur itu tidak ada di aplikasi.
+  - Tidak dirawat lagi, tanpa pengganti langsung (dicatat saja): `audiopus_sys`, `chrono` (lewat
+    `trash`), `derivative` dan `zbus_names`/`zvariant` (lewat `souvlaki` → `zbus` 3), `paste`
+    (lewat `lofty`), `proc-macro-error` (lewat GTK 0.18 milik Tauri).
+  - `cargo deny check licenses`, `bans`, `sources`: lolos.
