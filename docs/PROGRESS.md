@@ -3331,3 +3331,18 @@ Tertunda: belum diuji di HP sungguhan.
     - Salinan HP "Me at the zoo" dengan durasi yang sama disembunyikan, yang tampil kiriman laptop.
     - Thumbnail frame dibuat untuk tiap video HP; tidak ada berkas ditulis di folder HP.
     - MV dari Music/ diputar di Now Playing dengan gambar (640×360) dan suara lewat mesin Onsa.
+
+## 2026-12-13 · v1.9.0: draf rilis, belum diterbitkan
+
+- Versi 1.9.0 (Bagian 1: skip, pairing QR, video dari HP) di `Cargo.toml`, `Cargo.lock`,
+  `tauri.conf.json`, `ui/package.json`, `ui/package-lock.json`, dan README; catatan rilis di
+  `docs/rilis/v1.9.0.md`.
+- CI untuk `af08ca4` hijau. Release build manual di `af08ca4` (run 49052173821, ketiga job hijau),
+  tanpa tag. sha256 Windows dan APK cocok dengan berkas sha256 dari build; `linux-sha256.txt`
+  dihitung dari kedua paket.
+  - `Onsa_1.9.0_x64-setup.exe` `f574fc07ccbd103e4625156f556c88d556e93938d04266907cba02286e0a8994`
+  - `Onsa_1.9.0_amd64.deb` `bd7b63cd7b2231c626df324f11f1140a414356d79a43f1e66d185888fad6e99b`
+  - `Onsa_1.9.0_amd64.AppImage` `f017e21bd3befbadbc422eb601b8b3861a210657b0a6d9b50b7b20f52d8600ef`
+  - `onsa-1.9.0-android-arm64.apk` `74e5eee0e3f2dfc6259f6d02bb7bc84491857825149d5e2b0281bc53eea06d2e`
+- GitHub Release `v1.9.0` dibuat sebagai **draf** dengan target `af08ca4` dan ketujuh berkas itu.
+  Belum ada tag; M19 menunggu pemilik proyek bilang lanjut.
