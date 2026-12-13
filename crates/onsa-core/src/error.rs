@@ -43,6 +43,10 @@ pub enum ErrorCode {
     Refused,
     /// The file is only read, never changed: a phone's own music (SPEC §15 A5).
     ReadOnly,
+    /// A scanned QR code is not an Onsa laptop's pairing code.
+    NotPairingCode,
+    /// The camera was refused, so no QR code can be scanned.
+    NoCamera,
 }
 
 impl From<onsa_sync::Error> for ErrorCode {

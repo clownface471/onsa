@@ -5,4 +5,6 @@
     <string name="onsa_play">Play</string>
     <string name="onsa_pause">Pause</string>
     <string name="onsa_next">Next</string>
+    <string name="scan_hint">Point the camera at the QR code on the laptop\'s Sync page.</string>
+    <string name="scan_cancel">Cancel</string>
 </resources>

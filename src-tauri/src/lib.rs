@@ -275,6 +275,8 @@ pub fn run() -> Result<()> {
             #[cfg(mobile)]
             sync::sync_pair,
             #[cfg(mobile)]
+            sync::sync_pair_scan,
+            #[cfg(mobile)]
             sync::sync_forget_laptop,
             #[cfg(mobile)]
             sync::sync_start,

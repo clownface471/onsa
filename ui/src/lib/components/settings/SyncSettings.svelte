@@ -13,6 +13,7 @@
 		syncDeviceForget,
 		syncErrorKey,
 		syncFind,
+		syncPairScan,
 		syncForgetLaptop,
 		syncLaptopEnable,
 		syncLaptopState,
@@ -83,6 +84,15 @@
 		return `${m}:${String(s).padStart(2, '0')}`;
 	}
 
+	/** One square per dark module of the QR code. */
+	function qrPath(rows: string[]): string {
+		let d = '';
+		rows.forEach((row, y) => {
+			for (let x = 0; x < row.length; x++) if (row[x] === '1') d += `M${x} ${y}h1v1h-1z`;
+		});
+		return d;
+	}
+
 	// ---- The phone ----
 
 	let phone = $state<PhoneSync | null>(null);
@@ -118,6 +128,17 @@
 				if (found.length === 1 && !address) address = found[0]!.address;
 			} finally {
 				looking = false;
+			}
+		});
+
+	/** Pairs by the laptop's QR code; backing out of the camera changes nothing. */
+	const scan = () =>
+		guard(async () => {
+			pairing = true;
+			try {
+				phone = await syncPairScan();
+			} finally {
+				pairing = false;
 			}
 		});
 
@@ -216,6 +237,20 @@
 					<span class="numeric">{laptop.address ?? ''}</span>
 				</div>
 				{#if laptop.pairing}
+					{#if laptop.qr}
+						<!-- Scanned by the phone: address, code and a one-time secret. -->
+						<svg
+							class="qr"
+							viewBox="-4 -4 {laptop.qr.length + 8} {laptop.qr.length + 8}"
+							role="img"
+							aria-label={t('sync.qrLabel')}
+							shape-rendering="crispEdges"
+						>
+							<rect class="qr-ground" x="-4" y="-4" width={laptop.qr.length + 8} height={laptop.qr.length + 8} />
+							<path class="qr-ink" d={qrPath(laptop.qr)} />
+						</svg>
+						<p class="note muted">{t('sync.qrHint')}</p>
+					{/if}
 					<p class="code numeric" aria-live="polite">{laptop.pairing.code}</p>
 					<p class="note muted">
 						{t('sync.pairCodeHint', { time: minutes(laptop.pairing.secondsLeft) })}
@@ -273,6 +308,11 @@
 	{:else if !phone?.laptop}
 		<section>
 			<h2 class="label">{t('sync.phonePairTitle')}</h2>
+			<div class="actions">
+				<button type="button" class="btn" disabled={pairing} onclick={scan}
+					>{t('sync.scanQr')}</button
+				>
+			</div>
 			<p class="note muted">{t('sync.phonePairHint')}</p>
 			<div class="actions">
 				<button type="button" class="btn" disabled={looking} onclick={find}>
@@ -582,5 +622,31 @@
 	.btn.caution {
 		border-color: var(--onsa-role-caution);
 		color: var(--onsa-role-caution);
+	}
+
+	/* Dark modules on a light ground with a quiet zone, whatever the theme:
+	   the theme's ink and paper, swapped on a dark theme so the light one is
+	   always the ground. */
+	.qr {
+		display: block;
+		width: min(240px, 100%);
+		height: auto;
+		margin: 8px 0;
+	}
+
+	.qr-ground {
+		fill: var(--onsa-surface-app);
+	}
+
+	.qr-ink {
+		fill: var(--onsa-text-primary);
+	}
+
+	:global([data-onsa-base='dark']) .qr-ground {
+		fill: var(--onsa-text-primary);
+	}
+
+	:global([data-onsa-base='dark']) .qr-ink {
+		fill: var(--onsa-surface-app);
 	}
 </style>

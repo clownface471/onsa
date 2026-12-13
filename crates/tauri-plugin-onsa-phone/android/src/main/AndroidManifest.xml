@@ -9,6 +9,10 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+    <!-- Scanning the laptop's pairing QR code, asked for at the first scan.
+         A phone without a camera can still pair by typing the code. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <!-- Android 10 lets an app read shared folders by path only with this;
          from Android 11 a media permission is enough, and the flag is ignored. -->
@@ -17,5 +21,10 @@
             android:name="io.github.mufuyumoku.onsa.phone.PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <activity
+            android:name="io.github.mufuyumoku.onsa.phone.ScanActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.NoActionBar" />
     </application>
 </manifest>

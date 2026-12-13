@@ -477,7 +477,9 @@ const ERROR_KEYS: Record<string, MessageKey> = {
 	would_replace: 'error.would_replace',
 	unreachable: 'error.unreachable',
 	refused: 'error.refused',
-	read_only: 'error.read_only'
+	read_only: 'error.read_only',
+	not_pairing_code: 'error.not_pairing_code',
+	no_camera: 'error.no_camera'
 };
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -1319,6 +1321,8 @@ function protocolUrl(path: string): string {
 /** A code being shown for a phone to pair with. */
 export interface Pairable {
 	code: string;
+	/** The one-time secret in the QR code, hex. */
+	secret: string;
 	secondsLeft: number;
 }
 
@@ -1338,6 +1342,8 @@ export interface LaptopSync {
 	address: string | null;
 	devices: SyncDevice[];
 	pairing: Pairable | null;
+	/** The pairing QR code, one string of 0 and 1 per row (1 is dark). */
+	qr: string[] | null;
 }
 
 export const syncLaptopState = () => call<LaptopSync>('sync_laptop_state');
@@ -1397,6 +1403,8 @@ export const syncPhoneState = () => call<PhoneSync>('sync_phone_state');
 export const syncFind = () => call<FoundLaptop[]>('sync_find');
 export const syncPair = (address: string, code: string) =>
 	call<PhoneSync>('sync_pair', { address, code });
+/** Phone: pairs with the laptop whose QR code the camera reads. */
+export const syncPairScan = () => call<PhoneSync>('sync_pair_scan');
 export const syncForgetLaptop = () => call<PhoneSync>('sync_forget_laptop');
 export const syncStart = (removal: SyncRemoval) => call<void>('sync_start', { removal });
 export const syncStop = () => call<void>('sync_stop');

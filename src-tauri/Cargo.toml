@@ -51,6 +51,8 @@ tracing-subscriber.workspace = true
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 onsa-downloader.workspace = true
 souvlaki = { version = "0.8", default-features = false, features = ["use_zbus"] }
+# The pairing QR code (decision 2026-12-12); only the module matrix, no image formats.
+qrcode = { version = "0.15", default-features = false }
 tauri-plugin-single-instance = "2.4"
 
 # Whether the system's battery saver is on, for power saving (SPEC §3.4).

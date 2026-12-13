@@ -32,6 +32,8 @@ import android.provider.Settings
 import android.view.WindowInsets
 import android.webkit.WebView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.result.ActivityResult
+import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.Permission
@@ -75,6 +77,8 @@ class NowPlaying {
     // from Android 13 on, the older, wider one before it.
     Permission(strings = [Manifest.permission.READ_MEDIA_AUDIO], alias = "musicNew"),
     Permission(strings = [Manifest.permission.READ_EXTERNAL_STORAGE], alias = "musicOld"),
+    // Scanning the laptop's pairing QR code (decision 2026-12-12).
+    Permission(strings = [Manifest.permission.CAMERA], alias = "camera"),
   ]
 )
 class PhonePlugin(private val activity: Activity) : Plugin(activity) {
@@ -268,6 +272,40 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
   @PermissionCallback
   fun musicAsked(invoke: Invoke) {
     invoke.resolve(musicState())
+  }
+
+  /**
+   * Reads the laptop's pairing QR code with the camera, asking for the
+   * camera first. Answers the code's text, or null with `denied` when the
+   * camera was refused, or null alone when the listener backed out.
+   */
+  @Command
+  fun scanQr(invoke: Invoke) {
+    if (context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+      startActivityForResult(invoke, Intent(activity, ScanActivity::class.java), "scanned")
+    } else {
+      requestPermissionForAlias("camera", invoke, "cameraAsked")
+    }
+  }
+
+  @PermissionCallback
+  fun cameraAsked(invoke: Invoke) {
+    if (context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+      startActivityForResult(invoke, Intent(activity, ScanActivity::class.java), "scanned")
+    } else {
+      invoke.resolve(JSObject().apply {
+        put("text", null as String?)
+        put("denied", true)
+      })
+    }
+  }
+
+  @ActivityCallback
+  fun scanned(invoke: Invoke, result: ActivityResult) {
+    invoke.resolve(JSObject().apply {
+      put("text", result.data?.getStringExtra(ScanActivity.EXTRA_TEXT))
+      put("denied", false)
+    })
   }
 
   /** Opens Onsa's page in the system settings, where a refused permission is given. */

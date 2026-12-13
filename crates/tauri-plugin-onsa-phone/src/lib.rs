@@ -52,6 +52,16 @@ pub struct MusicAccess {
     pub folder: String,
 }
 
+/// What a QR scan read (decision 2026-12-12).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Scanned {
+    /// The code's text; none when the scan was cancelled or refused.
+    pub text: Option<String>,
+    /// The camera was refused.
+    pub denied: bool,
+}
+
 /// Where a bit-perfect stream goes (SPEC §15 A6).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -117,6 +127,12 @@ impl<R: Runtime> Phone<R> {
     /// when Android will not ask again.
     pub fn ask_music(&self) -> Result<MusicAccess, tauri::plugin::mobile::PluginInvokeError> {
         self.0.run_mobile_plugin("askMusic", ())
+    }
+
+    /// Reads a QR code with the camera, asking for the camera first.
+    /// Returns once the listener scanned, backed out, or refused.
+    pub fn scan_qr(&self) -> Result<Scanned, tauri::plugin::mobile::PluginInvokeError> {
+        self.0.run_mobile_plugin("scanQr", ())
     }
 
     /// Opens Onsa's page in the system settings.

@@ -35,6 +35,7 @@ pub enum StartError {
 /// A pairing in progress: the code the laptop shows.
 struct Pairing {
     code: String,
+    secret: [u8; 32],
     until: Instant,
     tries: u32,
 }
@@ -45,6 +46,8 @@ struct Pairing {
 pub struct Pairable {
     /// The code to type on the phone.
     pub code: String,
+    /// The one-time secret for the QR code, hex.
+    pub secret: String,
     /// Seconds it stays good.
     pub seconds_left: u64,
 }
@@ -142,13 +145,16 @@ impl Laptop {
     /// Shows a new pairing code, good for [`PAIRING_TIME`].
     pub fn start_pairing(&self) -> onsa_sync::Result<Pairable> {
         let code = sign::pairing_code()?;
+        let secret = sign::random::<32>()?;
         *lock(&self.shared.pairing) = Some(Pairing {
             code: code.clone(),
+            secret,
             until: Instant::now() + PAIRING_TIME,
             tries: 0,
         });
         Ok(Pairable {
             code,
+            secret: sign::hex(&secret),
             seconds_left: PAIRING_TIME.as_secs(),
         })
     }
@@ -168,6 +174,7 @@ impl Laptop {
         match left {
             Some(left) if !left.is_zero() => Some(Pairable {
                 code: pairing.as_ref()?.code.clone(),
+                secret: sign::hex(&pairing.as_ref()?.secret),
                 seconds_left: left.as_secs(),
             }),
             _ => {
@@ -299,7 +306,9 @@ fn pair<E: Events>(shared: &Shared, events: &E, request: &Request) -> Response {
         *pairing = None;
         return Response::status(403);
     };
-    if current.code != ask.code.trim() {
+    let qr = !ask.proof.is_empty();
+    let wrong_proof = qr && ask.proof != sign::phone_proof(&current.secret);
+    if current.code != ask.code.trim() || wrong_proof {
         current.tries += 1;
         if current.tries >= PAIRING_TRIES {
             *pairing = None;
@@ -308,16 +317,33 @@ fn pair<E: Events>(shared: &Shared, events: &E, request: &Request) -> Response {
         }
         return Response::status(403);
     }
-    let (Ok(device), Ok(key)) = (sign::random::<16>(), sign::random::<32>()) else {
+    let (Ok(device), Ok(random_key)) = (sign::random::<16>(), sign::random::<32>()) else {
         return Response::status(500);
     };
-    let answer = PairAnswer {
-        device: sign::hex(&device),
-        key: sign::hex(&key),
-        laptop: shared.name.clone(),
+    let device = sign::hex(&device);
+    // By QR code the key is made from the code's secret on both sides and
+    // never sent; by typed code it is sent this once (decision 2026-12-08).
+    let (key, answer) = if qr {
+        let key = sign::pair_key(&current.secret, &device);
+        let answer = PairAnswer {
+            device,
+            key: String::new(),
+            laptop: shared.name.clone(),
+            proof: sign::laptop_proof(&key),
+        };
+        (sign::hex(&key), answer)
+    } else {
+        let key = sign::hex(&random_key);
+        let answer = PairAnswer {
+            device,
+            key: key.clone(),
+            laptop: shared.name.clone(),
+            proof: String::new(),
+        };
+        (key, answer)
     };
     let name: String = ask.name.chars().take(80).collect();
-    if let Err(error) = lock(&shared.library).sync_add_device(&answer.device, &name, &answer.key) {
+    if let Err(error) = lock(&shared.library).sync_add_device(&answer.device, &name, &key) {
         tracing::error!("sync: the phone cannot be paired: {error}");
         return Response::status(500);
     }

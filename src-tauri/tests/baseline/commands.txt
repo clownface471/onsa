@@ -1,4 +1,4 @@
-// Commands the interface may call (166 registered in lib.rs), with the
+// Commands the interface may call (167 registered in lib.rs), with the
 // arguments it sends and what they answer. Arguments Tauri fills in
 // itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
 acoustid_test()->Result<KeyTest,ErrorCode>
@@ -130,6 +130,7 @@ sync_forget_laptop()->Result<PhoneState,ErrorCode>
 sync_laptop_enable(enabled:bool)->Result<LaptopState,ErrorCode>
 sync_laptop_state()->Result<LaptopState,ErrorCode>
 sync_pair(address:String, code:String)->Result<PhoneState,ErrorCode>
+sync_pair_scan()->Result<PhoneState,ErrorCode>
 sync_pair_start()->Result<LaptopState,ErrorCode>
 sync_pair_stop()->Result<LaptopState,ErrorCode>
 sync_phone_state()->Result<PhoneState,ErrorCode>

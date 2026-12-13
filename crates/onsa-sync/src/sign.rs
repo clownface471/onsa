@@ -97,6 +97,25 @@ pub fn random<const N: usize>() -> Result<[u8; N]> {
     Ok(bytes)
 }
 
+/// The key a phone paired by QR code shares with the laptop: made on both
+/// sides from the one-time secret in the code and the phone's id, so it
+/// never crosses the network (decision 2026-12-12).
+pub fn pair_key(secret: &[u8], device: &str) -> [u8; 32] {
+    hmac(secret, format!("onsa pair key {device}").as_bytes())
+}
+
+/// What the laptop answers to show it knows the secret too: a phone that
+/// reached some other machine finds this wrong and pairs with nothing.
+pub fn laptop_proof(key: &[u8]) -> String {
+    hex(&hmac(key, b"onsa laptop"))
+}
+
+/// What a phone sends to show it read the secret from the QR code, so the
+/// laptop pairs nothing for a phone that only guessed or saw the code.
+pub fn phone_proof(secret: &[u8]) -> String {
+    hex(&hmac(secret, b"onsa phone"))
+}
+
 /// A six-digit pairing code, as text.
 pub fn pairing_code() -> Result<String> {
     let value = u32::from_le_bytes(random::<4>()?) % 1_000_000;
@@ -106,6 +125,18 @@ pub fn pairing_code() -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_qr_pairing_key_depends_on_the_secret_and_the_device() {
+        let key = pair_key(&[7; 32], "phone");
+        assert_eq!(key, pair_key(&[7; 32], "phone"));
+        assert_ne!(key, pair_key(&[8; 32], "phone"));
+        assert_ne!(key, pair_key(&[7; 32], "other"));
+        assert_ne!(
+            laptop_proof(&key),
+            laptop_proof(&pair_key(&[8; 32], "phone"))
+        );
+    }
 
     #[test]
     fn hmac_matches_rfc_4231() {

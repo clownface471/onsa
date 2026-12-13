@@ -1406,6 +1406,8 @@ const id = {
 		'Laptop tidak bisa dihubungi. Pastikan HP dan laptop di Wi-Fi yang sama dan sinkron menyala di laptop.',
 	'error.refused':
 		'Laptop menolak: kode salah atau sudah kedaluwarsa, atau HP ini sudah tidak dipasangkan.',
+	'error.not_pairing_code': 'Kode QR itu bukan kode pemasangan Onsa. Pindai kode di halaman Sinkron laptop.',
+	'error.no_camera': 'Kamera tidak bisa dipakai. Izinkan kamera untuk Onsa di pengaturan HP, atau ketik kodenya.',
 	'error.read_only':
 		'Lagu dari folder Musik HP hanya dibaca. Onsa tidak mengubah, memindah, atau menulis apa pun di sana.',
 	'sync.laptopTitle': 'Sinkron dengan HP',
@@ -1421,6 +1423,9 @@ const id = {
 	'sync.pairStart': 'Tampilkan kode',
 	'sync.pairCodeHint': 'Ketik kode ini di HP. Berlaku {time} lagi, dan hanya untuk satu HP.',
 	'sync.pairCancel': 'Batalkan',
+	'sync.qrLabel': 'Kode QR untuk memasangkan HP',
+	'sync.qrHint': 'Di HP: Pengaturan → Sinkron → Pindai kode QR. Atau ketik kode di bawah.',
+	'sync.scanQr': 'Pindai kode QR',
 	'sync.devices': 'HP yang dipasangkan',
 	'sync.devicesNone': 'Belum ada HP yang dipasangkan.',
 	'sync.lastSync': 'Terakhir sinkron {when}',
@@ -2864,6 +2869,8 @@ const en: Record<MessageKey, string> = {
 		'The laptop cannot be reached. Make sure the phone and the laptop are on the same Wi-Fi and sync is on on the laptop.',
 	'error.refused':
 		'The laptop said no: the code is wrong or has run out, or this phone is no longer paired.',
+	'error.not_pairing_code': 'That QR code is not an Onsa pairing code. Scan the one on the laptop\'s Sync page.',
+	'error.no_camera': 'The camera cannot be used. Allow the camera for Onsa in the phone\'s settings, or type the code.',
 	'error.read_only':
 		"Songs from the phone's Music folder are only read. Onsa changes, moves and writes nothing there.",
 	'sync.laptopTitle': 'Sync with a phone',
@@ -2879,6 +2886,9 @@ const en: Record<MessageKey, string> = {
 	'sync.pairStart': 'Show a code',
 	'sync.pairCodeHint': 'Type this code on the phone. It works for {time} more, for one phone.',
 	'sync.pairCancel': 'Cancel',
+	'sync.qrLabel': 'QR code for pairing a phone',
+	'sync.scanQr': 'Scan QR code',
+	'sync.qrHint': 'On the phone: Settings → Sync → Scan QR code. Or type the code below.',
 	'sync.devices': 'Paired phones',
 	'sync.devicesNone': 'No phone is paired yet.',
 	'sync.lastSync': 'Last synced {when}',

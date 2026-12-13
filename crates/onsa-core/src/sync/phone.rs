@@ -62,6 +62,10 @@ pub enum Error {
     /// The sync was stopped.
     #[error("stopped")]
     Stopped,
+    /// The scanned code is not Onsa's, or the laptop that answered does not
+    /// know its secret.
+    #[error("not an Onsa pairing code")]
+    NotOnsa,
 }
 
 /// Results of the phone's half.
@@ -93,6 +97,7 @@ pub fn pair(address: &str, code: &str, name: &str) -> Result<Link> {
     let ask = serde_json::to_vec(&PairAsk {
         code: code.trim().to_string(),
         name: name.to_string(),
+        proof: String::new(),
     })?;
     let answer: PairAnswer =
         serde_json::from_slice(&onsa_sync::client::post_unsigned(address, "/pair", ask)?)?;
@@ -101,6 +106,33 @@ pub fn pair(address: &str, code: &str, name: &str) -> Result<Link> {
         laptop: answer.laptop,
         device: answer.device,
         key: answer.key,
+        last_sync: None,
+    })
+}
+
+/// Pairs with the laptop whose QR code was scanned. The key is made here
+/// from the code's secret and never crosses the network.
+pub fn pair_qr(scanned: &str, name: &str) -> Result<Link> {
+    let qr = super::QrPairing::read(scanned).ok_or(Error::NotOnsa)?;
+    let ask = serde_json::to_vec(&PairAsk {
+        code: qr.code.clone(),
+        name: name.to_string(),
+        proof: sign::phone_proof(&qr.secret),
+    })?;
+    let answer: PairAnswer = serde_json::from_slice(&onsa_sync::client::post_unsigned(
+        &qr.address,
+        "/pair",
+        ask,
+    )?)?;
+    let key = sign::pair_key(&qr.secret, &answer.device);
+    if answer.proof != sign::laptop_proof(&key) {
+        return Err(Error::NotOnsa);
+    }
+    Ok(Link {
+        address: qr.address,
+        laptop: answer.laptop,
+        device: answer.device,
+        key: sign::hex(&key),
         last_sync: None,
     })
 }

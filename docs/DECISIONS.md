@@ -2308,3 +2308,24 @@ aplikasi.
   itu diganti.
 - **Urutan**: Bagian 1 (1a → 1b → 1c), draf v1.9.0, berhenti; M19 sesudah pemilik proyek bilang
   lanjut.
+
+## 2026-12-12 · Pairing QR: cara kerjanya (1b)
+
+- **Konteks**: pemilik proyek memilih QR berisi alamat, kode, dan rahasia sekali pakai, dengan
+  kunci yang tidak lewat Wi-Fi (1b-2 B). Rinciannya diputuskan di sini.
+- **Keputusan**:
+  1. QR berisi teks `onsa://pair?v=1&a=<alamat:port>&c=<kode>&s=<rahasia 32 byte, hex>`. HP
+     menolak QR lain, alamat yang bukan IP:port, dan rahasia yang panjangnya salah.
+  2. HP mengirim kode, namanya, dan bukti bahwa ia membaca rahasia (HMAC rahasia, bukan rahasianya).
+     Laptop menolak bukti yang salah seperti kode yang salah (dihitung ke batas 5 percobaan), jadi
+     QR palsu tidak membuat perangkat terdaftar.
+  3. Laptop menjawab dengan id perangkat dan buktinya sendiri, tanpa kunci. Kedua sisi membuat
+     kunci = HMAC(rahasia, id perangkat). HP memeriksa bukti laptop sebelum menyimpan apa pun.
+  4. Kode yang diketik tetap memakai jalur lama (kunci dikirim sekali).
+  5. QR digambar oleh jendela dari baris modul yang dikirim backend (crate `qrcode` tanpa fitur
+     gambar), selalu gelap di atas terang dengan zona tenang, di tema apa pun.
+  6. Pemindai adalah aktivitas Kotlin sendiri (CameraX + ZXing core). Izin kamera diminta saat
+     tombol "Pindai kode QR" ditekan; HP tanpa kamera tetap bisa dipasang (`required="false"`).
+     Kamera ditolak atau QR bukan milik Onsa memberi pesan yang menyebut jalan lain (ketik kode).
+- **Alasan**: rahasia tidak pernah lewat jaringan, kunci tidak pernah lewat jaringan, dan laptop
+  yang berpura-pura tidak bisa menipu HP karena tidak tahu rahasianya.

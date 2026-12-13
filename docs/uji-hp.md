@@ -154,3 +154,17 @@ satu 24-bit/96 kHz, satu 192 kHz. Kecilkan volume HP dulu. "Detail sinyal" ada d
 | 6.10 | Matikan Bit-perfect. | Tanda bit-perfect hilang; notifikasi dan aplikasi lain terdengar normal lagi; volume Onsa bekerja. | | |
 | 6.11 | (Bila ada) HP Android 13 atau lebih lama dengan Bunny: nyalakan Bit-perfect, putar lagu 96 kHz. | Sakelar ada; lagu terdengar dari Bunny; jingga: "Android di bawah 14 tidak punya mixer bit-perfect: lewat mixer Android". | | |
 | 6.12 | (Bila ada) HP Android 13 tanpa DAC: nyalakan Bit-perfect, putar lagu apa pun, buka "Detail sinyal". | Lagu terdengar dari speaker; jingga "Bukan bit-perfect" dengan alasan Android di bawah 14 (bukan "tidak ada DAC USB"). Belum pernah diuji di emulator Android 13. | | |
+
+## 1b · Pairing lewat kode QR (kamera asli)
+
+Butuh laptop dan HP di Wi-Fi yang sama. Di emulator, pemindaian sudah diuji dengan kamera
+virtual (poster QR di ruangan 3D); di sini yang diuji kamera HP sungguhan.
+
+| No | Langkah | Yang seharusnya terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| QR.1 | Laptop: Pengaturan → Sinkron → Pasangkan HP. | Kode QR (gelap di atas terang) tampil di atas kode enam angka. | | |
+| QR.2 | HP: Pengaturan → Sinkron → **Pindai kode QR**. | Android menanyakan izin kamera (sekali saja). Izinkan; kamera belakang terbuka dengan petunjuk dan tombol Batal. | | |
+| QR.3 | Arahkan kamera ke QR di layar laptop. | Kamera menutup sendiri dalam beberapa detik; HP menampilkan nama laptop; laptop menampilkan HP di daftar dan QR hilang. | | |
+| QR.4 | Tekan Sinkron di HP. | Sinkron berjalan seperti biasa (kunci dari QR diterima laptop). | | |
+| QR.5 | Pindai QR lain (mis. QR di bungkus produk). | Pesan "Kode QR itu bukan kode pemasangan Onsa…"; tidak ada yang berubah. | | |
+| QR.6 | Tolak izin kamera (Pengaturan Android → Aplikasi → Onsa → Izin → Kamera → Jangan izinkan), lalu tekan Pindai lagi. | Pesan bahwa kamera tidak bisa dipakai, dengan saran mengetik kode. Jalur kode manual tetap berfungsi. | | |

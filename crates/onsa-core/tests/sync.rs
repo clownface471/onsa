@@ -415,3 +415,74 @@ fn a_phone_gets_the_laptop_library_and_keeps_up_with_it() {
     drop(laptop_library);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// Pairing by QR code (decision 2026-12-12): the key is made from the
+/// code's secret on both sides, the laptop proves it knows the secret, and
+/// the key that results signs a sync like a typed-code key does.
+#[test]
+fn a_phone_pairs_by_qr_code_without_the_key_crossing_the_network() {
+    use onsa_core::sync::QrPairing;
+
+    let root = std::env::temp_dir().join(format!("onsa-sync-qr-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let laptop_side = Side::new(&root, "laptop");
+    let phone_side = Side::new(&root, "phone");
+    write_wav(&laptop_side.music.join("一曲.wav"), 330.0);
+    let mut laptop_library = laptop_side.open();
+    laptop_library.add_folder(&laptop_side.music).unwrap();
+    laptop_library.scan(|_| {}).unwrap();
+
+    let laptop = Laptop::start(
+        Quiet,
+        &laptop_side.db(),
+        &laptop_side.cache(),
+        "127.0.0.1",
+        0,
+    )
+    .unwrap();
+    let address = format!("127.0.0.1:{}", laptop.port());
+    let shown = laptop.start_pairing().unwrap();
+    let qr = QrPairing {
+        address: address.clone(),
+        code: shown.code.clone(),
+        secret: onsa_sync::sign::unhex(&shown.secret).unwrap(),
+    };
+
+    // A code with another secret: the laptop refuses it and pairs nothing;
+    // the phone keeps nothing either.
+    let forged = QrPairing {
+        secret: vec![1; 32],
+        ..qr.clone()
+    };
+    assert!(phone::pair_qr(&forged.text(), "Phone").is_err());
+    assert!(laptop_library.sync_devices().unwrap().is_empty());
+    assert!(matches!(
+        phone::pair_qr("https://example.com", "Phone"),
+        Err(phone::Error::NotOnsa)
+    ));
+
+    let link = phone::pair_qr(&qr.text(), "Phone").unwrap();
+    assert_eq!(link.address, address);
+    assert!(laptop.pairing().is_none(), "a code works once");
+    assert_eq!(laptop_library.sync_devices().unwrap().len(), 1);
+
+    let stop = AtomicBool::new(false);
+    let mut phone_library = phone_side.open();
+    phone_library.add_folder(&phone_side.music).unwrap();
+    let synced = phone::run(
+        &phone_side.db(),
+        &phone_side.cache(),
+        &phone_side.music.join("Laptop"),
+        &link,
+        Removal::Ask,
+        &stop,
+        |_| {},
+    )
+    .unwrap();
+    assert!(
+        matches!(synced, Outcome::Done { fetched: 1, .. }),
+        "{synced:?}"
+    );
+    drop(laptop);
+    let _ = std::fs::remove_dir_all(&root);
+}

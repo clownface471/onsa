@@ -67,6 +67,32 @@ mod laptop {
         pub devices: Vec<DeviceDto>,
         /// A code being shown.
         pub pairing: Option<Pairable>,
+        /// The QR code for it, one string of `0` and `1` per row (`1` is
+        /// dark); the window draws it. Holds the address, the code and the
+        /// one-time secret (decision 2026-12-12).
+        pub qr: Option<Vec<String>>,
+    }
+
+    /// The QR code's rows for pairing at `address`.
+    fn qr_rows(address: &str, pairing: &Pairable) -> Option<Vec<String>> {
+        let text = onsa_core::sync::QrPairing {
+            address: address.to_string(),
+            code: pairing.code.clone(),
+            secret: onsa_sync::sign::unhex(&pairing.secret)?,
+        }
+        .text();
+        let code = qrcode::QrCode::with_error_correction_level(&text, qrcode::EcLevel::M).ok()?;
+        let width = code.width();
+        let dark: Vec<bool> = code
+            .to_colors()
+            .into_iter()
+            .map(|color| color == qrcode::Color::Dark)
+            .collect();
+        Some(
+            dark.chunks(width)
+                .map(|row| row.iter().map(|&on| if on { '1' } else { '0' }).collect())
+                .collect(),
+        )
     }
 
     /// Where to listen. A test build may keep it to this machine with
@@ -116,14 +142,20 @@ mod laptop {
     fn state(library: &LibraryService, server: &Server) -> Result<LaptopState, ErrorCode> {
         let running = lock(&server.running);
         let devices = library.read(|library| library.sync_devices())?;
+        let address = running.as_ref().map(|laptop| {
+            let host = local_address().unwrap_or_else(|| "127.0.0.1".into());
+            format!("{host}:{}", laptop.port())
+        });
+        let pairing = running.as_ref().and_then(Laptop::pairing);
+        let qr = address
+            .as_deref()
+            .zip(pairing.as_ref())
+            .and_then(|(address, pairing)| qr_rows(address, pairing));
         Ok(LaptopState {
             enabled: running.is_some() || *lock(&server.failed),
             failed: *lock(&server.failed),
             name: onsa_core::sync::machine_name(),
-            address: running.as_ref().map(|laptop| {
-                let host = local_address().unwrap_or_else(|| "127.0.0.1".into());
-                format!("{host}:{}", laptop.port())
-            }),
+            address,
             devices: devices
                 .into_iter()
                 .map(|device| DeviceDto {
@@ -133,7 +165,8 @@ mod laptop {
                     last_sync: device.last_sync,
                 })
                 .collect(),
-            pairing: running.as_ref().and_then(Laptop::pairing),
+            pairing,
+            qr,
         })
     }
 
@@ -411,6 +444,42 @@ mod phone {
         let library = app.state::<LibraryService>();
         library.read(|library| settings::save(library, LINK_KEY, &Some(link)))?;
         tracing::info!("sync: paired with a laptop");
+        state(&library, &app.state::<Syncing>())
+    }
+
+    /// Pairs with the laptop whose QR code the camera reads (decision
+    /// 2026-12-12). A scan the listener backs out of changes nothing.
+    #[tauri::command]
+    pub async fn sync_pair_scan(app: AppHandle) -> Result<PhoneState, ErrorCode> {
+        let name = crate::android::device_name(&app);
+        let scanner = app.clone();
+        let paired = tauri::async_runtime::spawn_blocking(move || {
+            let phone = scanner.state::<tauri_plugin_onsa_phone::Phone<tauri::Wry>>();
+            let scanned = phone.scan_qr().map_err(|error| {
+                tracing::warn!("sync: the camera cannot scan: {error}");
+                ErrorCode::NoCamera
+            })?;
+            if scanned.denied {
+                return Err(ErrorCode::NoCamera);
+            }
+            let Some(text) = scanned.text else {
+                return Ok(None);
+            };
+            phone::pair_qr(&text, &name)
+                .map(Some)
+                .map_err(|error| match error {
+                    phone::Error::NotOnsa => ErrorCode::NotPairingCode,
+                    phone::Error::Sync(error) => ErrorCode::from(error),
+                    _ => ErrorCode::Unreachable,
+                })
+        })
+        .await
+        .map_err(|_| ErrorCode::Unreachable)??;
+        let library = app.state::<LibraryService>();
+        if let Some(link) = paired {
+            library.read(|library| settings::save(library, LINK_KEY, &Some(link)))?;
+            tracing::info!("sync: paired with a laptop by QR code");
+        }
         state(&library, &app.state::<Syncing>())
     }
 
