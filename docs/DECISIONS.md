@@ -2376,3 +2376,43 @@ aplikasi.
 - **Alasan**: ukuran sinyal biasa cukup untuk peta tenang–bersemangat dan gelap–terang, bisa diuji
   dengan sinyal buatan, dan tidak butuh dependensi baru (memakai realfft dan symphonia yang sudah
   ada).
+
+## 2026-12-13 · M19: halaman Untukmu dan "Lanjutkan dari lagu ini" (cara kerjanya)
+
+- **Konteks**: pemilik proyek memilih halaman Untukmu dan "Lanjutkan dari lagu ini" (4B), alasan
+  singkat di setiap saran (5A), mood dari analisis suara ditambah label pendengar tanpa model AI
+  (2C), koreksi yang bisa dibatalkan (7B), dan halaman yang tampil sejak awal (8B). Rinciannya
+  diputuskan di sini; semuanya dihitung di `onsa_core::taste`.
+- **Keputusan**:
+  1. **Peta mood**: tiap ukuran diubah jadi peringkat di library (0 terendah, 1 tertinggi), supaya
+     library mana pun tersebar rata. Tenang–bersemangat = 0,6 × kekerasan + 0,4 × tempo;
+     gelap–terang = terang-gelap. Dibelah di tengah jadi **empat mood**: "Tenang · gelap",
+     "Tenang · terang", "Bersemangat · gelap", "Bersemangat · terang". Mood baru digambar bila ada
+     paling sedikit 4 lagu terukur; rak mood tampil bila berisi paling sedikit 2 lagu.
+  2. **Label**: "Beri nama" di judul rak mood mengganti nama netral itu; nama kosong
+     mengembalikannya. Lagu yang masuk mood itu otomatis ikut label yang sama.
+  3. **Belajar dari koreksi**: "Bukan mood ini" mengeluarkan lagu itu dari raknya dan menurunkan
+     lagu yang suaranya mirip dengannya di rak yang sama.
+  4. **Rak Untukmu**, masing-masing paling banyak 12 lagu:
+     - "Jam segini biasanya": lagu yang paling sedikit dua kali diputar dalam ±1 jam dari jam
+       sekarang (hari kerja dan akhir pekan dibedakan), kecuali yang diputar 3 jam terakhir.
+     - "Favorit yang lama tak didengar": diputar ≥3 kali atau berbintang ≥4, terakhir diputar lebih
+       dari 30 hari lalu.
+     - "Baru dan belum diputar": belum pernah diputar atau dilewati, masuk 60 hari terakhir (atau,
+       di library yang semuanya baru, 60 hari dari lagu terbaru). Rak inilah yang membuat halaman
+       berisi sejak hari pertama.
+     - Satu rak per mood, diurutkan dari yang paling disukai dan paling khas untuk mood itu.
+     Kesukaan = log(1 + putar) + bintang − hukuman skip (bagian skip dari putar+skip).
+  5. **"Lanjutkan dari lagu ini"** ada di menu lagu (daftar lagu dan kartu Untukmu). Lagu itu
+     diputar, lalu 20 lagu saran menyusul sebagai antrean baru, dan halaman "Lanjutkan dari …"
+     menampilkan alasannya. Bobotnya: sering diputar sesudahnya (dari riwayat), artis sama, album
+     sama, genre sama, suara mirip, ditambah sedikit kesukaan. Alasan yang tampil adalah bobot
+     terbesar.
+  6. **Koreksi** ("Jangan sarankan lagu ini", "Jangan sarankan <artis>", "Bukan mood ini") ada di
+     menu ⋯ tiap kartu. Daftar **Yang disembunyikan** ada di bagian bawah halaman Untukmu, dengan
+     tombol Batalkan. Koreksi yang dibatalkan tetap disimpan (nonaktif, dengan waktunya) supaya
+     sinkron bisa memilih perubahan yang terakhir (tabel `taste_marks`, migrasi 13).
+  7. Jam dihitung dengan zona waktu antarmuka (`getTimezoneOffset`), jadi tidak perlu dependensi
+     zona waktu di Rust.
+- **Alasan**: aturan sederhana yang bisa dijelaskan dalam satu baris alasan, dan diuji dengan data
+  buatan; peringkat per library membuat peta tetap berguna untuk library kecil maupun besar.

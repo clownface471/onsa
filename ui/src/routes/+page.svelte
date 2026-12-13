@@ -43,6 +43,8 @@
 	import NowPlaying from '$lib/components/NowPlaying.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import PlaylistsView from '$lib/components/PlaylistsView.svelte';
+	import ForYouView from '$lib/components/ForYouView.svelte';
+	import ContinueView from '$lib/components/ContinueView.svelte';
 	import DownloadsView from '$lib/components/DownloadsView.svelte';
 	import TidyView from '$lib/components/TidyView.svelte';
 	import PlaylistView from '$lib/components/PlaylistView.svelte';
@@ -252,6 +254,10 @@
 			<div class="body">
 				{#if library.query.trim()}
 					<SearchView />
+				{:else if view.kind === 'forYou'}
+					<ForYouView />
+				{:else if view.kind === 'continueFrom'}
+					<ContinueView />
 				{:else if view.kind === 'tracks'}
 					<!-- Songs as a list or as a grid of thumbnails (SPEC M18). -->
 					<div class="songs">

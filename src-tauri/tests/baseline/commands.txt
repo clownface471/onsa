@@ -1,4 +1,4 @@
-// Commands the interface may call (170 registered in lib.rs), with the
+// Commands the interface may call (173 registered in lib.rs), with the
 // arguments it sends and what they answer. Arguments Tauri fills in
 // itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
 acoustid_test()->Result<KeyTest,ErrorCode>
@@ -141,6 +141,9 @@ sync_set_videos(on:bool, remove:bool)->Result<PhoneState,ErrorCode>
 sync_start(removal:Removal)->Result<(),ErrorCode>
 sync_stop()
 sync_video_estimate()->Result<VideoCount,ErrorCode>
+taste_continue(track_id:i64, now_ms:i64)->Result<Vec<Suggestion>,ErrorCode>
+taste_for_you(now_ms:i64, offset_minutes:i32)->Result<ForYou,ErrorCode>
+taste_mark(kind:MarkKindDto, subject:String, value:Option<String>, active:bool)->Result<(),ErrorCode>
 theme_copy_builtin(id:String, name:String)->Result<String,ErrorCode>
 theme_get(id:String)->Result<Theme,ErrorCode>
 theme_list()->Vec<Theme>

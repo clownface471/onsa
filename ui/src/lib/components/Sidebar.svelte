@@ -33,13 +33,19 @@
 	type Entry = {
 		view: View;
 		label: MessageKey;
-		icon: 'note' | 'disc' | 'artist' | 'genre' | 'folder' | 'playlist' | 'pencil' | 'download' | 'sliders' | 'eq' | 'shelf' | 'palette' | 'info' | 'help';
+		icon: 'spark' | 'note' | 'disc' | 'artist' | 'genre' | 'folder' | 'playlist' | 'pencil' | 'download' | 'sliders' | 'eq' | 'shelf' | 'palette' | 'info' | 'help';
 		/** Views that count as this entry being the one in use. */
 		kinds: View['kind'][];
 		section?: SettingsSection;
 	};
 
 	const libraryPages: Entry[] = [
+		{
+			view: { kind: 'forYou' },
+			label: 'nav.forYou',
+			icon: 'spark',
+			kinds: ['forYou', 'continueFrom']
+		},
 		{ view: { kind: 'tracks' }, label: 'nav.tracks', icon: 'note', kinds: ['tracks'] },
 		{ view: { kind: 'albums' }, label: 'nav.albums', icon: 'disc', kinds: ['albums', 'album'] },
 		{ view: { kind: 'artists' }, label: 'nav.artists', icon: 'artist', kinds: ['artists', 'artist'] },

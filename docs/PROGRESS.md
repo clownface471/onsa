@@ -3364,3 +3364,19 @@ Tertunda: belum diuji di HP sungguhan.
   dengung tanpa ketukan dan lagu sunyi tanpa tempo; lagu sunyi dicatat tak terbaca; dinamika lagu
   pelan-lalu-keras 27,4 dB, yang lain 3–9 dB; terang 7570 Hz untuk lagu berderau, 151 Hz untuk
   dengung rendah.
+
+## 2026-12-13 · M19 bagian 2: Untukmu, "Lanjutkan dari lagu ini", koreksi, dan nama mood
+
+- `onsa_core::taste`: rak Untukmu, peta mood, "Lanjutkan dari lagu ini", daftar yang disembunyikan.
+  Lima tes: library baru tetap dapat saran; jam biasa dan favorit lama ditemukan; mood bernama
+  netral sampai diberi nama, dan "bukan mood ini" menurunkan lagu yang mirip; lagu dan artis yang
+  disembunyikan tidak pernah disarankan; "Lanjutkan" mengikuti kebiasaan, lalu artis, lalu suara.
+- Migrasi 13 (`taste_marks`), perintah `taste_for_you`, `taste_continue`, `taste_mark`.
+- Antarmuka: menu samping **Untukmu** (paling atas), `ForYouView`, `ContinueView`, item menu lagu
+  "Lanjutkan dari lagu ini", dan label nama di `NamePrompt`.
+- Uji desktop (build uji, profil enam lagu buatan dengan riwayat dengar buatan): rak "Jam segini
+  biasanya", "Favorit yang lama tak didengar" (04: diputar 5 kali, 75 hari lalu), "Baru dan belum
+  diputar", dan "Bersemangat · terang" tampil dengan alasannya. "Lanjutkan dari lagu ini" pada 05
+  memutar 05 lalu lima saran, dengan alasan. Mood diberi nama "Pagi", lalu diganti "Pagi cerah"
+  lewat dialog; "Bukan mood ini" dan "Jangan sarankan lagu ini" masuk daftar Yang disembunyikan dan
+  lagunya hilang dari rak.

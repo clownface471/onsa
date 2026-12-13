@@ -32,5 +32,6 @@ pub mod session;
 pub mod settings;
 pub mod sleep;
 pub mod sync;
+pub mod taste;
 pub mod theme;
 pub mod tidy;

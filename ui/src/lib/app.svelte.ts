@@ -40,6 +40,8 @@ export type SettingsSection =
 
 /** What the main area shows. */
 export type View =
+	| { kind: 'forYou' }
+	| { kind: 'continueFrom' }
 	| { kind: 'tracks' }
 	| { kind: 'albums' }
 	| { kind: 'album'; id: number }

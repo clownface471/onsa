@@ -37,6 +37,7 @@
 	import { settings } from '$lib/settings.svelte';
 	import { untrack } from 'svelte';
 	import { addToQueue, player, playContext } from '$lib/player.svelte';
+	import { continueFrom } from '$lib/taste.svelte';
 	import { addToPlaylist, playlists } from '$lib/playlists.svelte';
 	import { startCarry } from '$lib/carry.svelte';
 	import { navigate } from '$lib/app.svelte';
@@ -209,12 +210,12 @@
 	}
 
 	/** The right-click menu: one track, added where the listener asks. */
-	let menu = $state<{ x: number; y: number; id: number; path: string } | null>(null);
+	let menu = $state<{ x: number; y: number; track: Track; id: number; path: string } | null>(null);
 
 	function openMenu(event: MouseEvent, track: Track): void {
 		event.preventDefault();
 		if (track.id < 0) return;
-		menu = { x: event.clientX, y: event.clientY, id: track.id, path: track.path };
+		menu = { x: event.clientX, y: event.clientY, track, id: track.id, path: track.path };
 	}
 
 	let menuBox = $state<HTMLElement | null>(null);
@@ -236,6 +237,14 @@
 		menu = null;
 		if (!chosen) return;
 		addToQueue({ kind: 'tracks', ids: [chosen.id], index: 0 }, place).catch(() => {});
+	}
+
+	/** "Continue from this song" (M19): it plays, then songs picked to follow it. */
+	function goOn(): void {
+		const chosen = menu;
+		menu = null;
+		if (!chosen) return;
+		continueFrom(chosen.track).catch(() => {});
 	}
 
 	/** The same track, into a playlist the listener already has. */
@@ -594,6 +603,9 @@
 		}}
 	></div>
 	<menu class="menu" bind:this={menuBox} style:left="{menu.x}px" style:top="{menu.y}px">
+		<li>
+			<button type="button" onclick={() => goOn()}>{t('forYou.continue')}</button>
+		</li>
 		<li>
 			<button type="button" onclick={() => addOne('next')}>{t('queue.playNext')}</button>
 		</li>

@@ -1,5 +1,6 @@
-// Every type serde reads or writes (189), reduced to what decides its JSON.
+// Every type serde reads or writes (196), reduced to what decides its JSON.
 // RENCANA-INTI I0.
+#[derive(Deserialize)]#[serde(rename_all="camelCase")]enum MarkKindDto{Track,Artist,NotMood,MoodName}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum Removal{Ask,Allow,Keep}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum SortKey{Title,Artist,Album,Year,Duration,DateAdded}
@@ -80,6 +81,7 @@
 #[derive(Deserialize,Serialize)]struct SyncTrack{id:i64,file:SyncFile,overrides:Vec<SyncOverride>,lyrics:Option<SyncLyrics>,stats:SyncStats,#[serde(default,skip_serializing_if="Option::is_none")]features:Option<SyncFeatures>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]enum KeySource{Settings,Environment,Build,None}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]enum KeyTest{Works,Refused,Missing,Offline,Unreachable}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]enum ShelfKind{UsualHour,LongUnheard,NewUnplayed,Mood}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]enum TroubleWhy{BuiltinName,Unreadable,NotJson,NotObject,Mended}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]enum Trouble{FromNewerOnsa,Unreadable}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct AlbumDto{id:i64,title:String,album_artist:String,year:Option<i32>,cover_id:Option<i64>,track_count:u32}
@@ -107,10 +109,12 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct FetchProgress{key:String,done:u64,total:Option<u64>,finished:bool,failed:Option<String>,said:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct FieldDto{name:String,value:Option<String>,edited:bool,unwritten:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Fonts{ui:String,numeric:String,label:String,display:String,lyrics:String,accent:String,cjk_fallback:String}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct ForYou{shelves:Vec<Shelf>,measured:usize,total:usize,plays:usize,hidden:Vec<HiddenItem>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Found{#[serde(flatten)]progress:Progress,track:Option<TrackMatch>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Found{address:String,name:String}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Frame<'a>{video:&'a str,at_ms:i64,target:&'a str}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct GainDto{track_gain_db:Option<f64>,track_peak:Option<f64>,album_gain_db:Option<f64>,album_peak:Option<f64>}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct HiddenItem{kind:&'static str,subject:String,title:Option<String>,path:Option<String>,artist:Option<String>,mood:Option<&'static str>,mood_name:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct ImportDto{playlist_id:Option<i64>,name:String,found:usize,missing:Vec<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct ItemDto{id:u64,url:String,title:String,state:String,fraction:Option<f64>,speed:Option<f64>,eta:Option<f64>,file:Option<String>,failed:Option<String>,said:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct KeptDto{path:String,reason:String,detail:Option<String>}
@@ -150,6 +154,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct ScopeDto{folder:Option<String>,limit:usize,default_limit:usize,max_limit:usize,tracks:usize}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SearchDto{tracks:Vec<TrackDto>,albums:Vec<AlbumDto>,artists:Vec<NameCountDto>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SettingsDto{output:OutputPrefs,playback:PlaybackPrefs,dsp:DspPrefs,display:DisplayPrefs}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct Shelf{kind:ShelfKind,mood:Option<&'static str>,name:Option<String>,items:Vec<Suggestion>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SignalPath{source:Option<SourceStage>,resample:Option<ResampleStage>,replaygain:ReplayGainStage,eq:EqStage,limiter:LimiterStage,output:Option<OutputStage>,bit_perfect:Option<BitPerfectStage>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Sizes{cover:Option<u32>,title:Option<u32>,lyrics:Option<u32>,spectrum:Option<u32>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SkipDto{reason:String,count:usize}
@@ -161,6 +166,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Status{armed:bool,seconds_left:Option<f64>,tracks_left:Option<u32>,plan:Option<Plan>,fading:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Step{fraction:Option<f64>,speed:Option<f64>,eta:Option<f64>,name:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SuggestionDto{track_id:i64,path:String,field:String,current:Option<String>,value:String,reasons:Vec<String>}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct Suggestion{track:TrackDto,reason:Reason}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SummaryDto{tracks:usize,fields:usize,files_written:usize,files_moved:usize,covers:usize,skipped:Vec<SkipDto>,any:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SurfaceColors{app:String,body:String,body_highlight:String,well:String,raised:String,line:String,backdrop:Vec<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SyncReport{running:bool,progress:Progress,outcome:Option<Outcome>,error:Option<ErrorCode>}
@@ -176,6 +182,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct VideoFoldersDto{added:Vec<String>,others:Vec<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct VideoSkipped{track_id:i64,title:String,reason:&'static str}
 #[derive(Serialize)]#[serde(rename_all="camelCase",tag="kind")]enum Outcome{Done{fetched:usize,moved:usize,removed:usize,changed:usize},AskRemoval{songs:usize,of:usize}}
+#[derive(Serialize)]#[serde(rename_all="camelCase",tag="kind")]enum Reason{UsualHour{hour:u32},LongUnheard{plays:u32,days:Option<u32>},NewUnplayed{days:u32},InMood{tempo:Option<u32>,plays:u32},OftenAfter{times:u32},SameArtist{artist:String},SameAlbum{album:String},SameGenre{genre:String},SoundsAlike{tempo:Option<u32>},Liked{plays:u32}}
 #[derive(Serialize)]#[serde(rename_all="kebab-case")]enum$name{$($()*$variant),+}
 #[derive(Serialize)]#[serde(rename_all="snake_case",tag="code")]enum ErrorCode{ThemeNotFound,Library,Engine,NoOutput,Dialog,Io,AutoEqEmpty,Offline,Busy,Download,NoFolder,NotThatProgram,WouldReplace,Unreachable,Refused,ReadOnly,NotPairingCode,NoCamera}
 #[derive(Serialize)]struct Colors{surface:SurfaceColors,text:TextColors,role:RoleColors,lit:LitColors,edge:EdgeColors,chrome:ChromeColors}

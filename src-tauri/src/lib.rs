@@ -28,6 +28,7 @@ mod session;
 mod sleep;
 mod startup;
 mod sync;
+mod taste;
 mod tidy;
 
 // What only the desktop has, under the names it had before it moved there.
@@ -206,6 +207,9 @@ pub fn run() -> Result<()> {
             #[cfg(desktop)]
             programs::program_open_page,
             features::features_progress,
+            taste::taste_for_you,
+            taste::taste_continue,
+            taste::taste_mark,
             online::match_state,
             online::match_start,
             online::match_stop,

@@ -1438,3 +1438,69 @@ export const syncSetVideos = (on: boolean, remove: boolean) =>
 export function syncErrorKey(error: { code: string }): MessageKey {
 	return errorKey(error);
 }
+
+// ---- Taste and mood (SPEC §15 M19) ----------------------------------------
+
+/** Why a song is suggested; the interface words it. */
+export type Reason =
+	| { kind: 'usualHour'; hour: number }
+	| { kind: 'longUnheard'; plays: number; days: number | null }
+	| { kind: 'newUnplayed'; days: number }
+	| { kind: 'inMood'; tempo: number | null; plays: number }
+	| { kind: 'oftenAfter'; times: number }
+	| { kind: 'sameArtist'; artist: string }
+	| { kind: 'sameAlbum'; album: string }
+	| { kind: 'sameGenre'; genre: string }
+	| { kind: 'soundsAlike'; tempo: number | null }
+	| { kind: 'liked'; plays: number };
+
+export interface Suggestion {
+	track: Track;
+	reason: Reason;
+}
+
+export type ShelfKind = 'usualHour' | 'longUnheard' | 'newUnplayed' | 'mood';
+
+/** The four corners of the mood map. */
+export type Mood = 'calm-dark' | 'calm-bright' | 'lively-dark' | 'lively-bright';
+
+export interface Shelf {
+	kind: ShelfKind;
+	mood: Mood | null;
+	/** The listener's name for the mood, once given. */
+	name: string | null;
+	items: Suggestion[];
+}
+
+export interface HiddenItem {
+	kind: 'track' | 'artist' | 'notMood';
+	subject: string;
+	title: string | null;
+	path: string | null;
+	artist: string | null;
+	mood: Mood | null;
+	moodName: string | null;
+}
+
+export interface ForYou {
+	shelves: Shelf[];
+	measured: number;
+	total: number;
+	plays: number;
+	hidden: HiddenItem[];
+}
+
+export type MarkKind = 'track' | 'artist' | 'notMood' | 'moodName';
+
+export const tasteForYou = () =>
+	call<ForYou>('taste_for_you', {
+		nowMs: Date.now(),
+		offsetMinutes: new Date().getTimezoneOffset()
+	});
+
+export const tasteContinue = (trackId: number) =>
+	call<Suggestion[]>('taste_continue', { trackId, nowMs: Date.now() });
+
+/** Makes (`active`) or takes back a correction, or names a mood. */
+export const tasteMark = (kind: MarkKind, subject: string, value: string | null, active: boolean) =>
+	call<void>('taste_mark', { kind, subject, value, active });

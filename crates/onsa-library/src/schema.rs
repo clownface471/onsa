@@ -11,15 +11,16 @@
 //! subfolders left out of scanning (M13), version 7 the download queue
 //! (v1.4.1), version 8 the songs a lyrics run is going through (M17), version 9 the
 //! phone sync (A4), version 10 the phone's own copies left out (A5), and
-//! version 11 a song's video and 16:9 thumbnail (M18), and version 12 what a
-//! song sounds like and a dated record of skips (M19). The scrobble queue arrives as a later migration with the
+//! version 11 a song's video and 16:9 thumbnail (M18), version 12 what a
+//! song sounds like and a dated record of skips (M19), and version 13 the
+//! listener's corrections to suggestions and names for moods (M19). The scrobble queue arrives as a later migration with the
 //! milestone that uses it.
 //!
 //! The numbers follow the order the work was done in, not the milestone
 //! numbers (see `docs/DECISIONS.md`).
 
 /// The migrations, in order. Index 0 is version 1.
-pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12];
+pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13];
 
 const V1: &str = r#"
 CREATE TABLE folders (
@@ -401,4 +402,20 @@ CREATE UNIQUE INDEX skips_from ON skips(track_id, at, origin) WHERE origin IS NO
 
 ALTER TABLE plays ADD COLUMN origin TEXT;
 CREATE UNIQUE INDEX plays_from ON plays(track_id, started_at, origin) WHERE origin IS NOT NULL;
+"#;
+
+/// Version 13 (M19): what the listener told the suggestions. One row per
+/// kind and subject; taking a correction back keeps the row, switched off,
+/// so a sync can tell the newer of two changes (decision 2026-12-12, 7B).
+const V13: &str = r#"
+CREATE TABLE taste_marks (
+    kind        TEXT NOT NULL
+                CHECK (kind IN ('track', 'artist', 'notMood', 'moodName')),
+    subject     TEXT NOT NULL,      -- a track id, an artist folded to lower case,
+                                    -- '<track id>:<mood>', or a mood
+    value       TEXT,               -- a mood's name
+    active      INTEGER NOT NULL,
+    changed_at  INTEGER NOT NULL,
+    PRIMARY KEY (kind, subject)
+);
 "#;

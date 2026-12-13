@@ -9,11 +9,13 @@
 		value?: string;
 		/** The word on the button that goes ahead. */
 		confirm: string;
+		/** What the field asks for; a playlist's name unless told otherwise. */
+		label?: string;
 		onconfirm: (name: string) => void;
 		oncancel: () => void;
 	}
 
-	const { title, value = '', confirm, onconfirm, oncancel }: Props = $props();
+	const { title, value = '', confirm, label, onconfirm, oncancel }: Props = $props();
 
 	// The field starts from the name it was given and goes its own way from
 	// there; later changes to the prop are not meant to overwrite typing.
@@ -28,7 +30,7 @@
 
 <Modal {title} onclose={oncancel}>
 	<label class="row">
-		<span class="label">{t('playlist.namePrompt')}</span>
+		<span class="label">{label ?? t('playlist.namePrompt')}</span>
 		<input
 			class="field"
 			type="text"

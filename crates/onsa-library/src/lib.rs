@@ -32,6 +32,7 @@ pub mod smart;
 pub mod stats;
 pub mod sync;
 pub mod tags;
+pub mod taste;
 pub mod watch;
 pub mod write;
 
@@ -55,4 +56,5 @@ pub use scan::{
 pub use search::{AlbumRow, NameCount, SearchResults, TrackRow, TrackSort};
 pub use smart::{Match, Rule, Rules, Sort, SortField};
 pub use stats::{Play, TrackStats};
+pub use taste::{fold_artist, Heard, Mark, MarkKind, TasteTrack};
 pub use watch::{Change, FolderWatcher};
