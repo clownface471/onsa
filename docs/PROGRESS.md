@@ -3389,3 +3389,15 @@ Tertunda: belum diuji di HP sungguhan.
   kali; putar baru di laptop sampai di HP dengan id HP; "jangan sarankan" di laptop dan "bukan mood
   ini" di HP sampai di sisi lain dengan id yang benar; nama mood yang diganti belakangan di HP
   menang di kedua sisi.
+
+## 2026-12-13 · M19: uji emulator (AVD onsa-api34, APK debug x86_64)
+
+- Lagu khusus HP (`hp-saja-110.wav`) dan 23 lagu lain: daya dicabut (`adb emu power ac off`) →
+  0 terukur; daya dicolok → 16 terukur dalam semenit, termasuk lagu khusus HP.
+- Dipasangkan dengan build uji laptop (profil enam lagu buatan) lalu sinkron: enam lagu datang
+  sudah terukur (tidak diukur ulang di HP); di HP muncul rak "Jam segini biasanya" dan "Favorit
+  yang lama tak didengar" dari riwayat laptop, mood bernama "Pagi cerah", dan dua koreksi laptop
+  di daftar Yang disembunyikan dengan lagu yang benar.
+- Arah sebaliknya: "Batalkan" di HP (lagu id 35) sampai di laptop sebagai lagu 6, nonaktif.
+- Halaman Untukmu di layar HP tampil rapi (tangkapan layar diperiksa). Emulator dimatikan
+  sesudahnya.
