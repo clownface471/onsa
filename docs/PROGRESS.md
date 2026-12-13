@@ -3380,3 +3380,12 @@ Tertunda: belum diuji di HP sungguhan.
   memutar 05 lalu lima saran, dengan alasan. Mood diberi nama "Pagi", lalu diganti "Pagi cerah"
   lewat dialog; "Bukan mood ini" dan "Jangan sarankan lagu ini" masuk daftar Yang disembunyikan dan
   lagunya hilang dari rak.
+
+## 2026-12-13 · M19 bagian 3: riwayat dan koreksi ikut sinkron dua arah
+
+- `SyncHistory` dan `SyncMark` di daftar sinkron laptop dan kiriman statistik HP; penggabungan di
+  `onsa-library/src/taste.rs`.
+- Tes `onsa-core/tests/sync.rs`: putar dan skip HP sampai di laptop sekali saja walau sinkron dua
+  kali; putar baru di laptop sampai di HP dengan id HP; "jangan sarankan" di laptop dan "bukan mood
+  ini" di HP sampai di sisi lain dengan id yang benar; nama mood yang diganti belakangan di HP
+  menang di kedua sisi.

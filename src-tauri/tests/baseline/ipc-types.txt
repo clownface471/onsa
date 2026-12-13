@@ -1,4 +1,4 @@
-// Every type serde reads or writes (196), reduced to what decides its JSON.
+// Every type serde reads or writes (199), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum MarkKindDto{Track,Artist,NotMood,MoodName}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
@@ -46,6 +46,7 @@
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]struct Proposal{track_id:i64,path:String,source:Source,confidence:f64,trusted:bool,fields:Vec<FieldProposal>,cover:Option<CoverOffer>,release_group:Option<String>}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]struct Rules{#[serde(rename="match",default)]match_all:Match,#[serde(default)]rules:Vec<Rule>,#[serde(default)]sort:Sort,#[serde(default)]limit:Option<usize>}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]struct Sort{field:SortField,#[serde(default)]descending:bool}
+#[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]struct SyncMark{kind:String,subject:String,value:Option<String>,active:bool,changed_at:i64}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase")]struct TrackMatch{track_id:i64,path:String,candidates:Vec<Proposal>,picked:Option<usize>,disagree:bool,failure:Option<String>}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct ColumnPrefs{widths:BTreeMap<String,f64>,hidden:Vec<String>}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct DisplayPrefs{tone_color:ToneStrength,columns:BTreeMap<String,ColumnPrefs>,#[serde(default)]places:BTreeMap<String,ListPlace>,#[serde(default="default_sort")]sort:String,#[serde(default)]sort_descending:bool,#[serde(default)]panels:BTreeMap<String,bool>,#[serde(default)]layout:Option<String>,#[serde(default)]panels_by:BTreeMap<String,BTreeMap<String,bool>>,#[serde(default)]track_view:Option<String>}
@@ -66,14 +67,16 @@
 #[derive(Deserialize,Serialize)]struct Beacon{name:String,port:u16}
 #[derive(Deserialize,Serialize)]struct CoverAsk{hash:String}
 #[derive(Deserialize,Serialize)]struct FileAsk{path:String,size:u64,mtime:i64}
-#[derive(Deserialize,Serialize)]struct Manifest{tracks:Vec<SyncTrack>,files:Vec<SyncFile>,playlists:Vec<SyncPlaylist>,#[serde(default)]videos:Vec<SyncFile>}
+#[derive(Deserialize,Serialize)]struct Manifest{tracks:Vec<SyncTrack>,files:Vec<SyncFile>,playlists:Vec<SyncPlaylist>,#[serde(default)]videos:Vec<SyncFile>,#[serde(default)]history:SyncHistory,#[serde(default)]marks:Vec<SyncMark>}
 #[derive(Deserialize,Serialize)]struct PairAnswer{device:String,key:String,laptop:String,#[serde(default)]proof:String}
 #[derive(Deserialize,Serialize)]struct PairAsk{code:String,name:String,#[serde(default)]proof:String}
 #[derive(Deserialize,Serialize)]struct Rule{field:Field,op:Op,value:Value}
-#[derive(Deserialize,Serialize)]struct StatsBatch{batch:String,tracks:Vec<StatsDelta>}
+#[derive(Deserialize,Serialize)]struct StatsBatch{batch:String,tracks:Vec<StatsDelta>,#[serde(default)]history:SyncHistory,#[serde(default)]marks:Vec<SyncMark>}
 #[derive(Deserialize,Serialize)]struct StatsDelta{id:i64,path:String,plays:u32,skips:u32,last_played:Option<i64>,rating:u8,rating_at:Option<i64>}
 #[derive(Deserialize,Serialize)]struct SyncFeatures{version:u32,measures:Option<Features>}
 #[derive(Deserialize,Serialize)]struct SyncFile{path:String,size:u64,mtime:i64}
+#[derive(Deserialize,Serialize)]struct SyncHeard{id:i64,at:i64,#[serde(default)]ms:i64}
+#[derive(Deserialize,Serialize)]struct SyncHistory{plays:Vec<SyncHeard>,skips:Vec<SyncHeard>}
 #[derive(Deserialize,Serialize)]struct SyncLyrics{source:Option<String>,text:Option<String>,synced:bool,offset_ms:i64,fetched_at:Option<i64>}
 #[derive(Deserialize,Serialize)]struct SyncOverride{field:String,value:Option<String>,unwritten:bool}
 #[derive(Deserialize,Serialize)]struct SyncPlaylist{id:i64,name:String,kind:String,rules:Option<String>,tracks:Vec<i64>}

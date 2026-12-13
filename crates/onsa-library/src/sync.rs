@@ -21,6 +21,9 @@ use crate::edits::now_ms;
 use crate::error::Result;
 use crate::features::Features;
 use crate::scan::{mtime_ms, path_text};
+use crate::taste::{
+    export_history, export_marks, import_history, import_marks, SyncHistory, SyncMark,
+};
 
 /// When a sync would remove more than this many songs, the phone asks.
 pub const ASK_ABOVE_COUNT: usize = 20;
@@ -29,6 +32,11 @@ pub const ASK_ABOVE_SHARE: f64 = 0.10;
 
 /// The setting holding a statistics batch the laptop has not confirmed.
 const PENDING_KEY: &str = "sync.pending";
+/// Phone side: the last play and skip row already put into a batch (M19).
+const PLAYS_SENT_KEY: &str = "sync.plays_sent";
+const SKIPS_SENT_KEY: &str = "sync.skips_sent";
+/// How far back the laptop sends its own plays and skips.
+const HISTORY_DAYS: i64 = 400;
 
 /// One file, as the laptop has it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -137,6 +145,12 @@ pub struct Manifest {
     /// for them. Absent from the lists of laptops older than that.
     #[serde(default)]
     pub videos: Vec<SyncFile>,
+    /// The laptop's own plays and skips of the last 400 days (M19).
+    #[serde(default)]
+    pub history: SyncHistory,
+    /// The listener's corrections to suggestions (M19).
+    #[serde(default)]
+    pub marks: Vec<SyncMark>,
 }
 
 /// The folder part of a path below the sync folder.
@@ -179,6 +193,12 @@ pub struct StatsBatch {
     pub batch: String,
     /// The songs with something to add.
     pub tracks: Vec<StatsDelta>,
+    /// Plays and skips heard on the phone since the last batch (M19).
+    #[serde(default)]
+    pub history: SyncHistory,
+    /// The listener's corrections made on the phone (M19).
+    #[serde(default)]
+    pub marks: Vec<SyncMark>,
 }
 
 /// A phone paired with this laptop.
@@ -520,6 +540,17 @@ impl Library {
                 .collect();
             manifest.playlists.push(playlist);
         }
+        // The laptop's own listening and corrections, by its own ids (M19).
+        let same = |id: i64| Some(id);
+        manifest.history = export_history(
+            &self.conn,
+            now_ms() - HISTORY_DAYS * 86_400_000,
+            0,
+            0,
+            &same,
+        )?
+        .0;
+        manifest.marks = export_marks(&self.conn, &same)?;
         Ok((manifest, sources))
     }
 
@@ -641,6 +672,9 @@ impl Library {
                 )?;
             }
         }
+        let known = |id: i64| paths.contains_key(&id).then_some(id);
+        import_history(&tx, &batch.history, device, &known)?;
+        import_marks(&tx, &batch.marks, &known)?;
         tx.execute(
             "UPDATE sync_devices SET last_batch = ?2 WHERE id = ?1",
             params![device, batch.batch],
@@ -698,9 +732,47 @@ impl Library {
                   WHERE t.path = sync_files.local_path)",
             [],
         )?;
+        // Songs named by the laptop's ids; the phone's own songs stay here.
+        let remote: HashMap<i64, i64> = {
+            let mut statement = tx.prepare(
+                "SELECT t.id, f.remote_id FROM sync_files f JOIN tracks t ON t.path = f.local_path
+                 WHERE f.remote_id IS NOT NULL",
+            )?;
+            let rows = statement
+                .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+                .collect::<std::result::Result<HashMap<_, _>, _>>()?;
+            rows
+        };
+        let to_laptop = |id: i64| remote.get(&id).copied();
+        let sent = |key: &str| -> Result<i64> {
+            Ok(tx
+                .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
+                    row.get::<_, String>(0)
+                })
+                .optional()?
+                .and_then(|value| value.parse().ok())
+                .unwrap_or(0))
+        };
+        let (history, last_play, last_skip) = export_history(
+            &tx,
+            i64::MIN,
+            sent(PLAYS_SENT_KEY)?,
+            sent(SKIPS_SENT_KEY)?,
+            &to_laptop,
+        )?;
+        for (key, last) in [(PLAYS_SENT_KEY, last_play), (SKIPS_SENT_KEY, last_skip)] {
+            tx.execute(
+                "INSERT INTO settings (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![key, last.to_string()],
+            )?;
+        }
+        let marks = export_marks(&tx, &to_laptop)?;
         let batch = StatsBatch {
             batch: batch.to_string(),
             tracks,
+            history,
+            marks,
         };
         let json = serde_json::to_string(&batch)?;
         tx.execute(
@@ -990,6 +1062,9 @@ impl Library {
             finish_track(&tx, id, track)?;
         }
         finish_playlists(&tx, manifest, &local_ids)?;
+        let to_phone = |id: i64| local_ids.get(&id).copied();
+        import_history(&tx, &manifest.history, "laptop", &to_phone)?;
+        import_marks(&tx, &manifest.marks, &to_phone)?;
         tx.commit()?;
         Ok(())
     }

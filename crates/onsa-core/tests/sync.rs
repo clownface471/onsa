@@ -6,7 +6,7 @@ use std::sync::atomic::AtomicBool;
 use onsa_core::events::{EmitError, Events};
 use onsa_core::sync::laptop::Laptop;
 use onsa_core::sync::phone::{self, Link, Outcome, Removal};
-use onsa_library::Library;
+use onsa_library::{Library, MarkKind};
 
 #[derive(Clone)]
 struct Quiet;
@@ -319,6 +319,84 @@ fn a_phone_gets_the_laptop_library_and_keeps_up_with_it() {
     assert_eq!(laptop_stats.rating, 4);
     assert_eq!(laptop_stats.last_played, Some(7_000));
     assert_eq!(phone_stats.last_played, Some(7_000));
+
+    // Each side's plays, skips and corrections reach the other, once (M19).
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    let phone_id = |laptop_path: &str| {
+        let name = Path::new(laptop_path).file_name().unwrap().to_owned();
+        phone_library
+            .track_id(
+                &phone_root
+                    .join("音楽 フォルダ")
+                    .join("アルバム A")
+                    .join(name),
+            )
+            .unwrap()
+            .unwrap()
+    };
+    let (second, third) = (phone_id(&laptop_tracks[1].1), phone_id(&laptop_tracks[2].1));
+    laptop_library
+        .record_play(laptop_tracks[1].0, now - 1_000, 60_000)
+        .unwrap();
+    laptop_library
+        .set_taste_mark(MarkKind::Track, &laptop_tracks[2].0.to_string(), None, true)
+        .unwrap();
+    laptop_library
+        .set_taste_mark(MarkKind::MoodName, "calm-dark", Some("Malam"), true)
+        .unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    phone_library.record_skip(phone_first).unwrap();
+    phone_library
+        .set_taste_mark(
+            MarkKind::NotMood,
+            &format!("{phone_first}:calm-dark"),
+            None,
+            true,
+        )
+        .unwrap();
+    // Named again on the phone, later: the later name wins on both.
+    phone_library
+        .set_taste_mark(MarkKind::MoodName, "calm-dark", Some("Larut"), true)
+        .unwrap();
+    run(&link, Removal::Ask).unwrap();
+    run(&link, Removal::Ask).unwrap();
+
+    let laptop_plays = laptop_library.plays_since(0).unwrap();
+    let from_phone: Vec<i64> = laptop_plays
+        .iter()
+        .filter(|play| play.track_id == laptop_tracks[0].0)
+        .map(|play| play.at)
+        .collect();
+    assert_eq!(from_phone, [1_000, 5_000, 6_000, 7_000], "each play once");
+    assert_eq!(laptop_library.skips_since(0).unwrap().len(), 1);
+    let phone_plays = phone_library.plays_since(now - 10_000).unwrap();
+    assert_eq!(phone_plays.len(), 1);
+    assert_eq!(phone_plays[0].track_id, second);
+    let marks = |library: &Library| {
+        let mut marks: Vec<(MarkKind, String, Option<String>)> = library
+            .taste_marks()
+            .unwrap()
+            .into_iter()
+            .map(|mark| (mark.kind, mark.subject, mark.value))
+            .collect();
+        marks.sort_by(|a, b| a.1.cmp(&b.1));
+        marks
+    };
+    let on_laptop = marks(&laptop_library);
+    let on_phone = marks(&phone_library);
+    assert!(on_laptop.contains(&(
+        MarkKind::NotMood,
+        format!("{}:calm-dark", laptop_tracks[0].0),
+        None
+    )));
+    assert!(on_phone.contains(&(MarkKind::Track, third.to_string(), None)));
+    for side in [&on_laptop, &on_phone] {
+        assert!(side.contains(&(MarkKind::MoodName, "calm-dark".into(), Some("Larut".into()))));
+        assert_eq!(side.len(), 3);
+    }
 
     // A play on the phone while the laptop's answer was lost is not lost
     // and not counted twice: the batch goes again under the same name.

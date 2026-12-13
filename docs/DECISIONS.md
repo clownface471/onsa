@@ -2416,3 +2416,24 @@ aplikasi.
      zona waktu di Rust.
 - **Alasan**: aturan sederhana yang bisa dijelaskan dalam satu baris alasan, dan diuji dengan data
   buatan; peringkat per library membuat peta tetap berguna untuk library kecil maupun besar.
+
+## 2026-12-13 · M19: riwayat dan koreksi ikut sinkron (cara kerjanya)
+
+- **Konteks**: pemilik proyek memilih penilaian saran di tiap perangkat, dengan riwayat putar dan
+  skip dikirim dua arah sebagai selisih (6C), dan koreksi yang ikut sinkron dengan aturan yang
+  terakhir diubah menang (7B).
+- **Keputusan**:
+  1. Laptop menaruh di daftar sinkronnya putar dan skip yang didengar **di laptop sendiri** dalam
+     400 hari terakhir, dan semua koreksi. HP menaruh di kiriman statistiknya putar dan skip yang
+     didengar **di HP** sejak kiriman sebelumnya (diingat per nomor baris, ikut mekanisme kiriman
+     yang diulang bila hilang), dan semua koreksinya.
+  2. Riwayat dari perangkat lain disimpan dengan asalnya (`origin`: `laptop` atau id HP) dan hanya
+     sekali (indeks unik lagu + waktu + asal). Riwayat itu **tidak** menambah hitungan putar/skip,
+     karena hitungan sudah datang sebagai selisih tersendiri (A4b). Riwayat dari perangkat lain
+     tidak dikirim lagi, jadi tidak memantul.
+  3. Koreksi digabung per jenis dan subjek: yang `changed_at`-nya lebih baru menang, termasuk
+     pembatalan. Lagu disebut dengan id laptop di jalan dan diterjemahkan di HP; koreksi untuk lagu
+     yang hanya ada di HP tetap di HP. Artis dan nama mood dikirim apa adanya.
+  4. Semua kolom baru di daftar dan kiriman bernilai bawaan kosong, jadi laptop dan HP versi lama
+     tetap bisa sinkron dengan versi ini (yang lama mengabaikannya).
+- **Alasan**: memakai jalur statistik yang sudah teruji; penilaian tetap lokal di tiap perangkat.

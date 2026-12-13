@@ -56,5 +56,5 @@ pub use scan::{
 pub use search::{AlbumRow, NameCount, SearchResults, TrackRow, TrackSort};
 pub use smart::{Match, Rule, Rules, Sort, SortField};
 pub use stats::{Play, TrackStats};
-pub use taste::{fold_artist, Heard, Mark, MarkKind, TasteTrack};
+pub use taste::{fold_artist, Heard, Mark, MarkKind, SyncHeard, SyncHistory, SyncMark, TasteTrack};
 pub use watch::{Change, FolderWatcher};

@@ -2,7 +2,7 @@
 //! song with its counters and measures, when songs were heard or skipped,
 //! and what the listener told the suggestions. Scoring happens elsewhere.
 
-use rusqlite::{params, Row};
+use rusqlite::{params, Connection, Row};
 
 use crate::db::Library;
 use crate::error::Result;
@@ -210,4 +210,178 @@ impl Library {
         )?;
         Ok(())
     }
+}
+
+// ---- Sync (decision 2026-12-12, 6C and 7B) ---------------------------------
+
+/// A play or skip as a sync carries it, by the laptop's track id.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct SyncHeard {
+    /// The song's id on the laptop.
+    pub id: i64,
+    /// When, milliseconds since 1970.
+    pub at: i64,
+    /// How long it was heard; zero for a skip.
+    #[serde(default)]
+    pub ms: i64,
+}
+
+/// Plays and skips heard on the sending device.
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct SyncHistory {
+    /// Plays.
+    pub plays: Vec<SyncHeard>,
+    /// Skips.
+    pub skips: Vec<SyncHeard>,
+}
+
+/// A correction as a sync carries it, songs named by the laptop's ids.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncMark {
+    /// `track`, `artist`, `notMood` or `moodName`.
+    pub kind: String,
+    /// What it is about.
+    pub subject: String,
+    /// A mood's name.
+    pub value: Option<String>,
+    /// False once taken back.
+    pub active: bool,
+    /// When it last changed; the newer change wins.
+    pub changed_at: i64,
+}
+
+/// A mark's subject with its song's id passed through `map`; `None` when
+/// the song has no counterpart on the other side.
+fn map_subject(kind: MarkKind, subject: &str, map: &dyn Fn(i64) -> Option<i64>) -> Option<String> {
+    match kind {
+        MarkKind::Track => Some(map(subject.parse().ok()?)?.to_string()),
+        MarkKind::NotMood => {
+            let (id, mood) = subject.split_once(':')?;
+            Some(format!("{}:{mood}", map(id.parse().ok()?)?))
+        }
+        MarkKind::Artist | MarkKind::MoodName => Some(subject.to_owned()),
+    }
+}
+
+/// Every correction, its songs named through `map`.
+pub(crate) fn export_marks(
+    conn: &Connection,
+    map: &dyn Fn(i64) -> Option<i64>,
+) -> Result<Vec<SyncMark>> {
+    let mut statement =
+        conn.prepare("SELECT kind, subject, value, active, changed_at FROM taste_marks")?;
+    let marks = statement
+        .query_map([], read_mark)?
+        .filter_map(|row| row.transpose())
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    Ok(marks
+        .into_iter()
+        .filter_map(|mark| {
+            Some(SyncMark {
+                kind: mark.kind.as_str().to_owned(),
+                subject: map_subject(mark.kind, &mark.subject, map)?,
+                value: mark.value,
+                active: mark.active,
+                changed_at: mark.changed_at,
+            })
+        })
+        .collect())
+}
+
+/// Takes over corrections from the other side, the newer change winning.
+pub(crate) fn import_marks(
+    conn: &Connection,
+    marks: &[SyncMark],
+    map: &dyn Fn(i64) -> Option<i64>,
+) -> Result<()> {
+    let mut statement = conn.prepare_cached(
+        "INSERT INTO taste_marks (kind, subject, value, active, changed_at)
+         VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT(kind, subject) DO UPDATE SET value = excluded.value,
+             active = excluded.active, changed_at = excluded.changed_at
+         WHERE excluded.changed_at > taste_marks.changed_at",
+    )?;
+    for mark in marks {
+        let Some(kind) = MarkKind::parse(&mark.kind) else {
+            continue;
+        };
+        let Some(subject) = map_subject(kind, &mark.subject, map) else {
+            continue;
+        };
+        statement.execute(params![
+            kind.as_str(),
+            subject,
+            mark.value,
+            mark.active,
+            mark.changed_at
+        ])?;
+    }
+    Ok(())
+}
+
+/// Plays and skips heard here (not ones that came by sync), newer than the
+/// row ids given, their songs named through `map`; with the highest row
+/// ids seen, for next time.
+pub(crate) fn export_history(
+    conn: &Connection,
+    since: i64,
+    after_play: i64,
+    after_skip: i64,
+    map: &dyn Fn(i64) -> Option<i64>,
+) -> Result<(SyncHistory, i64, i64)> {
+    let read = |sql: &str, after: i64| -> Result<(Vec<SyncHeard>, i64)> {
+        let mut statement = conn.prepare(sql)?;
+        let mut last = after;
+        let mut heard = Vec::new();
+        let rows = statement.query_map(params![after, since], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+        })?;
+        for row in rows {
+            let (rowid, track, at, ms): (i64, i64, i64, i64) = row?;
+            last = last.max(rowid);
+            if let Some(id) = map(track) {
+                heard.push(SyncHeard { id, at, ms });
+            }
+        }
+        Ok((heard, last))
+    };
+    let (plays, last_play) = read(
+        "SELECT id, track_id, started_at, listened_ms FROM plays
+         WHERE origin IS NULL AND id > ?1 AND started_at >= ?2 ORDER BY id",
+        after_play,
+    )?;
+    let (skips, last_skip) = read(
+        "SELECT id, track_id, at, 0 FROM skips
+         WHERE origin IS NULL AND id > ?1 AND at >= ?2 ORDER BY id",
+        after_skip,
+    )?;
+    Ok((SyncHistory { plays, skips }, last_play, last_skip))
+}
+
+/// Keeps plays and skips from `origin`, once each, without touching the
+/// counters (those come over as differences of their own).
+pub(crate) fn import_history(
+    conn: &Connection,
+    history: &SyncHistory,
+    origin: &str,
+    map: &dyn Fn(i64) -> Option<i64>,
+) -> Result<()> {
+    let mut plays = conn.prepare_cached(
+        "INSERT OR IGNORE INTO plays (track_id, started_at, listened_ms, origin)
+         VALUES (?1, ?2, ?3, ?4)",
+    )?;
+    for heard in &history.plays {
+        if let Some(id) = map(heard.id) {
+            plays.execute(params![id, heard.at, heard.ms.max(0), origin])?;
+        }
+    }
+    let mut skips = conn
+        .prepare_cached("INSERT OR IGNORE INTO skips (track_id, at, origin) VALUES (?1, ?2, ?3)")?;
+    for heard in &history.skips {
+        if let Some(id) = map(heard.id) {
+            skips.execute(params![id, heard.at, origin])?;
+        }
+    }
+    Ok(())
 }
