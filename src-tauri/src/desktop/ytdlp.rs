@@ -535,16 +535,18 @@ pub fn lyrics_from_subtitles(work: &Path, song: &Path) {
 /// YouTube's own language field is not used: it often says English for a
 /// Japanese song.
 fn sung_in(title: &str, languages: &[&str]) -> Option<usize> {
-    let has = |range: &[std::ops::RangeInclusive<char>]| {
+    // Pairs of first and last code point, so a one-range script reads the
+    // same as a two-range one.
+    let has = |ranges: &[(char, char)]| {
         title
             .chars()
-            .any(|ch| range.iter().any(|one| one.contains(&ch)))
+            .any(|ch| ranges.iter().any(|&(low, high)| (low..=high).contains(&ch)))
     };
-    let wanted: &[&str] = if has(&['\u{3040}'..='\u{30ff}']) {
+    let wanted: &[&str] = if has(&[('\u{3040}', '\u{30ff}')]) {
         &["ja"]
-    } else if has(&['\u{ac00}'..='\u{d7af}', '\u{1100}'..='\u{11ff}']) {
+    } else if has(&[('\u{ac00}', '\u{d7af}'), ('\u{1100}', '\u{11ff}')]) {
         &["ko"]
-    } else if has(&['\u{4e00}'..='\u{9fff}']) {
+    } else if has(&[('\u{4e00}', '\u{9fff}')]) {
         &["zh", "ja"]
     } else if languages.len() == 1 {
         return Some(0);
