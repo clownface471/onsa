@@ -228,6 +228,10 @@ pub fn run() -> Result<()> {
             #[cfg(desktop)]
             downloads::download_probe,
             #[cfg(desktop)]
+            downloads::download_artist_folders_plan,
+            #[cfg(desktop)]
+            downloads::download_artist_folders_apply,
+            #[cfg(desktop)]
             downloads::download_queue,
             #[cfg(desktop)]
             downloads::download_set_at_once,

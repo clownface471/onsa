@@ -1102,3 +1102,61 @@ fn files_outside_the_writable_root_are_only_read() {
     assert!(moves.moves.is_empty());
     assert_eq!(moves.out_of_scope, 1);
 }
+
+#[test]
+fn artist_folders_are_tidied_with_what_goes_beside_and_taken_back() {
+    let dir = temp_dir("artist folders");
+    let root = dir.join("Unduhan");
+    song(
+        &root.join("DECO＊27").join("Solo [a].wav"),
+        "Solo",
+        "DECO*27",
+    );
+    let shared = root.join("DECO＊27, 初音ミク").join("Duet [b].wav");
+    song(&shared, "Duet", "DECO*27, 初音ミク");
+    std::fs::write(shared.with_extension("lrc"), "[00:01.00]x").unwrap();
+    std::fs::write(shared.with_file_name("Duet [b].thumb.jpg"), "jpg").unwrap();
+    let lone = root.join("Lilith feat. ミナ").join("Lagu [c].wav");
+    song(&lone, "Lagu", "Lilith feat. ミナ");
+    // An album folder deeper down is never touched, comma or not.
+    let album = root.join("Ada").join("Live, 2020").join("01 x.wav");
+    song(&album, "x", "Ada");
+
+    let mut library = Library::open(&dir.join("library.db"), &dir.join("cache")).unwrap();
+    library.add_folder(&root).unwrap();
+    library.scan(|_| {}).unwrap();
+
+    let scope = Scope::default();
+    let plan = library.artist_folders_plan(&root, &scope, &[]).unwrap();
+    let mut wanted: Vec<(PathBuf, PathBuf)> = plan
+        .moves
+        .iter()
+        .map(|one| (one.from.clone(), one.to.clone()))
+        .collect();
+    wanted.sort();
+    assert_eq!(
+        wanted,
+        vec![
+            (shared.clone(), root.join("DECO＊27").join("Duet [b].wav")),
+            (lone.clone(), root.join("Lilith").join("Lagu [c].wav")),
+        ]
+    );
+
+    let report = library
+        .apply_artist_folders("folder artis", &scope, &plan)
+        .unwrap();
+    assert_eq!(report.changed, 2);
+    let moved = root.join("DECO＊27").join("Duet [b].wav");
+    assert!(moved.with_extension("lrc").is_file(), "the lyrics followed");
+    assert!(moved.with_file_name("Duet [b].thumb.jpg").is_file());
+    assert!(
+        !shared.parent().unwrap().exists(),
+        "the emptied folder went to the bin"
+    );
+    assert!(album.is_file());
+
+    library.undo_batch(report.batch.unwrap()).unwrap();
+    assert!(shared.is_file() && shared.with_extension("lrc").is_file());
+    assert!(lone.is_file());
+    let _ = std::fs::remove_dir_all(&dir);
+}

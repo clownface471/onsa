@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::params;
 
+use crate::clean::{same_name_key, split_artists};
 use crate::db::Library;
 use crate::edits::{now_ms, BatchReport, Scope, Skipped, Summary, MAX_BATCH};
 use crate::error::{Error, Result};
@@ -394,6 +395,108 @@ impl Library {
             return Ok(report);
         }
         report.batch = Some(batch);
+        Ok(report)
+    }
+}
+
+/// The folder a song by `written` belongs in under `root`: its main artist
+/// (`DECO*27, 初音ミク` is `DECO*27`), spelled like a folder already in
+/// `root` when one differs only in case or punctuation (`deco27`).
+pub fn artist_folder(root: &Path, written: &str, joined: &[String]) -> String {
+    let main = split_artists(written, joined)
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| written.to_string());
+    let key = same_name_key(&main);
+    if key.is_empty() {
+        return main;
+    }
+    std::fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .find(|name| same_name_key(name) == key)
+        .unwrap_or(main)
+}
+
+impl Library {
+    /// Where tidying the artist folders under `root` would put each song:
+    /// a song in `root/<credit>/` goes to `root/<main artist>/`, with what
+    /// goes beside it. Only songs one folder below `root` are looked at, the
+    /// way downloads are filed, so an album folder elsewhere is never
+    /// renamed for holding a comma.
+    pub fn artist_folders_plan(
+        &self,
+        root: &Path,
+        scope: &Scope,
+        joined: &[String],
+    ) -> Result<RenamePlan> {
+        let mut statement = self
+            .conn
+            .prepare("SELECT id, path FROM tracks WHERE status != 'missing' ORDER BY path")?;
+        let rows = statement
+            .query_map([], |row| {
+                Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+            })?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        let mut groups: std::collections::BTreeMap<PathBuf, Vec<i64>> = Default::default();
+        for (id, path) in rows {
+            let path = PathBuf::from(path);
+            let Some(folder) = path.parent() else {
+                continue;
+            };
+            if folder.parent() != Some(root) {
+                continue;
+            }
+            let Some(written) = folder.file_name().map(|name| name.to_string_lossy()) else {
+                continue;
+            };
+            let target = root.join(artist_folder(root, &written, joined));
+            if target != folder {
+                groups.entry(target).or_default().push(id);
+            }
+        }
+        let mut plan = RenamePlan::default();
+        for (target, ids) in groups {
+            let part = self.move_plan(&target, scope, &ids)?;
+            plan.moves.extend(part.moves);
+            plan.out_of_scope += part.out_of_scope;
+            plan.over_limit += part.over_limit;
+        }
+        let limit = scope.limit.clamp(1, MAX_BATCH);
+        if plan.moves.len() > limit {
+            plan.over_limit += plan.moves.len() - limit;
+            plan.moves.truncate(limit);
+        }
+        Ok(plan)
+    }
+
+    /// Carries out [`Library::artist_folders_plan`] as one run the history
+    /// can take back, then sends the folders it emptied to the Recycle Bin
+    /// or the Trash. A folder with anything left in it stays.
+    pub fn apply_artist_folders(
+        &mut self,
+        note: &str,
+        scope: &Scope,
+        plan: &RenamePlan,
+    ) -> Result<BatchReport> {
+        let report = self.apply_rename(note, scope, plan)?;
+        let emptied: std::collections::BTreeSet<&Path> = plan
+            .moves
+            .iter()
+            .filter(|one| one.worth_doing())
+            .filter_map(|one| one.from.parent())
+            .collect();
+        for folder in emptied {
+            let empty = std::fs::read_dir(folder).is_ok_and(|mut entries| entries.next().is_none());
+            if empty {
+                if let Err(why) = crate::delete::trash_folder(folder) {
+                    tracing::info!(folder = %folder.display(), "an emptied folder stays: {why}");
+                }
+            }
+        }
         Ok(report)
     }
 }

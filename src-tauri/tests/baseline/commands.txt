@@ -1,4 +1,4 @@
-// Commands the interface may call (175 registered in lib.rs), with the
+// Commands the interface may call (177 registered in lib.rs), with the
 // arguments it sends and what they answer. Arguments Tauri fills in
 // itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
 acoustid_test()->Result<KeyTest,ErrorCode>
@@ -10,6 +10,8 @@ binaries_status()->Result<BinariesDto,ErrorCode>
 binaries_use_system(allowed:bool)->Result<BinariesDto,ErrorCode>
 binary_install(program:String)->Result<BinaryDto,ErrorCode>
 binary_stop()
+download_artist_folders_apply(note:String)->Result<ReportDto,ErrorCode>
+download_artist_folders_plan()->Result<PlanDto,ErrorCode>
 download_choose_folder(path:Option<String>)->Result<QueueDto,ErrorCode>
 download_keep_outside()->Result<QueueDto,ErrorCode>
 download_probe(url:String)->Result<Probe,ProbeTrouble>

@@ -15,6 +15,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use onsa_downloader::{Program, Programs};
+use onsa_library::rename::artist_folder;
 use serde::{Deserialize, Serialize};
 
 /// How long asking what is at a URL may take before Onsa gives up.
@@ -618,29 +619,6 @@ pub fn hand_over(
     }
     copy_into_place(file, &target)?;
     Ok(target)
-}
-
-/// The folder a download by `written` goes in: its main artist
-/// (`DECO*27, 初音ミク` is `DECO*27`), spelled like a folder already in
-/// `into` when one differs only in case or punctuation (`deco27`).
-pub fn artist_folder(into: &Path, written: &str, joined: &[String]) -> String {
-    use onsa_library::clean::{same_name_key, split_artists};
-    let main = split_artists(written, joined)
-        .into_iter()
-        .next()
-        .unwrap_or_else(|| written.to_string());
-    let key = same_name_key(&main);
-    if key.is_empty() {
-        return main;
-    }
-    std::fs::read_dir(into)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
-        .map(|entry| entry.file_name().to_string_lossy().to_string())
-        .find(|name| same_name_key(name) == key)
-        .unwrap_or(main)
 }
 
 /// The way across drives: copied under a hidden name, then renamed.

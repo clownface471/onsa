@@ -300,6 +300,14 @@ fn to_trash(path: &Path) -> std::result::Result<(), String> {
     trash::delete(path).map_err(|error| error.to_string())
 }
 
+/// Sends an empty folder to the Recycle Bin or the Trash, where the place
+/// keeps that promise; anywhere else it stays.
+pub fn trash_folder(folder: &Path) -> std::result::Result<(), Refusal> {
+    let parent = folder.parent().ok_or(Refusal::NotThere)?;
+    trash_is_real(parent)?;
+    to_trash(folder).map_err(Refusal::Failed)
+}
+
 /// Never reached: `ask_the_place` has already refused every place.
 #[cfg(any(target_os = "android", target_os = "ios"))]
 fn to_trash(_path: &Path) -> std::result::Result<(), String> {

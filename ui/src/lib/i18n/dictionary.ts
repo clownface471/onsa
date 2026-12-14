@@ -734,6 +734,11 @@ const id = {
 	'tidy.jobEdit': 'Edit massal',
 	'tidy.jobWrite': 'Tulis ke file',
 	'tidy.jobRename': 'Ganti nama berpola',
+	'tidy.jobArtists': 'Folder artis',
+	'tidy.artistsWhat':
+		'Menyatukan folder artis di folder unduhan: lagu di "A, B" atau "A feat. B" pindah ke folder "A", beserta lirik, video, dan thumbnail-nya. Selalu ditampilkan dulu dan bisa dibatalkan lewat Riwayat. Folder yang menjadi kosong dibuang ke Recycle Bin.',
+	'tidy.artistsTidy': 'Folder artis di folder unduhan sudah rapi.',
+	'tidy.noteArtists': 'Rapikan folder artis',
 	'tidy.jobMove': 'Pindahkan berkas',
 	'tidy.moveWhat':
 		'Memindahkan berkasnya ke satu folder, dengan nama yang sudah ada. Selalu ditampilkan dulu, dan bisa dibatalkan lewat Riwayat.',
@@ -2275,6 +2280,11 @@ const en: Record<MessageKey, string> = {
 	'tidy.jobEdit': 'Edit in bulk',
 	'tidy.jobWrite': 'Write to the files',
 	'tidy.jobRename': 'Rename by pattern',
+	'tidy.jobArtists': 'Artist folders',
+	'tidy.artistsWhat':
+		'Brings the artist folders in the download folder together: songs in "A, B" or "A feat. B" move to the folder "A", with their lyrics, video and thumbnail. Always shown first, and can be taken back from the History. Folders left empty go to the Recycle Bin.',
+	'tidy.artistsTidy': 'The artist folders in the download folder are already tidy.',
+	'tidy.noteArtists': 'Tidy artist folders',
 	'tidy.jobMove': 'Move files',
 	'tidy.moveWhat':
 		'Moves the files into one folder, keeping the names they have. Always listed first, and can be taken back from the history.',

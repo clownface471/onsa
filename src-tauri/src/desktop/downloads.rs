@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex};
 use onsa_downloader::install::{self, MAX_BINARY};
 use onsa_downloader::{Program, Where};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::error::ErrorCode;
 use crate::net::{self, NetError};
@@ -676,6 +676,33 @@ fn output_folder(app: &AppHandle) -> Result<PathBuf, ErrorCode> {
     let folders = library.read(|library| library.folders())?;
     let first = folders.first().ok_or(ErrorCode::NoFolder)?;
     Ok(PathBuf::from(&first.name).join("Unduhan"))
+}
+
+/// Where tidying the artist folders in the download folder would put each
+/// song, without moving anything.
+#[tauri::command]
+pub fn download_artist_folders_plan(
+    app: AppHandle,
+    library: State<'_, crate::library::LibraryService>,
+) -> Result<onsa_core::tidy::PlanDto, ErrorCode> {
+    onsa_core::tidy::artist_folders_plan(&library, &output_folder(&app)?)
+}
+
+/// Tidies the artist folders in the download folder.
+#[tauri::command]
+pub async fn download_artist_folders_apply(
+    app: AppHandle,
+    note: String,
+) -> Result<onsa_core::tidy::ReportDto, ErrorCode> {
+    let root = output_folder(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = app.state::<crate::library::LibraryService>();
+        let report = onsa_core::tidy::artist_folders_apply(&library, &note, &root);
+        library.changed();
+        report
+    })
+    .await
+    .map_err(|_| ErrorCode::Library)?
 }
 
 /// Asks what is at a URL, without fetching any of it (SPEC §7.2).

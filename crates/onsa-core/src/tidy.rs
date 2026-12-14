@@ -492,6 +492,49 @@ pub fn move_apply<E>(
         .into())
 }
 
+/// Where tidying the artist folders under `root` (the download folder)
+/// would put each song, without moving anything.
+pub fn artist_folders_plan<E>(
+    library: &LibraryService<E>,
+    root: &Path,
+) -> Result<PlanDto, ErrorCode> {
+    let scope = scope_of(&prefs(library)?);
+    let plan: RenamePlan = library.read(|library| {
+        let joined = library.joined_artists()?;
+        library.artist_folders_plan(root, &scope, &joined)
+    })?;
+    Ok(PlanDto {
+        moves: plan
+            .moves
+            .iter()
+            .map(|one| MoveDto {
+                track_id: one.track_id,
+                from: one.from.display().to_string(),
+                to: one.to.display().to_string(),
+                clash: one.clash.clone(),
+            })
+            .collect(),
+        summary: plan.summary().into(),
+    })
+}
+
+/// Tidies the artist folders under `root`, as one run the history can take
+/// back; the plan is worked out again here, as with every move.
+pub fn artist_folders_apply<E>(
+    library: &LibraryService<E>,
+    note: &str,
+    root: &Path,
+) -> Result<ReportDto, ErrorCode> {
+    let scope = scope_of(&prefs(library)?);
+    Ok(library
+        .write(|library| {
+            let joined = library.joined_artists()?;
+            let plan = library.artist_folders_plan(root, &scope, &joined)?;
+            library.apply_artist_folders(note, &scope, &plan)
+        })?
+        .into())
+}
+
 /// The runs Onsa has made, newest first.
 pub fn history<E>(library: &LibraryService<E>, limit: usize) -> Result<Vec<BatchDto>, ErrorCode> {
     library.read(|library| {

@@ -8,6 +8,8 @@
  */
 
 import {
+	artistFoldersApply,
+	artistFoldersPlan,
 	editHistory,
 	editUndo,
 	failureKey,
@@ -137,6 +139,14 @@ export async function applyRename(
 	ids: number[]
 ): Promise<TidyReport | null> {
 	const report = await guard(() => tidyRenameApply(note, root, pattern, ids));
+	if (report) await refresh();
+	return report;
+}
+
+export const planArtistFolders = (): Promise<RenamePlan | null> => guard(artistFoldersPlan);
+
+export async function applyArtistFolders(note: string): Promise<TidyReport | null> {
+	const report = await guard(() => artistFoldersApply(note));
 	if (report) await refresh();
 	return report;
 }

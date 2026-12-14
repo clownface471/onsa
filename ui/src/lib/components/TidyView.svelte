@@ -34,11 +34,13 @@
 		unfollowMatching
 	} from '$lib/matching.svelte';
 	import {
+		applyArtistFolders,
 		applyEdits,
 		applyMove,
 		applyRename,
 		history,
 		loadTidy,
+		planArtistFolders,
 		planMove,
 		planRename,
 		previewEdits,
@@ -54,7 +56,7 @@
 	import TidySummaryPanel from './TidySummary.svelte';
 
 	/** Which of the six jobs is open. */
-	type Job = 'edit' | 'write' | 'rename' | 'move' | 'match' | 'auto';
+	type Job = 'edit' | 'write' | 'rename' | 'move' | 'artists' | 'match' | 'auto';
 	let job = $state<Job>('edit');
 
 	/** What the library would tidy about itself, once it has been asked. */
@@ -201,6 +203,10 @@
 			const fields = await previewEdits(chosenChanges());
 			const pictures = await previewCovers();
 			summary = both(fields, pictures);
+		} else if (job === 'artists') {
+			const made = await planArtistFolders();
+			plan = made;
+			summary = made?.summary ?? null;
 		} else if (job === 'move') {
 			const made = await planMove(intoFolder, ids);
 			plan = made;
@@ -253,6 +259,8 @@
 			report = await applyEdits(t('tidy.noteEdit', { field: names }), changes());
 		} else if (job === 'write') {
 			report = await writeToFiles(t('tidy.noteWrite'), ids);
+		} else if (job === 'artists') {
+			report = await applyArtistFolders(t('tidy.noteArtists'));
 		} else if (job === 'move') {
 			report = await applyMove(t('tidy.noteMove'), intoFolder, ids);
 		} else {
@@ -276,6 +284,27 @@
 		(job === 'move' ? moveInto.trim() : root.trim()) || scope.value?.folder || ''
 	);
 
+	/** An artist-folder plan read as folders: `A, B → A · 3 songs`. */
+	const folderMoves = $derived.by(() => {
+		if (job !== 'artists' || !plan) return [];
+		const groups = new Map<string, { from: string; to: string; n: number; clash: boolean }>();
+		for (const one of plan.moves) {
+			const from = parentName(one.from);
+			const to = parentName(one.to);
+			const key = `${from}\n${to}`;
+			const group = groups.get(key) ?? { from, to, n: 0, clash: false };
+			group.n += 1;
+			group.clash ||= one.clash != null;
+			groups.set(key, group);
+		}
+		return [...groups.values()];
+	});
+
+	function parentName(path: string): string {
+		const parts = path.split(/[\\/]+/);
+		return parts[parts.length - 2] ?? path;
+	}
+
 	/** Asks for the folder a move would put the files into. */
 	async function chooseMoveFolder(): Promise<void> {
 		try {
@@ -297,7 +326,7 @@
 	<ScopeBar />
 
 	<div class="jobs">
-		{#each [['edit', 'tidy.jobEdit'], ['write', 'tidy.jobWrite'], ['rename', 'tidy.jobRename'], ['move', 'tidy.jobMove'], ['auto', 'tidy.jobAuto'], ['match', 'tidy.jobMatch']] as [key, label] (key)}
+		{#each [['edit', 'tidy.jobEdit'], ['write', 'tidy.jobWrite'], ['rename', 'tidy.jobRename'], ['move', 'tidy.jobMove'], ...(onPhone ? [] : [['artists', 'tidy.jobArtists']]), ['auto', 'tidy.jobAuto'], ['match', 'tidy.jobMatch']] as [key, label] (key)}
 			<button
 				type="button"
 				class="chip"
@@ -410,6 +439,8 @@
 			{/if}
 
 			<MatchList root={scope.value?.folder ?? ''} />
+		{:else if job === 'artists'}
+			<p class="muted what">{t('tidy.artistsWhat')}</p>
 		{:else if job === 'move'}
 			<p class="muted what">{t('tidy.moveWhat')}</p>
 			<div class="row">
@@ -460,7 +491,22 @@
 			{t('tidy.look')}
 		</button>
 
-		{#if plan && plan.moves.length > 0}
+		{#if job === 'artists' && plan}
+			{#if folderMoves.length === 0}
+				<p class="muted rest">{t('tidy.artistsTidy')}</p>
+			{/if}
+			<ol class="moves">
+				{#each folderMoves as group (group.from + group.to)}
+					<li class="move" class:clash={group.clash}>
+						<span class="ellipsis">{group.from}</span>
+						<span class="arrow" aria-hidden="true">→</span>
+						<span class="ellipsis numeric">
+							{group.to} · {t('library.tracks', { n: group.n })}
+						</span>
+					</li>
+				{/each}
+			</ol>
+		{:else if plan && plan.moves.length > 0}
 			<ol class="moves">
 				{#each plan.moves.slice(0, 12) as one (one.trackId)}
 					<li class="move" class:clash={one.clash != null}>

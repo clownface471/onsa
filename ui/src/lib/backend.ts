@@ -758,6 +758,9 @@ export const tidyRenameApply = (
 	pattern: string,
 	tracks: number[]
 ) => call<TidyReport>('tidy_rename_apply', { note, root, pattern, tracks });
+export const artistFoldersPlan = () => call<RenamePlan>('download_artist_folders_plan');
+export const artistFoldersApply = (note: string) =>
+	call<TidyReport>('download_artist_folders_apply', { note });
 export const tidyMovePlan = (root: string, tracks: number[]) =>
 	call<RenamePlan>('tidy_move_plan', { root, tracks });
 export const tidyMoveApply = (note: string, root: string, tracks: number[]) =>
