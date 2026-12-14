@@ -1122,7 +1122,9 @@ impl Worker {
         to_index: usize,
     ) -> f32 {
         let seconds = self.settings.crossfade_seconds.clamp(0.0, 12.0);
-        if seconds <= 0.0 || self.bit_perfect {
+        // A track repeating into itself loops gaplessly: fading it into its
+        // own start would cut its ending off every time round.
+        if seconds <= 0.0 || self.bit_perfect || from_index == to_index {
             return 0.0;
         }
         if self.settings.album_gapless && self.consecutive_album(from, from_index, to, to_index) {

@@ -51,6 +51,8 @@
 		if (!element) return;
 		const timer = setInterval(() => {
 			if (element.readyState < 1) return;
+			// A video that reached its end stays paused; a repeating song goes on.
+			if (playing && element.paused) element.play().catch(() => {});
 			const drift = element.currentTime - sound();
 			if (Math.abs(drift) > JUMP || (!playing && Math.abs(drift) > CLOSE)) {
 				element.currentTime = Math.max(0, sound());

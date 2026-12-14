@@ -463,6 +463,15 @@ fn repeat_all_starts_the_queue_over() {
 
 #[test]
 fn repeat_one_loops_the_same_track_without_a_gap() {
+    repeat_one_loops_seamlessly(0.0);
+}
+
+#[test]
+fn repeat_one_does_not_crossfade_into_itself() {
+    repeat_one_loops_seamlessly(3.0);
+}
+
+fn repeat_one_loops_seamlessly(crossfade_seconds: f32) {
     let fixtures = Fixtures::new("repeat one");
     // Forty-eight whole periods, so a seamless loop is one continuous sine.
     let frames = RATE as usize / 10;
@@ -472,6 +481,7 @@ fn repeat_one_loops_the_same_track_without_a_gap() {
 
     let (engine, mut sink) = offline(PlaybackSettings {
         repeat: RepeatMode::One,
+        crossfade_seconds,
         ..PlaybackSettings::default()
     });
     play(&engine, &sink, &[&file]);
