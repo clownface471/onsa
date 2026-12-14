@@ -12,7 +12,7 @@ Situs: <https://onsa.mufuyumoku.workers.dev/> (Indonesia: [/id/](https://onsa.mu
 
 ![Jendela Onsa: layar Sedang Diputar dengan sampul, lirik yang bergerak mengikuti lagu, meter, dan strip jalur sinyal](docs/images/onsa.png)
 
-**Status:** pengembangan v1 utuh selesai di **v1.10.0** (v1.11.0: unduhan dan artis kolaborasi dirapikan). Yang tersisa adalah uji di HP
+**Status:** pengembangan v1 utuh selesai di **v1.10.0** (v1.12.0: video sampai 4K dan usulan dari Mix YouTube). Yang tersisa adalah uji di HP
 sungguhan. Hal yang sengaja ditunda tercatat di bagian "Nanti" di awal [`docs/SPEC.md`](docs/SPEC.md).
 
 ## Fitur utama
@@ -53,15 +53,15 @@ Anda"**, klik **Info selengkapnya** → **Tetap jalankan**.
 **.deb** (Debian, Ubuntu, dan turunannya); `apt` memasang dependensinya sendiri:
 
 ```sh
-sudo apt install ./Onsa_1.11.0_amd64.deb
+sudo apt install ./Onsa_1.12.0_amd64.deb
 onsa
 ```
 
 **AppImage**, satu berkas yang jalan di tempatnya:
 
 ```sh
-chmod +x Onsa_1.11.0_amd64.AppImage
-./Onsa_1.11.0_amd64.AppImage
+chmod +x Onsa_1.12.0_amd64.AppImage
+./Onsa_1.12.0_amd64.AppImage
 ```
 
 AppImage butuh FUSE (`libfuse2`); tanpanya, jalankan dengan `--appimage-extract-and-run`. AppImage

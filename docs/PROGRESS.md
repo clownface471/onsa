@@ -3505,3 +3505,26 @@ Keputusan pemilik proyek atas laporan pra-rilis (tahap 1); rinciannya di DECISIO
 - WebView2: AV1 dan VP9 1440p diputar di build uji (2560×1440, sinkron, 1 frame jatuh dari 161).
 - WebKitGTK (CI, branch sementara yang sudah dihapus): AV1 gagal dengan plugins-good + libav,
   jalan setelah `gstreamer1.0-plugins-bad`.
+
+## 2026-12-14 · M20: kualitas video dan Mix YouTube (v1.12.0)
+
+- **Kualitas video** (keputusan 1–4): VP9 sampai 1080p/1440p/2160p, turun ke yang tertinggi yang ada
+  dengan catatan "dapat …p" di antrean; pilihan ada di halaman Unduhan dan menu "Unduh video",
+  disimpan di pengaturan unduhan. Ukuran pasti dari daftar format untuk satu URL, perkiraan per
+  menit untuk playlist.
+- **Sinkron** (keputusan 5): pembaca kecil header WebM/MP4 (`video_height.rs`, tanpa dependensi
+  baru) menahan video di atas 1080p di laptop. Dicoba dengan berkas ffmpeg sungguhan 1440p WebM,
+  1080p MP4 dengan `moov` di akhir, 2160p MKV.
+- **`notABot`** (keputusan 11): kode pesan sendiri, didahulukan dari "perlu masuk".
+- **Mix** (keputusan 6–12): `desktop/mix.rs`; sakelar bawaannya mati, tab Usulan, "Cari Mix dari
+  lagu ini", penyaring, daftar Abaikan, jeda 1 jam, jeda 2 detik antarsumber.
+- **Uji sendiri** (build `test-harness`, profil sementara, lagu sinus bertag sumber YouTube):
+  Mix sungguhan 24 dari 25 entri (lagu sumber dibuang) dalam 2,8 detik; Abaikan dan berkas
+  `[id]` di library masing-masing menghilangkan usulannya; yang masuk antrean juga hilang. Satu
+  usulan diunduh dengan pilihan 4K ke folder sementara: videonya hanya ada sampai 720p, antrean
+  menulis "dapat 720p", dan ukuran berkasnya (15.395.476 byte) sama persis dengan yang ditampilkan
+  sebelum unduh. Semua berkas uji dihapus.
+- Pemeriksaan penuh lulus: `cargo fmt --check`, clippy workspace, `cargo test --workspace`,
+  `npm run check`.
+- Belum: pesan "bukan bot" yang sungguhan tidak bisa dipancing; pemetaannya diuji dengan kalimat
+  yt-dlp yang direkam. Linux lewat CI.
