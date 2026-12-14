@@ -3551,3 +3551,6 @@ Keputusan pemilik proyek atas laporan pra-rilis (tahap 1); rinciannya di DECISIO
   terbaca normal (judul, artis, durasi, status ok). Hanya berkas MP3 itu yang ada (tanpa
   thumbnail dan `.lrc`), tanpa sampul dan deskripsi di dalamnya, rata-rata 265 kbps (V0).
   "Unduh video" masih membaca alamat sumbernya. Berkas uji dihapus.
+- Draf v1.12.0 diperbarui dari build rilis CI 49303997692 (commit `b85475c`, CI hijau). sha256
+  Windows dan Android cocok, `linux-sha256.txt` dihitung ulang, dan ketujuh berkas diganti. Masih
+  tanpa tag dan belum diterbitkan.
