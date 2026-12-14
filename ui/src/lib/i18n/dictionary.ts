@@ -1448,6 +1448,8 @@ const id = {
 		'Isinya sudah tidak ada di alamat itu — dihapus, dipindah, atau alamatnya salah ketik.',
 	'downloads.tooManyAsks':
 		'Situsnya menolak karena terlalu banyak permintaan dalam waktu singkat. Coba lagi beberapa menit kemudian.',
+	'downloads.notABot':
+		'YouTube meminta bukti "bukan bot" dan berhenti melayani untuk sementara. Onsa tidak masuk akun dan tidak memakai cookie; coba lagi nanti (biasanya setelah satu jam).',
 	'downloads.siteRefused':
 		'Situsnya menolak permintaan Onsa. Biasanya karena isinya memang tidak dibuka untuk umum.',
 	'downloads.cannotReach':
@@ -2994,6 +2996,8 @@ const en: Record<MessageKey, string> = {
 		'There is nothing at that address any more — taken down, moved, or the address was mistyped.',
 	'downloads.tooManyAsks':
 		'The site refused because it was asked too often in a short time. Try again in a few minutes.',
+	'downloads.notABot':
+		'YouTube asked for proof of "not a bot" and has stopped answering for now. Onsa does not sign in or use cookies; try again later (usually after an hour).',
 	'downloads.siteRefused':
 		'The site refused the request. Usually that means the content is not open to everybody.',
 	'downloads.cannotReach':

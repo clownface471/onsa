@@ -871,6 +871,9 @@ impl Trouble {
 /// yt-dlp's own sentence is all there is — which still says more than
 /// "it failed".
 const KNOWN: &[(&str, &[&str])] = &[
+    // First: YouTube's "Sign in to confirm you're not a bot" also reads as
+    // a sign-in, but signing in is not what it needs (M20 11).
+    ("notABot", &["not a bot"]),
     (
         "noFfmpeg",
         &["ffmpeg not found", "ffprobe and ffmpeg not found"],
@@ -922,7 +925,7 @@ const KNOWN: &[(&str, &[&str])] = &[
     ),
     (
         "siteRefused",
-        &["http error 403", "http error 401", "forbidden", "not a bot"],
+        &["http error 403", "http error 401", "forbidden"],
     ),
     (
         "siteBroken",
@@ -1560,6 +1563,10 @@ mod tests {
                 "siteBroken",
             ),
             ("ERROR: HTTP Error 403: Forbidden", "siteRefused"),
+            (
+                "ERROR: [youtube] abc: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication.",
+                "notABot",
+            ),
             (
                 "ERROR: unable to download webpage: <urlopen error [Errno 111] Connection refused>",
                 "cannotReach",

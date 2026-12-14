@@ -326,6 +326,7 @@
 		geoBlocked: 'downloads.geoBlocked',
 		gone: 'downloads.gone',
 		tooManyAsks: 'downloads.tooManyAsks',
+		notABot: 'downloads.notABot',
 		siteRefused: 'downloads.siteRefused',
 		cannotReach: 'downloads.cannotReach',
 		siteBroken: 'downloads.siteBroken',
