@@ -384,6 +384,32 @@ pub fn move_file(from: &Path, to: &Path) -> Result<()> {
     if let Some(parent) = to.parent() {
         std::fs::create_dir_all(parent).map_err(|source| Error::io(parent, source))?;
     }
+    move_one(from, to)?;
+    // What goes with the song follows it, so a moved song keeps its lyrics,
+    // video and thumbnail; one that cannot follow is left, not lost.
+    for (old, new) in companions(from).into_iter().zip(companions(to)) {
+        if old.is_file() && !new.exists() {
+            if let Err(error) = move_one(&old, &new) {
+                tracing::warn!("{old:?} stays behind its song: {error}");
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The files that sit beside a song under its name: `.lrc`, the video and
+/// the thumbnail (SPEC M18).
+fn companions(song: &Path) -> Vec<std::path::PathBuf> {
+    let mut beside = vec![song.with_extension("lrc"), crate::thumb_beside(song)];
+    beside.extend(
+        crate::scan::VIDEO_BESIDE_EXTENSIONS
+            .iter()
+            .map(|extension| crate::beside_song(song, "video", extension)),
+    );
+    beside
+}
+
+fn move_one(from: &Path, to: &Path) -> Result<()> {
     match std::fs::rename(from, to) {
         Ok(()) => Ok(()),
         // Across two drives a rename is not possible; copy and then remove.
@@ -398,6 +424,33 @@ pub fn move_file(from: &Path, to: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_moved_song_takes_what_goes_with_it() {
+        let root = std::env::temp_dir().join(format!("onsa-move-beside-{}", std::process::id()));
+        let from = root.join("A, B").join("夜 [x].opus");
+        std::fs::create_dir_all(from.parent().unwrap()).unwrap();
+        for name in [
+            "夜 [x].opus",
+            "夜 [x].lrc",
+            "夜 [x].video.webm",
+            "夜 [x].thumb.jpg",
+        ] {
+            std::fs::write(from.with_file_name(name), name).unwrap();
+        }
+        let to = root.join("A").join("夜 [x].opus");
+        move_file(&from, &to).unwrap();
+        for name in [
+            "夜 [x].opus",
+            "夜 [x].lrc",
+            "夜 [x].video.webm",
+            "夜 [x].thumb.jpg",
+        ] {
+            assert!(to.with_file_name(name).is_file(), "{name} did not follow");
+            assert!(!from.with_file_name(name).exists(), "{name} stayed behind");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn every_writable_field_is_one_the_writer_knows() {
