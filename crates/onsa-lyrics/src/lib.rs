@@ -15,6 +15,7 @@
 pub mod beside;
 pub mod lrc;
 pub mod lrclib;
+pub mod vtt;
 
 use thiserror::Error;
 

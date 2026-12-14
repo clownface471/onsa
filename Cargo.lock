@@ -3597,6 +3597,7 @@ dependencies = [
  "onsa-core",
  "onsa-downloader",
  "onsa-library",
+ "onsa-lyrics",
  "onsa-sync",
  "qrcode",
  "reqwest",

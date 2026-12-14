@@ -344,11 +344,108 @@ pub fn arguments(
     // default behaviour rather than being told about one that is not there.
     deno_arguments(&mut args, deno);
 
+    // The uploader's own captions, made into a `.lrc` afterwards (see
+    // [`lyrics_from_subtitles`]); captions made by speech recognition are
+    // never asked for. Only languages a song is likely sung in, so a video
+    // with twenty translations does not cost twenty requests.
+    for arg in [
+        "--write-subs",
+        "--sub-format",
+        "vtt",
+        "--sub-langs",
+        SUBTITLE_LANGUAGES,
+    ] {
+        args.push(arg.into());
+    }
+
     args.push("-o".into());
     args.push(with_suffix(&pattern, ""));
 
     args.push(url.into());
     args
+}
+
+/// The caption languages asked for, as yt-dlp reads them (a pattern each).
+const SUBTITLE_LANGUAGES: &str = "ja(-.+)?,ko(-.+)?,zh(-.+)?,en(-.+)?,id(-.+)?";
+
+/// Writes the captions yt-dlp left in `work` as a `.lrc` beside `song`,
+/// first line of each caption only. A `.lrc` already there is kept.
+pub fn lyrics_from_subtitles(work: &Path, song: &Path) {
+    let lrc = onsa_lyrics::beside::lrc_path(song);
+    if lrc.exists() {
+        return;
+    }
+    let stem = song
+        .file_stem()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_string();
+    let mut found: Vec<(String, PathBuf)> = Vec::new();
+    let mut pending = vec![work.to_path_buf()];
+    while let Some(folder) = pending.pop() {
+        for entry in std::fs::read_dir(&folder).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                pending.push(path);
+                continue;
+            }
+            let name = entry.file_name().to_string_lossy().to_string();
+            // `<song>.<language>.vtt`
+            if let Some(language) = name
+                .strip_suffix(".vtt")
+                .and_then(|rest| rest.strip_prefix(&format!("{stem}.")))
+            {
+                found.push((language.to_string(), path));
+            }
+        }
+    }
+    found.sort();
+    let languages: Vec<&str> = found
+        .iter()
+        .map(|(language, _)| language.as_str())
+        .collect();
+    let Some(chosen) = sung_in(&stem, &languages) else {
+        return;
+    };
+    let lyrics = std::fs::read_to_string(&found[chosen].1)
+        .map(|text| onsa_lyrics::vtt::parse(&text))
+        .unwrap_or_default();
+    if lyrics.is_empty() {
+        return;
+    }
+    match std::fs::write(&lrc, onsa_lyrics::lrc::write(&lyrics)) {
+        Ok(()) => tracing::info!(language = languages[chosen], "captions became lyrics"),
+        Err(error) => tracing::warn!("the captions could not be written as lyrics: {error}"),
+    }
+}
+
+/// Which of `languages` the song is sung in, going by the letters of its
+/// title: kana is Japanese, hangul Korean, other Han Chinese (or Japanese).
+/// A title in Latin letters takes the one caption there is, or English.
+/// YouTube's own language field is not used: it often says English for a
+/// Japanese song.
+fn sung_in(title: &str, languages: &[&str]) -> Option<usize> {
+    let has = |range: &[std::ops::RangeInclusive<char>]| {
+        title
+            .chars()
+            .any(|ch| range.iter().any(|one| one.contains(&ch)))
+    };
+    let wanted: &[&str] = if has(&['\u{3040}'..='\u{30ff}']) {
+        &["ja"]
+    } else if has(&['\u{ac00}'..='\u{d7af}', '\u{1100}'..='\u{11ff}']) {
+        &["ko"]
+    } else if has(&['\u{4e00}'..='\u{9fff}']) {
+        &["zh", "ja"]
+    } else if languages.len() == 1 {
+        return Some(0);
+    } else {
+        &["en"]
+    };
+    wanted.iter().find_map(|want| {
+        languages
+            .iter()
+            .position(|language| *language == *want || language.starts_with(&format!("{want}-")))
+    })
 }
 
 /// Where Deno is, when Onsa fetched it (see [`arguments`]).
@@ -469,6 +566,7 @@ pub fn download(
             tracing::warn!(file = %file.display(), "a download could not be moved into the library: {error}");
             Trouble::of("cannotWrite")
         })?;
+        lyrics_from_subtitles(work, &placed);
         arrived.push(placed);
     }
     Ok(Fetched {
@@ -990,6 +1088,45 @@ mod tests {
             vec![PathBuf::from("Lilith").join("Lampu Kota [abc].mp3")],
             "nothing else ever enters the library folder"
         );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn captions_are_taken_in_the_language_the_title_is_written_in() {
+        let all = ["de", "en", "id", "ja", "ko", "zh-Hans"];
+        let pick = |title: &str, languages: &[&str]| {
+            sung_in(title, languages).map(|at| languages[at].to_string())
+        };
+        assert_eq!(
+            pick("愛されなくても君がいる feat. 初音ミク", &all).as_deref(),
+            Some("ja")
+        );
+        assert_eq!(pick("밤편지", &all).as_deref(), Some("ko"));
+        assert_eq!(pick("月亮代表我的心", &all).as_deref(), Some("zh-Hans"));
+        assert_eq!(pick("Lampu Kota", &["id"]).as_deref(), Some("id"));
+        assert_eq!(pick("Lampu Kota", &all).as_deref(), Some("en"));
+        assert_eq!(pick("ラビットホール", &["en"]), None);
+
+        let root = scratch("captions");
+        let song = root.join("library").join("夜 [x].opus");
+        std::fs::create_dir_all(song.parent().unwrap()).unwrap();
+        std::fs::write(&song, b"song").unwrap();
+        let work = root.join("work").join("Lilith");
+        std::fs::create_dir_all(&work).unwrap();
+        let vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n夜の歌\nyoru no uta\n";
+        std::fs::write(work.join("夜 [x].ja.vtt"), vtt).unwrap();
+        std::fs::write(
+            work.join("夜 [x].en.vtt"),
+            "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nnight\n",
+        )
+        .unwrap();
+        lyrics_from_subtitles(&root.join("work"), &song);
+        let lrc = song.with_extension("lrc");
+        assert_eq!(std::fs::read_to_string(&lrc).unwrap(), "[00:01.00]夜の歌\n");
+        // A `.lrc` already there is never written over.
+        std::fs::write(&lrc, "mine").unwrap();
+        lyrics_from_subtitles(&root.join("work"), &song);
+        assert_eq!(std::fs::read_to_string(&lrc).unwrap(), "mine");
         let _ = std::fs::remove_dir_all(&root);
     }
 
