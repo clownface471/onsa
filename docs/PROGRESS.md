@@ -3540,3 +3540,14 @@ Keputusan pemilik proyek atas laporan pra-rilis (tahap 1); rinciannya di DECISIO
   `linux-sha256.txt` dihitung dari `.deb` dan `.AppImage`.
 - Draf "Onsa v1.12.0" dibuat dengan 7 berkas dan catatan dari `docs/rilis/v1.12.0.md`. Belum ada
   tag `v1.12.0` di remote, dan draf belum diterbitkan.
+
+## 2026-12-14 · Isi unduhan (masuk v1.12.0)
+
+- Sakelar deskripsi, thumbnail, sampul tertanam, dan lirik subtitle. Diingat di pengaturan unduhan
+  dan dibaca saat unduhan mulai berjalan. MP3 dipatok ke V0.
+- Cara mengosongkan deskripsi (`--parse-metadata` untuk `meta_description` dan `meta_synopsis`)
+  dicoba dulu dengan yt-dlp sungguhan. Alamat sumber tetap ada di `comment` dan `purl`.
+- Uji di build uji, satu unduhan MP3 dengan semua sakelar mati ke library sementara: lagu
+  terbaca normal (judul, artis, durasi, status ok). Hanya berkas MP3 itu yang ada (tanpa
+  thumbnail dan `.lrc`), tanpa sampul dan deskripsi di dalamnya, rata-rata 265 kbps (V0).
+  "Unduh video" masih membaca alamat sumbernya. Berkas uji dihapus.
