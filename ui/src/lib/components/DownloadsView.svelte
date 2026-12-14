@@ -41,6 +41,7 @@
 	} from '$lib/backend';
 	import { clock, size } from '$lib/format';
 	import { videos } from '$lib/videos.svelte';
+	import { mix } from '$lib/mix.svelte';
 	import { t } from '$lib/i18n/index.svelte';
 	import type { MessageKey } from '$lib/i18n/dictionary';
 	import Icon from './Icon.svelte';
@@ -185,21 +186,77 @@
 		}
 	}
 
-	async function start(): Promise<void> {
+	async function start(list: { url: string; title: string }[]): Promise<boolean> {
 		try {
 			queue = await downloadStart(
-				chosen.map((one) => ({ url: one.url, title: one.title })),
+				list.map((one) => ({ url: one.url, title: one.title })),
 				format,
 				withVideo,
 				videos.height
 			);
+			failure = null;
+			return true;
+		} catch (error) {
+			failure = failureKey(error);
+			return false;
+		}
+	}
+
+	/** Downloads what was picked from the URL, and clears it. */
+	async function startPicked(): Promise<void> {
+		if (await start(chosen)) {
 			probe = null;
 			url = '';
-			failure = null;
+		}
+	}
+
+	/** Mix suggestions ticked, by site id (M20 8). None are ticked at first. */
+	let mixPicked = $state<Record<string, boolean>>({});
+	const mixChosen = $derived(
+		(mix.state?.groups ?? []).flatMap((group) => group.entries).filter((one) => mixPicked[one.id])
+	);
+
+	async function takeMix(): Promise<void> {
+		if (await start(mixChosen)) {
+			mixPicked = {};
+			await mix.refresh();
+		}
+	}
+
+	async function ignoreMix(): Promise<void> {
+		try {
+			await mix.ignore(mixChosen.map((one) => one.id));
+			mixPicked = {};
 		} catch (error) {
 			failure = failureKey(error);
 		}
 	}
+
+	async function toggleMix(on: boolean): Promise<void> {
+		try {
+			await mix.setOn(on);
+			if (on) mix.tab = 'mix';
+		} catch (error) {
+			failure = failureKey(error);
+		}
+	}
+
+	const MIX_WHY: Record<string, MessageKey> = {
+		mixOff: 'mix.off',
+		mixNoSeeds: 'mix.noSeeds',
+		mixNoSource: 'mix.noSource',
+		busy: 'mix.busy'
+	};
+
+	/** The time Mix may ask again, in the listener's own clock. */
+	const pausedUntil = $derived(
+		mix.state?.pausedUntil
+			? new Date(mix.state.pausedUntil).toLocaleTimeString([], {
+					hour: '2-digit',
+					minute: '2-digit'
+				})
+			: null
+	);
 
 	const QUALITY: Record<VideoHeight, MessageKey> = {
 		1080: 'downloads.q1080',
@@ -347,6 +404,79 @@
 	const missing = $derived(programs.filter((one) => one.required && !one.present));
 	const ready = $derived(missing.length === 0);
 </script>
+
+{#snippet choices(n: number, go: () => void, label: MessageKey = 'downloads.fetchCount')}
+	<div class="row">
+		<label class="inline">
+			<span class="label">{t('downloads.format')}</span>
+			<select class="field" bind:value={format}>
+				<option value="original">{t('downloads.formatOriginal')}</option>
+				<option value="mp3" disabled={!canConvert}>MP3</option>
+				<option value="flac" disabled={!canConvert}>FLAC</option>
+			</select>
+		</label>
+		<label class="inline">
+			<span class="label">{t('downloads.what')}</span>
+			<select
+				class="field"
+				value={withVideo ? 'video' : 'audio'}
+				onchange={(event) => (withVideo = event.currentTarget.value === 'video')}
+			>
+				<option value="audio">{t('downloads.audioOnly')}</option>
+				<option value="video">{t('downloads.audioAndVideo')}</option>
+			</select>
+		</label>
+		{#if withVideo}
+			<label class="inline">
+				<span class="label">{t('downloads.quality')}</span>
+				<select
+					class="field"
+					value={videos.height}
+					onchange={(event) =>
+						(videos.height = Number(event.currentTarget.value) as VideoHeight)}
+				>
+					{#each VIDEO_HEIGHTS as height (height)}
+						<option value={height}>{t(QUALITY[height])}</option>
+					{/each}
+				</select>
+			</label>
+			{#if videoSize}
+				<span class="numeric muted">
+					{videoSize.text}{videoSize.got
+						? ` · ${t('downloads.gotHeight', { h: videoSize.got })}`
+						: ''}
+				</span>
+			{/if}
+		{/if}
+		<label class="inline">
+			<span class="label">{t('downloads.atOnce')}</span>
+			<select
+				class="field numeric"
+				value={queue?.atOnce ?? 2}
+				onchange={(event) => setAtOnce(Number(event.currentTarget.value))}
+			>
+				{#each [1, 2, 3, 4] as count (count)}
+					<option value={count}>{count}</option>
+				{/each}
+			</select>
+		</label>
+		<button type="button" class="btn primary" disabled={n === 0} onclick={go}>
+			{t(label, { n })}
+		</button>
+	</div>
+	{#if format !== 'original'}
+		<p class="muted note">{t('downloads.conversionNote')}</p>
+	{/if}
+	{#if withVideo}
+		<p class="muted note">{t('downloads.videoNote')}</p>
+		{#if videos.height > 1080}
+			<p class="muted note">{t('downloads.tallNote')}</p>
+		{/if}
+	{/if}
+	{#if !canConvert}
+		<p class="muted note">{t('downloads.withoutFfmpeg')}</p>
+	{/if}
+{/snippet}
 
 <div class="downloads">
 	<header class="head">
@@ -497,6 +627,88 @@
 		{#if failure}<p class="fault-text note">{t(failure)}</p>{/if}
 	</section>
 
+	{#if ready && mix.state?.on}
+		<div class="tabs" role="tablist">
+			<button
+				type="button"
+				class="tab label"
+				role="tab"
+				aria-selected={mix.tab === 'fetch'}
+				onclick={() => (mix.tab = 'fetch')}>{t('downloads.tabFetch')}</button
+			>
+			<button
+				type="button"
+				class="tab label"
+				role="tab"
+				aria-selected={mix.tab === 'mix'}
+				onclick={() => (mix.tab = 'mix')}>{t('downloads.tabMix')}</button
+			>
+		</div>
+	{/if}
+
+	{#if ready && mix.state?.on && mix.tab === 'mix'}
+		<section class="fetch">
+			<div class="row">
+				<button
+					type="button"
+					class="btn primary"
+					disabled={mix.searching || pausedUntil !== null}
+					onclick={() => mix.search(null)}
+				>
+					{mix.searching ? t('mix.searching') : t('mix.search')}
+				</button>
+				<span class="muted note grow">{t('mix.fromFavourites')}</span>
+			</div>
+			{#if pausedUntil}
+				<p class="note caution-text">{t('mix.paused', { time: pausedUntil })}</p>
+			{/if}
+			{#if mix.trouble && !(mix.trouble.code === 'notABot' && pausedUntil)}
+				<p class="fault-text note">
+					{t(MIX_WHY[mix.trouble.code] ?? WHY[mix.trouble.code] ?? 'downloads.otherTrouble')}
+				</p>
+				{#if mix.trouble.said}
+					<details class="detail">
+						<summary>{t('downloads.seeDetail')}</summary>
+						<p class="numeric said">{mix.trouble.said}</p>
+					</details>
+				{/if}
+			{/if}
+
+			{#each mix.state.groups as group (group.seedId)}
+				<h2 class="label ellipsis" title={group.seed}>{t('mix.from', { seed: group.seed })}</h2>
+				<ul class="items candidates">
+					{#each group.entries as entry (entry.id)}
+						<li class="item">
+							<label class="take">
+								<input
+									type="checkbox"
+									checked={mixPicked[entry.id] ?? false}
+									onchange={(event) =>
+										(mixPicked = { ...mixPicked, [entry.id]: event.currentTarget.checked })}
+								/>
+								<span class="ellipsis" title={entry.title}>{entry.title}</span>
+							</label>
+							<span class="numeric muted">{clock(entry.seconds)}</span>
+							<span class="muted ellipsis by">{entry.channel ?? ''}</span>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				{#if !mix.searching}<p class="muted note">{t('mix.nothing')}</p>{/if}
+			{/each}
+
+			{#if mix.state.groups.length > 0}
+				{@render choices(mixChosen.length, takeMix, 'mix.take')}
+				<div class="row">
+					<button type="button" class="btn" disabled={mixChosen.length === 0} onclick={ignoreMix}>
+						{t('mix.ignore')}
+					</button>
+				</div>
+				<p class="muted note">{t('mix.ignoreWhat')}</p>
+			{/if}
+			{#if failure}<p class="fault-text note">{t(failure)}</p>{/if}
+		</section>
+	{:else}
 	<section class="fetch">
 		<h2 class="label">{t('downloads.fromUrl')}</h2>
 
@@ -591,76 +803,7 @@
 					{/each}
 				</ul>
 
-				<div class="row">
-					<label class="inline">
-						<span class="label">{t('downloads.format')}</span>
-						<select class="field" bind:value={format}>
-							<option value="original">{t('downloads.formatOriginal')}</option>
-							<option value="mp3" disabled={!canConvert}>MP3</option>
-							<option value="flac" disabled={!canConvert}>FLAC</option>
-						</select>
-					</label>
-					<label class="inline">
-						<span class="label">{t('downloads.what')}</span>
-						<select
-							class="field"
-							value={withVideo ? 'video' : 'audio'}
-							onchange={(event) => (withVideo = event.currentTarget.value === 'video')}
-						>
-							<option value="audio">{t('downloads.audioOnly')}</option>
-							<option value="video">{t('downloads.audioAndVideo')}</option>
-						</select>
-					</label>
-					{#if withVideo}
-						<label class="inline">
-							<span class="label">{t('downloads.quality')}</span>
-							<select
-								class="field"
-								value={videos.height}
-								onchange={(event) =>
-									(videos.height = Number(event.currentTarget.value) as VideoHeight)}
-							>
-								{#each VIDEO_HEIGHTS as height (height)}
-									<option value={height}>{t(QUALITY[height])}</option>
-								{/each}
-							</select>
-						</label>
-						{#if videoSize}
-							<span class="numeric muted">
-								{videoSize.text}{videoSize.got
-									? ` · ${t('downloads.gotHeight', { h: videoSize.got })}`
-									: ''}
-							</span>
-						{/if}
-					{/if}
-					<label class="inline">
-						<span class="label">{t('downloads.atOnce')}</span>
-						<select
-							class="field numeric"
-							value={queue?.atOnce ?? 2}
-							onchange={(event) => setAtOnce(Number(event.currentTarget.value))}
-						>
-							{#each [1, 2, 3, 4] as count (count)}
-								<option value={count}>{count}</option>
-							{/each}
-						</select>
-					</label>
-					<button type="button" class="btn primary" disabled={chosen.length === 0} onclick={start}>
-						{t('downloads.fetchCount', { n: chosen.length })}
-					</button>
-				</div>
-				{#if format !== 'original'}
-					<p class="muted note">{t('downloads.conversionNote')}</p>
-				{/if}
-				{#if withVideo}
-					<p class="muted note">{t('downloads.videoNote')}</p>
-					{#if videos.height > 1080}
-						<p class="muted note">{t('downloads.tallNote')}</p>
-					{/if}
-				{/if}
-				{#if !canConvert}
-					<p class="muted note">{t('downloads.withoutFfmpeg')}</p>
-				{/if}
+				{@render choices(chosen.length, startPicked)}
 			{/if}
 
 			{#if videos.last}
@@ -727,9 +870,45 @@
 			{/if}
 		{/if}
 	</section>
+	{/if}
+
+	{#if ready}
+		<label class="row">
+			<input
+				type="checkbox"
+				checked={mix.state?.on ?? false}
+				onchange={(event) => toggleMix(event.currentTarget.checked)}
+			/>
+			<span>{t('mix.toggle')}</span>
+		</label>
+		<p class="muted what">{t('mix.toggleWhat')}</p>
+	{/if}
 </div>
 
 <style>
+	.tabs {
+		display: flex;
+		gap: 4px;
+	}
+
+	.tab {
+		padding: 3px 8px;
+		border: 0;
+		border-radius: var(--onsa-radius-sm);
+		background: none;
+		font-size: 11px;
+		cursor: pointer;
+	}
+
+	.tab:hover {
+		color: var(--onsa-role-adjustable);
+	}
+
+	.tab[aria-selected='true'] {
+		background: var(--onsa-surface-well);
+		color: var(--onsa-role-active);
+	}
+
 	.downloads {
 		display: flex;
 		flex-direction: column;

@@ -1,4 +1,4 @@
-// Commands the interface may call (177 registered in lib.rs), with the
+// Commands the interface may call (181 registered in lib.rs), with the
 // arguments it sends and what they answer. Arguments Tauri fills in
 // itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
 acoustid_test()->Result<KeyTest,ErrorCode>
@@ -77,6 +77,10 @@ match_start(tracks:Vec<i64>)->Result<MatchStateDto,ErrorCode>
 match_state()->Result<MatchStateDto,ErrorCode>
 match_stop()->Result<MatchStateDto,ErrorCode>
 metadata_get()->Result<MetadataDto,ErrorCode>
+mix_ignore(ids:Vec<String>)->Result<MixDto,ErrorCode>
+mix_search(track_ids:Option<Vec<i64>>)->Result<MixDto,ProbeTrouble>
+mix_set_on(on:bool)->Result<MixDto,ErrorCode>
+mix_state()->MixDto
 output_devices()->Result<Vec<DeviceDto>,ErrorCode>
 phone_music()->Result<PhoneMusicDto,ErrorCode>
 phone_music_ask()->Result<PhoneMusicDto,ErrorCode>

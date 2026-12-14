@@ -6,6 +6,7 @@ pub mod acoustid;
 pub mod downloads;
 pub mod inspection;
 pub mod media;
+pub mod mix;
 pub mod open;
 pub mod programs;
 pub mod sources;

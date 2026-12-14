@@ -158,3 +158,111 @@ mod tests {
         assert_ne!(first, second, "the screen would take them for one download");
     }
 }
+
+/// The site's id in a downloaded file's name: Onsa names what it fetches
+/// `title [id].ext`, so the last bracket of the name says where it came
+/// from (M20 9).
+pub fn video_id_in_name(path: &str) -> Option<&str> {
+    let name = path.rsplit(['/', '\\']).next()?;
+    let open = name.rfind('[')?;
+    let id = name[open + 1..].split(']').next()?;
+    let fits = id.len() == 11
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    fits.then_some(id)
+}
+
+/// A song a Mix can be asked for from (M20 6).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MixSeed {
+    /// The song.
+    pub id: i64,
+    /// Its file, whose tags say where it came from.
+    pub path: String,
+    /// "Artist — Title", or the file name.
+    pub label: String,
+}
+
+impl Library {
+    /// Every site id among the library's file names, missing files too:
+    /// a song moved away for now is still one the listener has.
+    pub fn known_video_ids(&self) -> Result<std::collections::HashSet<String>> {
+        let mut statement = self.conn.prepare("SELECT path FROM tracks")?;
+        let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
+        let mut ids = std::collections::HashSet::new();
+        for path in rows {
+            if let Some(id) = video_id_in_name(&path?) {
+                ids.insert(id.to_string());
+            }
+        }
+        Ok(ids)
+    }
+
+    /// The favourites a Mix is asked for from by default, best first: the
+    /// most played since `since_ms`, then the best rated, among songs played
+    /// in that time or rated four stars and up.
+    pub fn mix_seeds(&self, since_ms: i64, most: usize) -> Result<Vec<MixSeed>> {
+        let mut statement = self.conn.prepare(
+            "SELECT v.id, v.path, v.artist, v.title
+             FROM track_view v
+             LEFT JOIN stats s ON s.track_id = v.id
+             LEFT JOIN (SELECT track_id, COUNT(*) AS n FROM plays
+                        WHERE started_at >= ?1 GROUP BY track_id) p ON p.track_id = v.id
+             WHERE v.status = 'ok' AND (COALESCE(p.n, 0) > 0 OR COALESCE(s.rating, 0) >= 4)
+             ORDER BY COALESCE(p.n, 0) DESC, COALESCE(s.rating, 0) DESC, v.id
+             LIMIT ?2",
+        )?;
+        let most = i64::try_from(most).unwrap_or(i64::MAX);
+        let rows = statement.query_map(params![since_ms, most], seed_row)?;
+        Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+    }
+
+    /// One song as a seed, whether or not it is a favourite.
+    pub fn mix_seed(&self, id: i64) -> Result<Option<MixSeed>> {
+        use rusqlite::OptionalExtension;
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT id, path, artist, title FROM track_view WHERE id = ?1",
+                [id],
+                seed_row,
+            )
+            .optional()?)
+    }
+}
+
+fn seed_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<MixSeed> {
+    let path: String = row.get(1)?;
+    let artist: Option<String> = row.get(2)?;
+    let title: Option<String> = row.get(3)?;
+    let label = match (artist, title) {
+        (Some(artist), Some(title)) => format!("{artist} — {title}"),
+        (None, Some(title)) => title,
+        _ => path.rsplit(['/', '\\']).next().unwrap_or(&path).to_string(),
+    };
+    Ok(MixSeed {
+        id: row.get(0)?,
+        path,
+        label,
+    })
+}
+
+#[cfg(test)]
+mod mix_tests {
+    use super::*;
+
+    #[test]
+    fn the_id_in_a_downloaded_name() {
+        assert_eq!(
+            video_id_in_name("C:\\Music\\YOASOBI\\アイドル [ZRtdQ81jPUQ].opus"),
+            Some("ZRtdQ81jPUQ")
+        );
+        assert_eq!(
+            video_id_in_name("/m/a [x]/song [M2cckDmNLMI].video.webm"),
+            Some("M2cckDmNLMI")
+        );
+        assert_eq!(video_id_in_name("/m/[Live] song.flac"), None);
+        assert_eq!(video_id_in_name("/m/song [abc def ghi].flac"), None);
+    }
+}

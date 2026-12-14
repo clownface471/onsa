@@ -642,3 +642,37 @@ jazz/01 Blue Note.wav
     assert_eq!(report.missing, vec!["belum ada.wav".to_string()]);
     assert_eq!(report.tracks, vec![chosen[0]], "the rest still arrives");
 }
+
+// ------------------------------------------------------------ Mix seeds (M20)
+
+#[test]
+fn mix_seeds_are_the_most_played_then_the_best_rated() {
+    let dir = temp_dir("mix-seeds");
+    let (mut library, _) = library_with_songs(&dir);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    let day = 86_400_000;
+    let blue = id_of(&library, "Blue Note");
+    let dawn = id_of(&library, "夜明け");
+    let cafe = id_of(&library, "Café Crème");
+    let red = id_of(&library, "Red Note");
+    library.record_play(dawn, now - day, 30_000).unwrap();
+    library.record_play(dawn, now - 2 * day, 30_000).unwrap();
+    library.record_play(blue, now - day, 30_000).unwrap();
+    // Played long ago only: not a favourite now.
+    library.record_play(red, now - 200 * day, 30_000).unwrap();
+    library.set_rating(cafe, 4).unwrap();
+
+    let seeds = library.mix_seeds(now - 90 * day, 5).unwrap();
+    let ids: Vec<i64> = seeds.iter().map(|seed| seed.id).collect();
+    assert_eq!(ids, [dawn, blue, cafe]);
+    assert_eq!(seeds[0].label, "ミナ — 夜明け");
+    assert_eq!(library.mix_seeds(now - 90 * day, 1).unwrap().len(), 1);
+    assert_eq!(
+        library.mix_seed(red).unwrap().map(|seed| seed.id),
+        Some(red)
+    );
+    assert!(library.known_video_ids().unwrap().is_empty());
+}

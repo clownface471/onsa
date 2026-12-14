@@ -1,4 +1,4 @@
-// Every type serde reads or writes (200), reduced to what decides its JSON.
+// Every type serde reads or writes (204), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum MarkKindDto{Track,Artist,NotMood,MoodName}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
@@ -54,6 +54,7 @@
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct DspPrefs{replaygain_mode:RgMode,replaygain_preamp_db:f32,replaygain_fallback_db:f32,replaygain_prevent_clipping:bool,eq_enabled:bool,eq_kind:EqKind,graphic_gains:[f64;10],parametric:Vec<BandPrefs>,preamp_db:f32,auto_preamp:bool,limiter_enabled:bool,limiter_release_ms:f32,volume_db:f32,dither:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct LyricsPrefs{online:bool,write_beside:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct MetadataPrefs{online:bool,acoustid_key:Option<String>,keep_full_covers:bool}
+#[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct MixPrefs{on:bool,ignored:Vec<String>,paused_until:i64}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct OutputPrefs{device_id:Option<String>,sample_rate:Option<u32>,match_source:bool,bit_perfect:bool}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct PlaybackPrefs{crossfade_seconds:f32,curve:Curve,skip_crossfade_seconds:f32,album_gapless:bool,quality:Quality,buffer:BufferChoice,repeat:RepeatKind,#[serde(alias="powerSave",deserialize_with="power_mode")]power_mode:PowerMode}
 #[derive(Deserialize,Serialize)]#[serde(rename_all="camelCase",default)]struct ProgramPrefs{use_system:bool,paths:BTreeMap<String,String>}
@@ -132,6 +133,9 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct MatchStateDto{#[serde(flatten)]progress:Progress,found:Vec<TrackMatch>,online:bool,key:bool,fingerprinter:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct MetadataDto{online:bool,acoustid:KeyStatus,keep_full_covers:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Meter{peak_db:[f32;2],clip:bool,limiting:bool,bands:Vec<u8>,peaks:Vec<u8>,centroid_hz:f32}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct MixDto{on:bool,paused_until:Option<i64>,searching:bool,groups:Vec<MixGroup>}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct MixEntry{id:String,url:String,title:String,channel:Option<String>,seconds:Option<f64>}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct MixGroup{seed_id:i64,seed:String,entries:Vec<MixEntry>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct MoveDto{track_id:i64,from:String,to:String,clash:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct NameCountDto{name:String,track_count:u32}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct NowPlaying{title:String,artist:Option<String>,album:Option<String>,cover:Option<String>,duration_ms:Option<i64>,position_ms:i64,state:String,line:Option<String>}

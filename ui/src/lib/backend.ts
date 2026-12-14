@@ -1033,6 +1033,37 @@ export interface VideoAsked {
 }
 
 /** Fetches the videos of songs already in the library, beside them. */
+/** One download suggestion from a YouTube Mix (M20). */
+export interface MixEntry {
+	id: string;
+	url: string;
+	title: string;
+	channel: string | null;
+	seconds: number | null;
+}
+
+/** The suggestions that came from one song. */
+export interface MixGroup {
+	seedId: number;
+	seed: string;
+	entries: MixEntry[];
+}
+
+/** Mix suggestions as they stand. */
+export interface MixState {
+	on: boolean;
+	/** Until when (Unix ms) YouTube is not asked, after a "not a bot" check. */
+	pausedUntil: number | null;
+	searching: boolean;
+	groups: MixGroup[];
+}
+
+export const mixState = () => call<MixState>('mix_state');
+export const mixSetOn = (on: boolean) => call<MixState>('mix_set_on', { on });
+export const mixIgnore = (ids: string[]) => call<MixState>('mix_ignore', { ids });
+export const mixSearch = (trackIds: number[] | null) =>
+	call<MixState>('mix_search', { trackIds });
+
 export const videoDownload = (scope: LyricsBatchScope, height: VideoHeight) =>
 	call<VideoAsked>('video_download', { scope, height });
 export const downloadStop = () => call<DownloadQueue>('download_stop');

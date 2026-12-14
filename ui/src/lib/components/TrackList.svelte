@@ -45,6 +45,7 @@
 	import { navigate } from '$lib/app.svelte';
 	import { startLyricsBatch } from '$lib/lyricsBatch.svelte';
 	import { fetchVideos, videos } from '$lib/videos.svelte';
+	import { mix, mixFrom } from '$lib/mix.svelte';
 	import DeleteFile from './DeleteFile.svelte';
 	import Icon from './Icon.svelte';
 	import TrackEditor from './TrackEditor.svelte';
@@ -639,6 +640,18 @@
 			<li>
 				<button type="button" onclick={() => videosFor('folder')}>{t('video.forFolder')}</button>
 			</li>
+			{#if mix.state?.on && menu}
+				{@const seed = menu.id}
+				<li>
+					<button
+						type="button"
+						onclick={() => {
+							menu = null;
+							mixFrom(seed);
+						}}>{t('mix.forOne')}</button
+					>
+				</li>
+			{/if}
 			<li class="choose">
 				<label>
 					<span>{t('downloads.quality')}</span>

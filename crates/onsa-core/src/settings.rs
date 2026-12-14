@@ -474,6 +474,18 @@ impl Default for DownloadPrefs {
     }
 }
 
+/// Download suggestions from YouTube's Mix (M20).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MixPrefs {
+    /// Whether Onsa may ask YouTube at all. Off until the listener turns it on.
+    pub on: bool,
+    /// Site ids the listener said never to suggest again.
+    pub ignored: Vec<String>,
+    /// Until when (Unix ms) YouTube is not asked, after a "not a bot" check.
+    pub paused_until: i64,
+}
+
 impl Default for ProgramPrefs {
     fn default() -> Self {
         Self {

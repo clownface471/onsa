@@ -617,6 +617,14 @@ impl Queue {
     }
 }
 
+impl Queue {
+    /// The URL of everything in the queue this run, finished or not.
+    pub fn urls(&self) -> Vec<String> {
+        let items = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        items.iter().map(|one| one.url.clone()).collect()
+    }
+}
+
 /// How a download that brings its video along is written in the stored
 /// queue: after the audio format's name (SPEC M18).
 const WITH_VIDEO: &str = "+video";

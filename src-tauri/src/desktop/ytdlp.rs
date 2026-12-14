@@ -175,11 +175,35 @@ pub fn probe(programs: &Programs, url: &str) -> Result<Probe, Trouble> {
     if !is_a_url(url) {
         return Err(Trouble::of("notAUrl"));
     }
-    let args = vec!["-J", "--flat-playlist", "--no-warnings", url];
+    let printed = ask(programs, &["-J", "--flat-playlist", "--no-warnings", url])?;
+    read_probe(&printed, url).ok_or_else(|| Trouble::of("unreadable"))
+}
+
+/// What YouTube's Mix for one video holds, as `yt-dlp -J --flat-playlist`
+/// prints it: at most `most` entries, without fetching any (M20).
+pub fn mix(programs: &Programs, video_id: &str, most: usize) -> Result<String, Trouble> {
+    let url = format!("https://www.youtube.com/watch?v={video_id}&list=RD{video_id}");
+    let most = most.to_string();
+    ask(
+        programs,
+        &[
+            "-J",
+            "--flat-playlist",
+            "--playlist-end",
+            &most,
+            "--no-warnings",
+            &url,
+        ],
+    )
+}
+
+/// Runs yt-dlp for an answer it prints, and reads its refusal when it
+/// refuses.
+fn ask(programs: &Programs, args: &[&str]) -> Result<String, Trouble> {
     let ran = programs
         .run(
             Program::YtDlp,
-            &args,
+            args,
             std::time::Duration::from_secs(PROBE_SECONDS),
         )
         .map_err(|error| {
@@ -200,7 +224,7 @@ pub fn probe(programs: &Programs, url: &str) -> Result<Probe, Trouble> {
         // people meet a refusal, so it is where the sentence matters most.
         return Err(why_of(&said));
     }
-    read_probe(&ran.out, url).ok_or_else(|| Trouble::of("unreadable"))
+    Ok(ran.out)
 }
 
 /// Reads what `yt-dlp -J --flat-playlist` printed.

@@ -34,7 +34,7 @@ mod tidy;
 // What only the desktop has, under the names it had before it moved there.
 #[cfg(desktop)]
 use desktop::{
-    acoustid, downloads, inspection, media, open, programs, sources, tray, window, ytdlp,
+    acoustid, downloads, inspection, media, mix, open, programs, sources, tray, window, ytdlp,
 };
 
 // Moved to onsa-core (RENCANA-INTI I1). Brought in here so that every
@@ -227,6 +227,14 @@ pub fn run() -> Result<()> {
             downloads::binaries_use_system,
             #[cfg(desktop)]
             downloads::download_probe,
+            #[cfg(desktop)]
+            mix::mix_state,
+            #[cfg(desktop)]
+            mix::mix_set_on,
+            #[cfg(desktop)]
+            mix::mix_ignore,
+            #[cfg(desktop)]
+            mix::mix_search,
             #[cfg(desktop)]
             downloads::download_artist_folders_plan,
             #[cfg(desktop)]
@@ -454,6 +462,8 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     app.manage(std::sync::Arc::new(downloads::Fetching::default()));
     #[cfg(desktop)]
     app.manage(std::sync::Arc::new(downloads::Queue::default()));
+    #[cfg(desktop)]
+    app.manage(mix::Mixes::default());
     #[cfg(desktop)]
     app.manage(std::sync::Arc::new(sources::Sources::default()));
     app.manage(std::sync::Arc::new(lyrics::Lookups::default()));

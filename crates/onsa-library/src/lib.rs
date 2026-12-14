@@ -40,7 +40,7 @@ pub mod write;
 pub use auto::{Reason, Suggestion};
 pub use db::Library;
 pub use delete::{DeleteReport, Refusal};
-pub use downloads::QueuedDownload;
+pub use downloads::{MixSeed, QueuedDownload};
 pub use edits::{Batch, BatchReport, Scope, Skipped, Summary, UndoReport};
 pub use error::{Error, Result};
 pub use features::{Features, FeaturesProgress};
