@@ -158,6 +158,9 @@ fn parent_of(rel: &str) -> &str {
     rel.rsplit_once('/').map_or("", |(parent, _)| parent)
 }
 
+/// The tallest video sent to the phone (M20 5).
+pub const PHONE_VIDEO_TALLEST: u32 = 1080;
+
 /// Whether a path below the sync folder is a video beside a song.
 pub fn is_video(rel: &str) -> bool {
     crate::scan::VIDEO_BESIDE_EXTENSIONS
@@ -459,8 +462,13 @@ impl Library {
             }
             // The video beside a song is listed apart: the phone fetches it
             // only when asked to (SPEC M18, decision 7C). A music video that
-            // is the song's own file goes as the song.
-            if let Some(video) = video.filter(|video| is_video(video)) {
+            // is the song's own file goes as the song. One taller than 1080p
+            // stays on the laptop: a 4K video is ±450 MB (M20 5).
+            if let Some(video) = video.filter(|video| {
+                is_video(video)
+                    && crate::video_height::height(&path.with_file_name(video))
+                        .is_none_or(|tall| tall <= PHONE_VIDEO_TALLEST)
+            }) {
                 if let Some((file, source)) = beside(
                     &path.with_file_name(&video),
                     &format!("{}/{video}", parent_of(&relative)),

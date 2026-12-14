@@ -33,6 +33,7 @@ pub mod stats;
 pub mod sync;
 pub mod tags;
 pub mod taste;
+mod video_height;
 pub mod watch;
 pub mod write;
 
