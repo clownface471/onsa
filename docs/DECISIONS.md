@@ -2467,3 +2467,30 @@ aplikasi.
   6. **Repeat satu lagu**: lagu tidak di-crossfade ke dirinya sendiri; disambung gapless. Video
      musik diputar lagi bila berhenti di ujung saat lagunya masih berputar.
 - **Alasan**: pilihan pemilik proyek; cara paling kecil yang memberi hasil yang diminta.
+
+## 2026-12-14 · M20: kualitas video dan Mix YouTube
+
+- **Konteks**: pengukuran 2026-12-14 (PROGRESS): 1080p VP9 ±30 MB, 1440p ±200 MB, 4K ±450 MB per
+  lagu 3:46; AV1 jalan di WebView2 tetapi di WebKitGTK butuh `gstreamer1.0-plugins-bad`.
+- **Keputusan pemilik proyek** (semua rekomendasi):
+  1. Kualitas tinggi tetap **VP9**; AV1 masuk Nanti.
+  2. Bila resolusi yang diminta tidak ada, diambil yang tertinggi di bawahnya, dengan catatan di
+     baris antrean ("dapat 1080p").
+  3. Ukuran sebelum mengunduh: **pasti** untuk satu URL, **perkiraan** dari durasi untuk playlist.
+  4. Pilihan kualitas ada di dialog unduh **dan** di "Unduh video"; pilihan terakhir diingat.
+  5. Video di atas 1080p **tidak dikirim** ke HP saat sinkron.
+  6. Lagu sumber Mix: bawaannya 5 lagu teratas (putaran 90 hari terakhir dan bintang ≥ 4) yang
+     punya URL sumber, ditambah "Cari Mix dari lagu ini" di menu lagu.
+  7. YouTube hanya ditanya saat tombol "Cari usulan" ditekan; tidak ada pencarian berkala.
+  8. Tampil sebagai tab **Usulan** di halaman Unduhan, dikelompokkan per lagu sumber, dengan kotak
+     centang, "Unduh yang dipilih" (format dan kualitas biasa), dan "Abaikan" (selamanya).
+  9. Duplikat dicegah lewat id video di nama berkas (`[id]`), antrean dan riwayat unduhan, dan
+     daftar "Abaikan". URL sumber dari tag di database masuk Nanti.
+  10. Dibuang: lagu sumber itu sendiri, siaran langsung, dan video di bawah 1 menit atau di atas
+      10 menit. Paling banyak 25 entri per Mix.
+  11. "Bukan bot": berhenti untuk semua sumber, kode pesan baru `notABot` (juga untuk unduhan),
+      Mix dijeda 1 jam; jeda 2 detik antarsumber; tidak pernah memakai cookie atau login.
+  12. Sakelar di halaman Unduhan, bawaannya mati; saat mati tab Usulan tersembunyi dan tidak ada
+      permintaan ke YouTube. Hanya di laptop.
+- **Alasan**: pilihan pemilik proyek; VP9 diputar di kedua OS tanpa paket tambahan, dan Mix hanya
+  menyentuh internet atas permintaan.

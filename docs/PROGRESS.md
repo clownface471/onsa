@@ -3495,3 +3495,13 @@ Keputusan pemilik proyek atas laporan pra-rilis (tahap 1); rinciannya di DECISIO
 - sha256 Windows dan Android cocok; `linux-sha256.txt` dihitung dari `.deb` dan `.AppImage`.
 - Draf "Onsa v1.11.0" dengan 7 berkas, catatan dari `docs/rilis/v1.11.0.md`. Belum ada tag
   `v1.11.0` di remote; belum diterbitkan.
+
+## 2026-12-14 · M20 langkah pertama: pengukuran dan cek AV1
+
+- Ukuran (daftar format YouTube; satu berkas AV1 1440p diunduh ke folder sementara dan cocok persis,
+  145,37 MiB, lalu dihapus): アイドル 3:46 — VP9 1080p 30 MB, 1440p 216 MB, 4K 443 MB; AV1 1440p
+  207 MB, 4K 461 MB. KICK BACK 3:47 — VP9 1080p 33 MB, 1440p 193 MB, 4K 448 MB; AV1 1440p 145 MB,
+  4K 320 MB.
+- WebView2: AV1 dan VP9 1440p diputar di build uji (2560×1440, sinkron, 1 frame jatuh dari 161).
+- WebKitGTK (CI, branch sementara yang sudah dihapus): AV1 gagal dengan plugins-good + libav,
+  jalan setelah `gstreamer1.0-plugins-bad`.

@@ -530,6 +530,8 @@ Sengaja ditunda; satu baris per hal, belum ada rencana.
 - Distribusi tambahan (Flatpak, AUR, winget), EBU R128, ListenBrainz (§16).
 - `zip` 7 → 9: advisorinya (RUSTSEC-2026-0367…0548) tidak terjangkau; Onsa tidak memakai `extract()`, `ZipStreamReader`, AES, atau decoder lama, dan menolak symlink sendiri.
 - SvelteKit 2 → 3: advisorinya khusus server (form action, fungsi remote, header cache prerender, `cookie`); Onsa memakai adapter statis tanpa server.
+- AV1 untuk video 1440p/4K (kadang 25–30% lebih kecil dari VP9, kadang tidak). Di Linux butuh `gstreamer1.0-plugins-bad` (±140 MB, 59 paket); di Windows jalan.
+- Usulan Mix: URL sumber dari tag disimpan di database, supaya lagu yang namanya diubah (tanpa `[id]`) tidak diusulkan lagi.
 - `.webm` yang hanya berisi audio dianggap video: pengambilan thumbnail gagal dan menulis satu peringatan di log, tanpa akibat lain.
 
 ---
@@ -722,9 +724,9 @@ Keputusan pemilik proyek 2026-12-12 (DECISIONS). Dikerjakan sesudah pemilik proy
 
 **Selesai bila:** analisis berjalan di latar tanpa mengganggu pemutaran dan bisa dilanjutkan; halaman Untukmu dan "Lanjutkan dari lagu ini" memberi saran beralasan sejak library baru; koreksi dihormati di laptop dan HP sesudah sinkron.
 
-### M20. Kualitas video dan Mix YouTube (ditulis 2026-12-14, belum dikerjakan)
+### M20. Kualitas video dan Mix YouTube
 
-Keputusan pemilik proyek 2026-12-14. **Jangan dikerjakan** sebelum pemilik proyek bilang lanjut.
+Keputusan pemilik proyek 2026-12-14; rinciannya (keputusan 1–12) di DECISIONS 2026-12-14 "M20".
 
 - **Kualitas video**: pilihan per unduhan "Tinggi (≤1440p)" dan "Maksimal (4K)"; bawaan tetap 1080p (VP9). Sebelum dibuat: ukur ukuran unduhan 4K sungguhan, dan cek apakah AV1 bisa diputar di WebKitGTK (Linux).
 - **Mix YouTube**: daftar usulan lagu untuk diunduh, diambil dari Mix YouTube (`watch?v=<id>&list=RD<id>`, tanpa login) lagu favorit pendengar menurut data M19, paling banyak 25 per lagu. Hanya untuk lagu yang punya URL sumber. Di bawah sakelar internet yang **bawaannya mati**. **Tidak** dicampur ke halaman Untukmu (yang tetap offline).
