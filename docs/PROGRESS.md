@@ -3487,3 +3487,11 @@ Keputusan pemilik proyek atas laporan pra-rilis (tahap 1); rinciannya di DECISIO
 - M20 (kualitas video, Mix YouTube) ditulis di SPEC, belum dikerjakan.
 - Pemeriksaan penuh lulus: `cargo fmt --check`, clippy, `cargo test --workspace`, `npm run check`.
 - Belum: uji di HP sungguhan; hasil pencarian artis masih per kredit utuh (dicatat di "Nanti").
+
+## 2026-12-14 · Draf rilis v1.11.0
+
+- Draf v1.10.0 dan v1.10.1 dihapus atas keputusan pemilik; isinya masuk v1.11.0.
+- Versi 1.11.0 (commit `060f443`), build rilis CI 49194028800 lulus di Windows, Linux, dan Android.
+- sha256 Windows dan Android cocok; `linux-sha256.txt` dihitung dari `.deb` dan `.AppImage`.
+- Draf "Onsa v1.11.0" dengan 7 berkas, catatan dari `docs/rilis/v1.11.0.md`. Belum ada tag
+  `v1.11.0` di remote; belum diterbitkan.
