@@ -3467,3 +3467,23 @@ Tertunda: belum diuji di HP sungguhan.
 - sha256 Windows dan Android cocok; `linux-sha256.txt` dihitung dari `.deb` dan `.AppImage`.
 - Draf "Onsa v1.10.1" dengan 7 berkas, catatan dari `docs/rilis/v1.10.1.md`. Belum ada tag
   `v1.10.1` di remote; belum diterbitkan.
+
+## 2026-12-14 · v1.11.0: unduhan, artis kolaborasi, dan repeat
+
+Keputusan pemilik proyek atas laporan pra-rilis (tahap 1); rinciannya di DECISIONS 2026-12-14.
+
+- **Repeat satu lagu**: tanpa crossfade ke dirinya sendiri (tes mesin offline baru, gagal sebelum
+  perbaikan); video musik tetap berjalan di putaran berikutnya. Diuji di build uji desktop dan di
+  emulator (posisi video mengikuti audio tanpa jeda di tiap putaran).
+- **Artis kolaborasi**: halaman Artis memecah kredit (`A, B`, `A & B`, `A feat. B`, ...), dengan
+  daftar nama yang tetap utuh di Pengaturan → Library. Tag tidak diubah. Diuji di build uji.
+- **Folder unduhan**: artis utama + ejaan folder yang ada. **Rapikan → Folder artis**: pratinjau
+  per folder, pendamping ikut pindah, bisa dibatalkan, folder kosong ke Recycle Bin. Diuji di
+  build uji dengan folder unduhan buatan (termasuk `Tyler, the Creator` yang tetap utuh).
+- **Pendamping ikut pindah** pada setiap pindah, ganti nama, dan pembatalannya (sebelumnya
+  tertinggal).
+- **Subtitle → `.lrc`**: unduhan sungguhan satu MV di build uji menghasilkan `.lrc` Jepang 58 baris
+  yang tampil bertiming di Sedang diputar; berkas uji dihapus sesudahnya.
+- M20 (kualitas video, Mix YouTube) ditulis di SPEC, belum dikerjakan.
+- Pemeriksaan penuh lulus: `cargo fmt --check`, clippy, `cargo test --workspace`, `npm run check`.
+- Belum: uji di HP sungguhan; hasil pencarian artis masih per kredit utuh (dicatat di "Nanti").
