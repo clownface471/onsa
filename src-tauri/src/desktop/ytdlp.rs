@@ -208,7 +208,9 @@ bestvideo[vcodec^=vp09][height<=1080]/bestvideo[vcodec^=avc1][height<=1080][ext=
 pub fn song_pattern(into: &Path) -> std::ffi::OsString {
     let mut pattern = into.as_os_str().to_os_string();
     pattern.push(std::path::MAIN_SEPARATOR.to_string());
-    pattern.push("%(artist,uploader)s/%(title)s [%(id)s]");
+    // The first credited artist, not the whole credit: `DECO*27, 初音ミク`
+    // and `DECO*27` are one folder. [`hand_over`] tidies it further.
+    pattern.push("%(artists.0,artist,uploader)s/%(title)s [%(id)s]");
     pattern
 }
 
@@ -370,7 +372,11 @@ fn deno_arguments(args: &mut Vec<std::ffi::OsString>, deno: Option<&Path>) {
 pub fn download(
     programs: &Programs,
     url: &str,
-    Wanted { format, video }: Wanted,
+    Wanted {
+        format,
+        video,
+        joined,
+    }: Wanted,
     into: &Path,
     work: &Path,
     stop: Arc<AtomicBool>,
@@ -417,7 +423,7 @@ pub fn download(
             return Err(Trouble::of("cannotWrite"));
         }
         for file in &beside {
-            hand_over(work, folder, file).map_err(|error| {
+            hand_over(work, folder, file, joined).map_err(|error| {
                 tracing::warn!(file = %file.display(), "a video could not be put beside its song: {error}");
                 Trouble::of("cannotWrite")
             })?;
@@ -452,13 +458,13 @@ pub fn download(
         return Err(Trouble::of("cannotWrite"));
     }
     for file in &beside {
-        if let Err(error) = hand_over(work, into, file) {
+        if let Err(error) = hand_over(work, into, file, joined) {
             tracing::warn!(file = %file.display(), "a file beside a download stays behind: {error}");
         }
     }
     let mut arrived = Vec::with_capacity(files.len());
     for file in files {
-        let placed = hand_over(work, into, &file).map_err(|error| {
+        let placed = hand_over(work, into, &file, joined).map_err(|error| {
             tracing::warn!(file = %file.display(), "a download could not be moved into the library: {error}");
             Trouble::of("cannotWrite")
         })?;
@@ -473,11 +479,13 @@ pub fn download(
 /// What one download asks for: the song in this format, and whether its
 /// video comes too.
 #[derive(Debug, Clone, Copy)]
-pub struct Wanted {
+pub struct Wanted<'a> {
     /// The audio format, or [`Format::Video`] for a song's video alone.
     pub format: Format,
     /// The video too, beside the song.
     pub video: bool,
+    /// Artist names kept whole when the folder is chosen.
+    pub joined: &'a [String],
 }
 
 /// What one download left in the library.
@@ -577,8 +585,23 @@ const ARRIVING: &str = "onsa-arriving";
 /// not there, and then it is, whole. Across drives the bytes are copied to
 /// a hidden name beside the destination and renamed once complete, so a
 /// half-copied file is never one the library can see either.
-pub fn hand_over(work: &Path, into: &Path, file: &Path) -> std::io::Result<PathBuf> {
+///
+/// The artist folder is the main artist of what yt-dlp wrote (see
+/// [`artist_folder`]), so `A feat. B` lands with `A`.
+pub fn hand_over(
+    work: &Path,
+    into: &Path,
+    file: &Path,
+    joined: &[String],
+) -> std::io::Result<PathBuf> {
     let below = match file.strip_prefix(work) {
+        Ok(below) if below.components().count() > 1 => {
+            let mut parts = below.iter();
+            let written = parts.next().unwrap_or_default().to_string_lossy();
+            let mut tidied = PathBuf::from(artist_folder(into, &written, joined));
+            tidied.extend(parts);
+            tidied
+        }
         Ok(below) if below.components().count() > 0 => below.to_path_buf(),
         // yt-dlp only ever writes where it was told; if a path ever comes
         // back from elsewhere, the name is all that is used of it.
@@ -595,6 +618,29 @@ pub fn hand_over(work: &Path, into: &Path, file: &Path) -> std::io::Result<PathB
     }
     copy_into_place(file, &target)?;
     Ok(target)
+}
+
+/// The folder a download by `written` goes in: its main artist
+/// (`DECO*27, 初音ミク` is `DECO*27`), spelled like a folder already in
+/// `into` when one differs only in case or punctuation (`deco27`).
+pub fn artist_folder(into: &Path, written: &str, joined: &[String]) -> String {
+    use onsa_library::clean::{same_name_key, split_artists};
+    let main = split_artists(written, joined)
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| written.to_string());
+    let key = same_name_key(&main);
+    if key.is_empty() {
+        return main;
+    }
+    std::fs::read_dir(into)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .find(|name| same_name_key(name) == key)
+        .unwrap_or(main)
 }
 
 /// The way across drives: copied under a hidden name, then renamed.
@@ -958,13 +1004,47 @@ mod tests {
         let finished = artist.join("Lampu Kota [abc].mp3");
         std::fs::write(&finished, b"after").unwrap();
 
-        let placed = hand_over(&work, &library, &finished).expect("moved");
+        let placed = hand_over(&work, &library, &finished, &[]).expect("moved");
         assert_eq!(placed, library.join("Lilith").join("Lampu Kota [abc].mp3"));
         assert_eq!(std::fs::read(&placed).unwrap(), b"after");
         assert_eq!(
             everything_in(&library),
             vec![PathBuf::from("Lilith").join("Lampu Kota [abc].mp3")],
             "nothing else ever enters the library folder"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_shared_credit_lands_in_the_main_artists_folder() {
+        let root = scratch("artist folder");
+        let library = root.join("Unduhan");
+        std::fs::create_dir_all(library.join("DECO_27")).unwrap();
+        let joined = vec!["Tyler, the Creator".to_string()];
+        for (written, folder) in [
+            ("DECO*27, 初音ミク", "DECO_27"),
+            ("deco27 feat. 初音ミク", "DECO_27"),
+            ("Lilith & ミナ", "Lilith"),
+            ("Tyler, the Creator, Kali Uchis", "Tyler, the Creator"),
+            ("ヒトリエ ⧸ wowaka", "ヒトリエ ⧸ wowaka"),
+        ] {
+            assert_eq!(
+                artist_folder(&library, written, &joined),
+                folder,
+                "{written}"
+            );
+        }
+        let work = root.join("work");
+        // yt-dlp writes `*` as `＊` on Windows.
+        let song = work
+            .join("DECO＊27, 初音ミク")
+            .join("ラビットホール [x].opus");
+        std::fs::create_dir_all(song.parent().unwrap()).unwrap();
+        std::fs::write(&song, b"song").unwrap();
+        let placed = hand_over(&work, &library, &song, &joined).expect("moved");
+        assert_eq!(
+            placed,
+            library.join("DECO_27").join("ラビットホール [x].opus")
         );
         let _ = std::fs::remove_dir_all(&root);
     }

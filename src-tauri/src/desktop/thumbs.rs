@@ -83,7 +83,7 @@ fn work(app: &AppHandle, thumbs: &Thumbs) {
         let duration_ms = track.duration_ms;
         let made = frame(&ffmpeg.path, &video, duration_ms, &work, &song).and_then(|made| {
             let dir = song.parent().ok_or("a song with no folder")?;
-            crate::ytdlp::hand_over(&work, dir, &made).map_err(|error| error.to_string())?;
+            crate::ytdlp::hand_over(&work, dir, &made, &[]).map_err(|error| error.to_string())?;
             library
                 .write(|library| library.refresh_beside(&song))
                 .map_err(|code| format!("{code:?}"))?;

@@ -1116,10 +1116,18 @@ fn work_through(app: &AppHandle, queue: &Queue) {
 
         let handle = app.clone();
         let work = work_folder(app, id);
+        let joined = app
+            .state::<crate::library::LibraryService>()
+            .read(|library| library.joined_artists())
+            .unwrap_or_default();
         let outcome = ytdlp::download(
             &programs,
             &url,
-            ytdlp::Wanted { format, video },
+            ytdlp::Wanted {
+                format,
+                video,
+                joined: &joined,
+            },
             &into,
             &work,
             queue.stop.clone(),
