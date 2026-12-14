@@ -2437,3 +2437,33 @@ aplikasi.
   4. Semua kolom baru di daftar dan kiriman bernilai bawaan kosong, jadi laptop dan HP versi lama
      tetap bisa sinkron dengan versi ini (yang lama mengabaikannya).
 - **Alasan**: memakai jalur statistik yang sudah teruji; penilaian tetap lokal di tiap perangkat.
+
+## 2026-12-14 · v1.11.0: unduhan, artis kolaborasi, dan repeat (cara kerjanya)
+
+- **Konteks**: keputusan pemilik proyek atas laporan pra-rilis v1.10.1 (tahap 1).
+- **Keputusan**:
+  1. **Artis kolaborasi** (pilihan 1): kredit `A, B`, `A、B`, `A & B`, `A × B`, `A feat. B`, dan
+     `A (feat. B)` dihitung di bawah tiap artisnya di halaman Artis; tag tetap satu teks. Pemecahan
+     dihitung saat halaman dibaca, dari daftar kredit yang berbeda (satu baris per kredit, bukan
+     per lagu), **bukan** dari tabel lagu–artis yang disimpan. Hasilnya sama di layar, tetapi tidak
+     ada tabel yang harus selalu diperbarui setiap kali scan, override, atau daftar pengecualian
+     berubah, dan tidak perlu migrasi. ` x ` dan `/` tidak dipakai sebagai pemisah (`Malcolm X`,
+     `AC/DC`). Nama yang tetap utuh disimpan di setting `joinedArtists` dan bisa diubah di
+     Pengaturan > Library; bawaannya delapan nama (`Tyler, the Creator`, `Earth, Wind & Fire`, ...).
+  2. **Folder unduhan** (pilihan 2): yt-dlp menamai folder dengan `%(artists.0,artist,uploader)s`;
+     sesudah itu Onsa mengambil artis utama dengan aturan yang sama (dan pengecualian yang sama),
+     lalu memakai ejaan folder yang sudah ada bila hanya beda huruf besar atau tanda baca.
+  3. **Rapikan folder artis**: pekerjaan baru di Rapikan, hanya untuk folder **tepat di bawah folder
+     unduhan** (`<unduhan>/<artis>/<lagu>`), supaya folder album di tempat lain yang namanya
+     berkoma tidak ikut diubah. Memakai rencana pindah, Riwayat, dan Batalkan yang sudah ada;
+     folder yang menjadi kosong dibuang ke Recycle Bin/Trash.
+  4. **Pendamping ikut pindah**: setiap pindah atau ganti nama (dan pembatalannya) kini membawa
+     `.lrc`, `.video.webm/.mp4`, dan `.thumb.jpg` lagu itu. Sebelumnya pendamping tertinggal.
+  5. **Subtitle → `.lrc`** (pilihan 1): hanya subtitle buatan pengunggah, bahasa ja/ko/zh/en/id
+     (supaya video dengan 25 terjemahan tidak butuh 25 permintaan). Bahasa lagu ditebak dari aksara
+     judul (kana → ja, hangul → ko, Han → zh lalu ja, huruf Latin → satu-satunya subtitle atau en),
+     karena kolom bahasa YouTube sering salah ("en" untuk lagu Jepang). Hanya baris pertama tiap
+     potongan. `.lrc` yang sudah ada tidak ditimpa.
+  6. **Repeat satu lagu**: lagu tidak di-crossfade ke dirinya sendiri; disambung gapless. Video
+     musik diputar lagi bila berhenti di ujung saat lagunya masih berputar.
+- **Alasan**: pilihan pemilik proyek; cara paling kecil yang memberi hasil yang diminta.

@@ -501,10 +501,12 @@ Fitur khas Onsa: rona spektrum (dan elemen lain yang dipilih tema) bergeser meng
 - Tidak ada telemetri. Akses jaringan hanya terjadi untuk fitur yang pengguna nyalakan: LRCLIB, Last.fm, MusicBrainz, dan unduhan binary/yt-dlp. Setiap fitur jaringan bisa dimatikan.
 - CSP Tauri dibuat ketat. Frontend tidak memuat sumber daya dari internet, termasuk font.
 
-## Status (2026-12-13)
+## Status (2026-12-14)
 
-**Pengembangan v1 utuh selesai di v1.10.0** (M19 terakhir). Status: **menunggu uji HP** sungguhan
-oleh pemilik proyek (`docs/uji-hp.md`). Lisensi proyek: **ditahan, keputusan pemilik** (§16).
+**Pengembangan v1 utuh selesai di v1.10.0** (M19 terakhir). v1.11.0 menambah perbaikan unduhan,
+artis kolaborasi, dan repeat (DECISIONS 2026-12-14); draf v1.10.0 dan v1.10.1 diganti v1.11.0.
+**M20** sudah ditulis tetapi belum dikerjakan. Status: **menunggu uji HP** sungguhan oleh pemilik
+proyek (`docs/uji-hp.md`). Lisensi proyek: **ditahan, keputusan pemilik** (§16).
 
 ### Nanti
 
@@ -519,7 +521,9 @@ Sengaja ditunda; satu baris per hal, belum ada rencana.
 - Uji Linux di layar sungguhan (sejauh ini lewat CI dan WSLg).
 - Folder pintar (§6.5) dan ekspor playlist saat keluar.
 - Halaman Tentang dengan daftar lisensi pihak ketiga (sisa M12).
-- Memisahkan artis kolaborasi menjadi beberapa artis.
+- Nama folder unduhan tanpa akhiran kanal ("OFFICIAL CHANNEL", "Official", "- Topic"), supaya MV dan lagu Topic satu musisi masuk satu folder.
+- Hasil pencarian artis masih per kredit utuh ("A, B"); halaman Artis sudah memecahnya.
+- Lirik dari subtitle: lagu berjudul huruf Latin dengan beberapa subtitle selalu memilih bahasa Inggris.
 - WebM Opus gapless sampai ujung (selisih ≤ 20 ms).
 - Inset bawah bilah gestur Android bila WebView HP tidak melaporkannya.
 - Fitur nanti di §17.5 (recap, kenali lagu lewat mikrofon, tempo/nada, widget, terjemahan lirik, chord).
@@ -717,6 +721,16 @@ Keputusan pemilik proyek 2026-12-12 (DECISIONS). Dikerjakan sesudah pemilik proy
 - **Koreksi**: "jangan sarankan lagu ini", "jangan sarankan artis ini", "bukan mood ini"; semuanya bisa dibatalkan di daftar "Yang disembunyikan" dan ikut sinkron (yang terakhir diubah menang).
 
 **Selesai bila:** analisis berjalan di latar tanpa mengganggu pemutaran dan bisa dilanjutkan; halaman Untukmu dan "Lanjutkan dari lagu ini" memberi saran beralasan sejak library baru; koreksi dihormati di laptop dan HP sesudah sinkron.
+
+### M20. Kualitas video dan Mix YouTube (ditulis 2026-12-14, belum dikerjakan)
+
+Keputusan pemilik proyek 2026-12-14. **Jangan dikerjakan** sebelum pemilik proyek bilang lanjut.
+
+- **Kualitas video**: pilihan per unduhan "Tinggi (≤1440p)" dan "Maksimal (4K)"; bawaan tetap 1080p (VP9). Sebelum dibuat: ukur ukuran unduhan 4K sungguhan, dan cek apakah AV1 bisa diputar di WebKitGTK (Linux).
+- **Mix YouTube**: daftar usulan lagu untuk diunduh, diambil dari Mix YouTube (`watch?v=<id>&list=RD<id>`, tanpa login) lagu favorit pendengar menurut data M19, paling banyak 25 per lagu. Hanya untuk lagu yang punya URL sumber. Di bawah sakelar internet yang **bawaannya mati**. **Tidak** dicampur ke halaman Untukmu (yang tetap offline).
+- Risiko yang sudah diketahui (uji 2026-12-14): tanpa batas yt-dlp terus menarik daftar (5486 entri dalam 41 detik), judul datang dalam bahasa Inggris, isi bisa video non-musik, dan YouTube bisa mengubah atau membatasinya.
+
+**Selesai bila:** dua pilihan kualitas baru mengunduh resolusi yang dijanjikan dan ukurannya tertulis di layar sebelum mengunduh; daftar Mix muncul hanya saat sakelarnya dinyalakan, berisi paling banyak 25 lagu per lagu favorit, dan tidak ada permintaan ke YouTube saat sakelarnya mati.
 
 ### Usulan: aplikasi Android (ditulis 2026-12-06, menunggu keputusan urutan)
 
