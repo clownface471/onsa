@@ -12,6 +12,8 @@
 		featuresProgress,
 		type FeaturesProgress,
 		includeFolder,
+		joinedArtists,
+		setJoinedArtists,
 		libraryFolders,
 		moveFolder,
 		onPhone,
@@ -144,6 +146,18 @@
 		guard(async () => {
 			const picked = await pickAnyFolder(t('librarySettings.excludeDialog'));
 			if (picked) await excludeFolder(picked);
+		});
+
+	/** Artist names kept whole, one per line, as typed. */
+	let joined = $state('');
+	let joinedSaved = $state(false);
+	joinedArtists()
+		.then((names) => (joined = names.join('\n')))
+		.catch((error) => (failure = failureKey(error)));
+	const saveJoined = () =>
+		guard(async () => {
+			await setJoinedArtists(joined.split('\n'));
+			joinedSaved = true;
 		});
 
 	const lookAgain = (path: string) => guard(() => includeFolder(path));
@@ -350,6 +364,22 @@
 		</div>
 	</section>
 
+	<section>
+		<h2 class="label">{t('joinedArtists.title')}</h2>
+		<p class="note muted">{t('joinedArtists.what')}</p>
+		<textarea
+			class="field joined"
+			rows="6"
+			bind:value={joined}
+			oninput={() => (joinedSaved = false)}
+			aria-label={t('joinedArtists.title')}
+		></textarea>
+		<div class="actions">
+			<button type="button" class="btn" onclick={saveJoined}>{t('joinedArtists.save')}</button>
+			{#if joinedSaved}<span class="note muted">{t('joinedArtists.saved')}</span>{/if}
+		</div>
+	</section>
+
 	{#if measured}
 		<section>
 			<h2 class="label">{t('features.title')}</h2>
@@ -422,5 +452,11 @@
 
 	.caution-text {
 		color: var(--onsa-role-caution);
+	}
+
+	.joined {
+		width: 100%;
+		box-sizing: border-box;
+		resize: vertical;
 	}
 </style>

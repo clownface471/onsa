@@ -596,16 +596,38 @@ fn browses_by_artist_genre_and_folder() {
     assert_eq!(library.artist_count().unwrap(), 3);
     assert_eq!(library.genre_count().unwrap(), 2);
     let artists = library.artists_page(0, 10).unwrap();
-    assert_eq!(artists[0].name, "Rian");
+    // `Rian feat. Dewi` counts under both of them.
+    assert_eq!(artists[0].name, "Dewi");
+    assert_eq!(artists[1].name, "Rian");
     assert_eq!(
-        artists[0].track_count, 2,
-        "the album track and the loose one"
+        artists[1].track_count, 3,
+        "the album tracks and the loose one"
     );
-    assert_eq!(library.artist_tracks("Rian").unwrap().len(), 2);
+    assert_eq!(library.artist_tracks("Rian").unwrap().len(), 3);
     // The name is matched the way it is listed, whatever the case.
-    assert_eq!(library.artist_tracks("rian").unwrap().len(), 2);
+    assert_eq!(library.artist_tracks("rian").unwrap().len(), 3);
     assert_eq!(library.artist_tracks("ミナ").unwrap().len(), 3);
     assert_eq!(library.genre_tracks("Jazz").unwrap().len(), 3);
+
+    // A shared credit counts under each artist it names; a joined name the
+    // listener keeps whole stays one artist.
+    let rian = library.artist_tracks("Rian").unwrap();
+    let solo = rian
+        .iter()
+        .find(|track| track.artist.as_deref() == Some("Rian"))
+        .unwrap()
+        .id;
+    library
+        .set_override(solo, Field::Artist, Some("Rian, ミナ"))
+        .unwrap();
+    assert_eq!(library.artist_count().unwrap(), 3);
+    assert_eq!(library.artist_tracks("Rian").unwrap().len(), 3);
+    assert_eq!(library.artist_tracks("ミナ").unwrap().len(), 4);
+    assert_eq!(library.artist_tracks("Rian, ミナ").unwrap().len(), 1);
+    library.set_joined_artists(&["Rian, ミナ".into()]).unwrap();
+    assert_eq!(library.artist_count().unwrap(), 4);
+    assert_eq!(library.artist_tracks("ミナ").unwrap().len(), 3);
+    library.set_override(solo, Field::Artist, None).unwrap();
 
     // Folders: the two album folders and the root the loose files sit in.
     assert_eq!(library.directory_count().unwrap(), 3);

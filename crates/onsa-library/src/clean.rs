@@ -480,6 +480,111 @@ pub fn main_artist(text: &str) -> String {
     }
 }
 
+/// Names that hold a separator but are one artist, kept whole by
+/// [`split_artists`] until the listener changes the list.
+pub const JOINED_ARTISTS: &[&str] = &[
+    "Tyler, the Creator",
+    "Earth, Wind & Fire",
+    "Simon & Garfunkel",
+    "Crosby, Stills, Nash & Young",
+    "Emerson, Lake & Palmer",
+    "Hall & Oates",
+    "Mumford & Sons",
+    "Belle & Sebastian",
+];
+
+/// What stands between two artists credited on one track.
+const ARTIST_SEPARATORS: &[&str] = &[",", "\u{ff0c}", "\u{3001}", " & ", " \u{d7} "];
+
+/// The artists a credit names, in order and each once.
+///
+/// `DECO*27, 初音ミク`, `A & B` and `A feat. B` are two artists each. A
+/// name in `joined` (`Tyler, the Creator`) is never cut, whatever it holds.
+/// Parentheses left open by a cut (`B (feat. C)`) are dropped.
+pub fn split_artists<S: AsRef<str>>(text: &str, joined: &[S]) -> Vec<String> {
+    let tidied = tidy_credit(text).replace(&format!("({CREDIT} "), &format!(" {CREDIT} "));
+    // Pieces and the separators between them, so a joined name can be put
+    // back together exactly as it was written.
+    let mut pieces: Vec<&str> = Vec::new();
+    let mut between: Vec<&str> = Vec::new();
+    let mut rest = tidied.as_str();
+    let credit = format!(" {CREDIT} ");
+    loop {
+        let next = ARTIST_SEPARATORS
+            .iter()
+            .copied()
+            .chain(std::iter::once(credit.as_str()))
+            .filter_map(|sep| rest.find(sep).map(|at| (at, sep)))
+            .min_by_key(|(at, sep)| (*at, std::cmp::Reverse(sep.len())));
+        match next {
+            Some((at, sep)) => {
+                pieces.push(&rest[..at]);
+                between.push(sep);
+                rest = &rest[at + sep.len()..];
+            }
+            None => {
+                pieces.push(rest);
+                break;
+            }
+        }
+    }
+
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < pieces.len() {
+        let mut taken = i;
+        let mut whole = pieces[i].trim().to_string();
+        let mut joined_text = pieces[i].to_string();
+        for j in i + 1..pieces.len() {
+            joined_text.push_str(between[j - 1]);
+            joined_text.push_str(pieces[j]);
+            let candidate = joined_text.trim();
+            if joined
+                .iter()
+                .any(|name| name.as_ref().trim().eq_ignore_ascii_case(candidate))
+            {
+                taken = j;
+                whole = candidate.to_string();
+            }
+        }
+        let name = unbalanced_trimmed(&whole);
+        if !name.is_empty()
+            && !out
+                .iter()
+                .any(|seen| seen.to_lowercase() == name.to_lowercase())
+        {
+            out.push(name);
+        }
+        i = taken + 1;
+    }
+    if out.is_empty() && !text.trim().is_empty() {
+        out.push(text.trim().to_string());
+    }
+    out
+}
+
+/// `B (` and `C)` lose the parenthesis a cut left open; `ryo (supercell)`
+/// keeps its own.
+fn unbalanced_trimmed(text: &str) -> String {
+    let mut name = text.trim();
+    loop {
+        let open = name.matches('(').count();
+        let close = name.matches(')').count();
+        let before = name;
+        if close > open {
+            name = name.strip_suffix(')').unwrap_or(name).trim();
+        } else if open > close {
+            name = name.strip_suffix('(').unwrap_or(name).trim();
+            if name == before {
+                name = name.strip_prefix('(').unwrap_or(name).trim();
+            }
+        }
+        if name == before {
+            return name.to_string();
+        }
+    }
+}
+
 /// The key two spellings of the same name share.
 ///
 /// Case, spaces and punctuation are dropped, so `Lilith`, `LILITH` and
@@ -496,6 +601,42 @@ pub fn same_name_key(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_credit_is_split_into_its_artists() {
+        let none: &[&str] = &[];
+        assert_eq!(
+            split_artists("DECO*27, 初音ミク", none),
+            ["DECO*27", "初音ミク"]
+        );
+        assert_eq!(
+            split_artists("Altermis & VITICZ (feat. 初音ミク)", none),
+            ["Altermis", "VITICZ", "初音ミク"]
+        );
+        assert_eq!(split_artists("Lilith ft. ミナ", none), ["Lilith", "ミナ"]);
+        assert_eq!(
+            split_artists("ryo (supercell), 初音ミク", none),
+            ["ryo (supercell)", "初音ミク"]
+        );
+        assert_eq!(
+            split_artists("DJ R, Hatsune Miku, Hatsune Miku, dj r", none),
+            ["DJ R", "Hatsune Miku"]
+        );
+        assert_eq!(split_artists("AC/DC", none), ["AC/DC"]);
+        assert_eq!(split_artists("  ", none), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_joined_name_stays_whole() {
+        assert_eq!(
+            split_artists("Tyler, The Creator, Kali Uchis", JOINED_ARTISTS),
+            ["Tyler, The Creator", "Kali Uchis"]
+        );
+        assert_eq!(
+            split_artists("Earth, Wind & Fire feat. X", JOINED_ARTISTS),
+            ["Earth, Wind & Fire", "X"]
+        );
+    }
 
     #[test]
     fn the_video_id_yt_dlp_leaves_behind_comes_off() {

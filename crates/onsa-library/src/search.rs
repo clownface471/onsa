@@ -7,6 +7,7 @@
 
 use rusqlite::{params, OptionalExtension, Row};
 
+use crate::clean::{split_artists, JOINED_ARTISTS};
 use crate::db::Library;
 use crate::error::Result;
 
@@ -71,6 +72,16 @@ pub struct AlbumRow {
     pub cover_id: Option<i64>,
     /// Tracks on the album that are not missing.
     pub track_count: u32,
+}
+
+/// The setting that holds the names [`split_artists`] keeps whole.
+pub const JOINED_ARTISTS_KEY: &str = "joinedArtists";
+
+/// One artist and the credits that name them.
+struct Artist {
+    name: String,
+    track_count: u32,
+    credits: Vec<String>,
 }
 
 /// An artist, genre or folder with its number of tracks.
@@ -399,9 +410,69 @@ impl Library {
         Ok(rows)
     }
 
-    /// One page of artists with their track counts.
+    /// One page of artists with their track counts. A track credited to
+    /// `A, B` counts under `A` and under `B` (see [`split_artists`]).
     pub fn artists_page(&self, offset: usize, limit: usize) -> Result<Vec<NameCount>> {
-        self.grouped_page("artist", offset, limit)
+        Ok(self
+            .artists()?
+            .into_iter()
+            .skip(offset)
+            .take(limit)
+            .map(|artist| NameCount {
+                name: artist.name,
+                track_count: artist.track_count,
+            })
+            .collect())
+    }
+
+    /// Every artist, each credit split into the artists it names, in name
+    /// order. Worked out from the distinct credits, so it costs one row per
+    /// credit, not per track.
+    fn artists(&self) -> Result<Vec<Artist>> {
+        let joined = self.joined_artists()?;
+        let mut statement = self.conn.prepare_cached(
+            "SELECT artist, COUNT(*) FROM track_view
+             WHERE artist IS NOT NULL AND status != 'missing'
+             GROUP BY artist",
+        )?;
+        let credits = statement
+            .query_map([], name_count)?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        let mut by_key: std::collections::BTreeMap<String, Artist> = Default::default();
+        for credit in credits {
+            for name in split_artists(&credit.name, &joined) {
+                let artist = by_key.entry(name.to_lowercase()).or_insert_with(|| Artist {
+                    name,
+                    track_count: 0,
+                    credits: Vec::new(),
+                });
+                artist.track_count += credit.track_count;
+                artist.credits.push(credit.name.clone());
+            }
+        }
+        Ok(by_key.into_values().collect())
+    }
+
+    /// The names kept whole when a credit is split, as the listener left
+    /// them; the built-in list until they change it.
+    pub fn joined_artists(&self) -> Result<Vec<String>> {
+        Ok(self
+            .setting(JOINED_ARTISTS_KEY)?
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_else(|| JOINED_ARTISTS.iter().map(|name| name.to_string()).collect()))
+    }
+
+    /// Replaces the names kept whole.
+    pub fn set_joined_artists(&self, names: &[String]) -> Result<()> {
+        let names: Vec<&str> = names
+            .iter()
+            .map(|name| name.trim())
+            .filter(|name| !name.is_empty())
+            .collect();
+        self.set_setting(
+            JOINED_ARTISTS_KEY,
+            &serde_json::to_string(&names).unwrap_or_else(|_| "[]".into()),
+        )
     }
 
     /// One page of genres with their track counts.
@@ -423,9 +494,9 @@ impl Library {
         Ok(rows)
     }
 
-    /// Number of distinct artists.
+    /// Number of distinct artists, credits split.
     pub fn artist_count(&self) -> Result<u64> {
-        self.grouped_count("artist")
+        Ok(self.artists()?.len() as u64)
     }
 
     /// Number of distinct genres.
@@ -446,9 +517,27 @@ impl Library {
         Ok(count as u64)
     }
 
-    /// The tracks of one artist, in album order.
+    /// The tracks of one artist, in album order: every credit that names
+    /// them, and a whole credit asked for as it is written.
     pub fn artist_tracks(&self, artist: &str) -> Result<Vec<TrackRow>> {
-        self.grouped_tracks("artist", artist)
+        let mut credits = self
+            .artists()?
+            .into_iter()
+            .find(|one| one.name.to_lowercase() == artist.to_lowercase())
+            .map(|one| one.credits)
+            .unwrap_or_default();
+        credits.push(artist.to_string());
+        let mut statement = self.conn.prepare_cached(&format!(
+            "SELECT {TRACK_COLUMNS} FROM track_view
+             WHERE artist COLLATE NOCASE IN (SELECT value FROM json_each(?1))
+               AND status != 'missing'
+             ORDER BY album COLLATE NOCASE, disc_number, track_number, title COLLATE NOCASE"
+        ))?;
+        let credits = serde_json::to_string(&credits).unwrap_or_else(|_| "[]".into());
+        let rows = statement
+            .query_map([credits], track_row)?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        Ok(rows)
     }
 
     /// The tracks of one genre, in album order.

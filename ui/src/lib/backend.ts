@@ -593,6 +593,9 @@ export const albumTracks = (albumId: number) => call<Track[]>('library_album_tra
 export const search = (query: string, limit: number) =>
 	call<SearchResults>('library_search', { query, limit });
 export const artistCount = () => call<number>('library_artist_count');
+export const joinedArtists = () => call<string[]>('library_joined_artists');
+export const setJoinedArtists = (names: string[]) =>
+	call<void>('library_set_joined_artists', { names });
 export const artistsPage = (offset: number, limit: number) =>
 	call<NameCount[]>('library_artists', { offset, limit });
 export const artistTracks = (name: string) => call<Track[]>('library_artist_tracks', { name });

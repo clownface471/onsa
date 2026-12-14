@@ -425,6 +425,11 @@ const id = {
 		'Onsa mengukur tempo, energi, terang-gelap, dan dinamika tiap lagu di latar, pelan-pelan supaya pemutaran tidak terganggu, dan berhenti saat menghemat daya. Hasilnya dipakai untuk saran dan mood.',
 	'features.whatPhone':
 		'Lagu dari laptop membawa ukurannya sendiri. Lagu milik HP diukur di latar hanya saat HP mengisi daya dan tidak menghemat daya.',
+	'joinedArtists.title': 'Nama artis yang tidak dipisah',
+	'joinedArtists.what':
+		'Kredit seperti "A, B", "A & B", atau "A feat. B" dihitung sebagai beberapa artis di halaman Artis. Nama di bawah ini tetap utuh walau mengandung koma atau &. Satu nama per baris.',
+	'joinedArtists.save': 'Simpan daftar',
+	'joinedArtists.saved': 'Tersimpan.',
 	'nav.forYou': 'Untukmu',
 	'forYou.learning': 'Saran ini dihitung di perangkat ini dari yang kamu dengar, lewati, dan beri bintang, serta dari ciri suara lagu ({measured} dari {total} lagu sudah diukur). Makin sering kamu mendengar, makin pas sarannya.',
 	'forYou.noSongs': 'Belum ada lagu di library. Tambahkan folder musik dulu.',
@@ -1961,6 +1966,11 @@ const en: Record<MessageKey, string> = {
 		"Onsa measures each song's tempo, energy, brightness and dynamics in the background, slowly so playback is not disturbed, and stops while saving power. The results feed suggestions and moods.",
 	'features.whatPhone':
 		"Songs from the laptop bring their measures with them. The phone's own songs are measured in the background only while it charges and is not saving power.",
+	'joinedArtists.title': 'Artist names kept whole',
+	'joinedArtists.what':
+		'Credits such as "A, B", "A & B" or "A feat. B" count as several artists on the Artists page. The names below stay whole even with a comma or & in them. One name per line.',
+	'joinedArtists.save': 'Save list',
+	'joinedArtists.saved': 'Saved.',
 	'nav.forYou': 'For you',
 	'forYou.learning': 'These suggestions are worked out on this device from what you play, skip and rate, and from how the songs sound ({measured} of {total} songs measured). The more you listen, the better they fit.',
 	'forYou.noSongs': 'There are no songs in the library yet. Add a music folder first.',

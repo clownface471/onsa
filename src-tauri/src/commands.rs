@@ -549,6 +549,25 @@ pub fn library_artist_count(library: State<'_, LibraryService>) -> Result<u64, E
     library.read(|library| library.artist_count())
 }
 
+/// The artist names kept whole when a credit is split.
+#[tauri::command]
+pub fn library_joined_artists(
+    library: State<'_, LibraryService>,
+) -> Result<Vec<String>, ErrorCode> {
+    library.read(|library| library.joined_artists())
+}
+
+/// Replaces the artist names kept whole.
+#[tauri::command]
+pub fn library_set_joined_artists(
+    library: State<'_, LibraryService>,
+    names: Vec<String>,
+) -> Result<(), ErrorCode> {
+    library.write(|library| library.set_joined_artists(&names))?;
+    library.changed();
+    Ok(())
+}
+
 /// One page of artists.
 #[tauri::command]
 pub fn library_artists(
