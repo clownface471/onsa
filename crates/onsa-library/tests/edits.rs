@@ -1149,9 +1149,16 @@ fn artist_folders_are_tidied_with_what_goes_beside_and_taken_back() {
     let moved = root.join("DECO＊27").join("Duet [b].wav");
     assert!(moved.with_extension("lrc").is_file(), "the lyrics followed");
     assert!(moved.with_file_name("Duet [b].thumb.jpg").is_file());
-    assert!(
-        !shared.parent().unwrap().exists(),
-        "the emptied folder went to the bin"
+    // The Windows runner on CI has no Recycle Bin for its temp folder, and
+    // Onsa never deletes for good, so there the emptied folder stays (see
+    // the same case in tests/library.rs). Everywhere else it is binned.
+    let no_bin = std::env::var_os("CI").is_some()
+        && cfg!(windows)
+        && onsa_library::delete::trash_is_real(&root) == Err(onsa_library::Refusal::NoTrashHere);
+    assert_eq!(
+        shared.parent().unwrap().exists(),
+        no_bin,
+        "the emptied folder went to the bin, or stayed where there is none"
     );
     assert!(album.is_file());
 
