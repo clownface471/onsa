@@ -446,6 +446,15 @@ pub struct DownloadPrefs {
     pub outside_ok: Option<String>,
     /// How tall a downloaded video may be, as last chosen (M20).
     pub video_height: u16,
+    /// The video's long description in the tags (DECISIONS 2026-12-14,
+    /// "Isi unduhan"). These four are on unless the listener turned one off.
+    pub description: bool,
+    /// The 16:9 thumbnail beside the song.
+    pub thumbnail: bool,
+    /// The thumbnail as the cover inside the file.
+    pub cover: bool,
+    /// The uploader's captions as a `.lrc`.
+    pub subtitles: bool,
 }
 
 impl DownloadPrefs {
@@ -470,6 +479,10 @@ impl Default for DownloadPrefs {
             folder: None,
             outside_ok: None,
             video_height: 1080,
+            description: true,
+            thumbnail: true,
+            cover: true,
+            subtitles: true,
         }
     }
 }

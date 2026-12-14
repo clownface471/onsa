@@ -392,6 +392,7 @@ pub fn arguments(
     url: &str,
     format: Format,
     into: &Path,
+    contents: Contents,
     ffmpeg: Option<&Path>,
     deno: Option<&Path>,
 ) -> Vec<std::ffi::OsString> {
@@ -423,8 +424,20 @@ pub fn arguments(
     let pattern = song_pattern(into);
     if let Some(found) = ffmpeg {
         args.push("--embed-metadata".into());
-        args.push("--embed-thumbnail".into());
-        thumbnail_arguments(&mut args, &pattern);
+        if !contents.description {
+            // Emptied before it is written; the source address is a field
+            // of its own and stays (tried 2026-12-14).
+            for field in [":(?P<meta_description>)", ":(?P<meta_synopsis>)"] {
+                args.push("--parse-metadata".into());
+                args.push(field.into());
+            }
+        }
+        if contents.cover {
+            args.push("--embed-thumbnail".into());
+        }
+        if contents.thumbnail {
+            thumbnail_arguments(&mut args, &pattern);
+        }
         args.push("-x".into());
         args.push("--ffmpeg-location".into());
         args.push(found.as_os_str().to_os_string());
@@ -433,6 +446,10 @@ pub fn arguments(
             Format::Mp3 => {
                 args.push("--audio-format".into());
                 args.push("mp3".into());
+                // VBR V0, the best MP3 there is: yt-dlp's own default (5)
+                // would re-encode to middling quality.
+                args.push("--audio-quality".into());
+                args.push("0".into());
             }
             Format::Flac => {
                 args.push("--audio-format".into());
@@ -458,14 +475,16 @@ pub fn arguments(
     // [`lyrics_from_subtitles`]); captions made by speech recognition are
     // never asked for. Only languages a song is likely sung in, so a video
     // with twenty translations does not cost twenty requests.
-    for arg in [
-        "--write-subs",
-        "--sub-format",
-        "vtt",
-        "--sub-langs",
-        SUBTITLE_LANGUAGES,
-    ] {
-        args.push(arg.into());
+    if contents.subtitles {
+        for arg in [
+            "--write-subs",
+            "--sub-format",
+            "vtt",
+            "--sub-langs",
+            SUBTITLE_LANGUAGES,
+        ] {
+            args.push(arg.into());
+        }
     }
 
     args.push("-o".into());
@@ -587,6 +606,7 @@ pub fn download(
         video,
         height,
         joined,
+        contents,
     }: Wanted,
     into: &Path,
     work: &Path,
@@ -625,7 +645,7 @@ pub fn download(
     // the thumbnail when the song has none yet, beside the song.
     if format == Format::Video {
         let song = into;
-        let thumb = !onsa_library::thumb_beside(song).exists();
+        let thumb = contents.thumbnail && !onsa_library::thumb_beside(song).exists();
         let args = video_arguments(url, &named_pattern(work, song), thumb, height, ffmpeg, deno);
         let video_height = run(&found.path, &args, stop, &mut watching)?;
         let (beside, _) = finished_in(work);
@@ -646,7 +666,7 @@ pub fn download(
         });
     }
 
-    let args = arguments(url, format, work, ffmpeg, deno);
+    let args = arguments(url, format, work, contents, ffmpeg, deno);
     run(&found.path, &args, stop.clone(), &mut watching)?;
     // The picture comes second, so the song is there whatever happens to
     // it; a video that cannot be had leaves the song and says why.
@@ -690,6 +710,33 @@ pub fn download(
     })
 }
 
+/// What goes into and beside a downloaded song, as the listener set it
+/// (DECISIONS 2026-12-14, "Isi unduhan"). The tags themselves always come:
+/// the source address in them is what "fetch the video", Mix and the
+/// duplicate check read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Contents {
+    /// The video's long description, in the tags.
+    pub description: bool,
+    /// The 16:9 thumbnail beside the song.
+    pub thumbnail: bool,
+    /// The thumbnail as the cover inside the file.
+    pub cover: bool,
+    /// The uploader's captions as a `.lrc`.
+    pub subtitles: bool,
+}
+
+impl Default for Contents {
+    fn default() -> Self {
+        Self {
+            description: true,
+            thumbnail: true,
+            cover: true,
+            subtitles: true,
+        }
+    }
+}
+
 /// What one download asks for: the song in this format, and whether its
 /// video comes too.
 #[derive(Debug, Clone, Copy)]
@@ -702,6 +749,8 @@ pub struct Wanted<'a> {
     pub height: u16,
     /// Artist names kept whole when the folder is chosen.
     pub joined: &'a [String],
+    /// What goes into and beside the song.
+    pub contents: Contents,
 }
 
 /// What one download left in the library.
@@ -1342,7 +1391,14 @@ mod tests {
         } else {
             PathBuf::from("/home/rian/.cache/onsa/downloads/7")
         };
-        let args = arguments("https://example.com/v", Format::Mp3, &work, None, None);
+        let args = arguments(
+            "https://example.com/v",
+            Format::Mp3,
+            &work,
+            Contents::default(),
+            None,
+            None,
+        );
         let pattern = args
             .iter()
             .position(|one| one == "-o")
@@ -1449,6 +1505,47 @@ mod tests {
         assert!(!words_of(Format::Original, None).contains(&"--write-thumbnail".to_string()));
     }
 
+    #[test]
+    fn what_goes_into_a_download_can_be_left_out() {
+        let ffmpeg = PathBuf::from("/usr/bin/ffmpeg");
+        let all = words_of(Format::Mp3, Some(&ffmpeg));
+        for wanted in [
+            "--embed-thumbnail",
+            "--write-thumbnail",
+            "--write-subs",
+            "--embed-metadata",
+        ] {
+            assert!(all.contains(&wanted.to_string()), "{wanted}");
+        }
+        assert!(!all.contains(&"--parse-metadata".to_string()));
+        assert!(all.windows(2).any(|pair| pair == ["--audio-quality", "0"]));
+
+        let none = Contents {
+            description: false,
+            thumbnail: false,
+            cover: false,
+            subtitles: false,
+        };
+        let words: Vec<String> = arguments(
+            "https://example.com/watch?v=abc",
+            Format::Original,
+            Path::new("/music"),
+            none,
+            Some(&ffmpeg),
+            None,
+        )
+        .iter()
+        .map(|one| one.to_string_lossy().to_string())
+        .collect();
+        for gone in ["--embed-thumbnail", "--write-thumbnail", "--write-subs"] {
+            assert!(!words.contains(&gone.to_string()), "{gone}");
+        }
+        // The tags still come, without the description.
+        assert!(words.contains(&"--embed-metadata".to_string()));
+        assert!(words.contains(&":(?P<meta_description>)".to_string()));
+        assert!(words.contains(&":(?P<meta_synopsis>)".to_string()));
+    }
+
     fn words_of(format: Format, ffmpeg: Option<&Path>) -> Vec<String> {
         words_with(format, ffmpeg, None)
     }
@@ -1458,6 +1555,7 @@ mod tests {
             "https://example.com/watch?v=abc",
             format,
             Path::new("/music"),
+            Contents::default(),
             ffmpeg,
             deno,
         )

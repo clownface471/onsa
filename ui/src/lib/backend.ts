@@ -996,7 +996,20 @@ export interface DownloadQueue {
 	atOnce: number;
 	/** The video height last chosen (M20). */
 	videoHeight: VideoHeight;
+	/** What goes into and beside a download. */
+	contents: DownloadContents;
 }
+
+/** What goes into and beside a download; the tags themselves always come. */
+export interface DownloadContents {
+	description: boolean;
+	thumbnail: boolean;
+	cover: boolean;
+	subtitles: boolean;
+}
+
+export const downloadSetContents = (contents: DownloadContents) =>
+	call<DownloadQueue>('download_set_contents', { contents });
 
 /** What Onsa asks yt-dlp for (SPEC section 7.2). */
 export type DownloadFormat = 'original' | 'mp3' | 'flac';

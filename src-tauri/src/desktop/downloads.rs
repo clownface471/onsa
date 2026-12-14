@@ -472,6 +472,53 @@ pub struct QueueDto {
     pub at_once: u8,
     /// How tall a video may be, as last chosen (M20).
     pub video_height: u16,
+    /// What goes into and beside a download.
+    pub contents: ContentsDto,
+}
+
+/// What goes into and beside a download, as the window sets it.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentsDto {
+    pub description: bool,
+    pub thumbnail: bool,
+    pub cover: bool,
+    pub subtitles: bool,
+}
+
+impl From<&crate::settings::DownloadPrefs> for ContentsDto {
+    fn from(prefs: &crate::settings::DownloadPrefs) -> Self {
+        Self {
+            description: prefs.description,
+            thumbnail: prefs.thumbnail,
+            cover: prefs.cover,
+            subtitles: prefs.subtitles,
+        }
+    }
+}
+
+impl From<ContentsDto> for ytdlp::Contents {
+    fn from(set: ContentsDto) -> Self {
+        Self {
+            description: set.description,
+            thumbnail: set.thumbnail,
+            cover: set.cover,
+            subtitles: set.subtitles,
+        }
+    }
+}
+
+/// Sets what goes into and beside the downloads that start from now on.
+#[tauri::command]
+pub fn download_set_contents(app: AppHandle, contents: ContentsDto) -> Result<QueueDto, ErrorCode> {
+    change_prefs(&app, |prefs| {
+        prefs.description = contents.description;
+        prefs.thumbnail = contents.thumbnail;
+        prefs.cover = contents.cover;
+        prefs.subtitles = contents.subtitles;
+    })?;
+    tracing::info!(?contents, "what goes into a download");
+    download_queue(app)
 }
 
 /// One row of the queue, as the application holds it.
@@ -809,6 +856,7 @@ pub fn download_queue(app: AppHandle) -> Result<QueueDto, ErrorCode> {
         outside_accepted,
         at_once: u8::try_from(stored.at_once()).unwrap_or(2),
         video_height: allowed_height(Some(stored.video_height)),
+        contents: ContentsDto::from(&stored),
     })
 }
 
@@ -1217,6 +1265,9 @@ fn work_through(app: &AppHandle, queue: &Queue) {
                 video,
                 height,
                 joined: &joined,
+                // Read as each download starts, so a queue picked up later
+                // follows what is set now (DECISIONS 2026-12-14, 7).
+                contents: ContentsDto::from(&prefs(app)).into(),
             },
             &into,
             &work,

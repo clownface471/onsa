@@ -1,4 +1,4 @@
-// Commands the interface may call (181 registered in lib.rs), with the
+// Commands the interface may call (182 registered in lib.rs), with the
 // arguments it sends and what they answer. Arguments Tauri fills in
 // itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
 acoustid_test()->Result<KeyTest,ErrorCode>
@@ -18,6 +18,7 @@ download_probe(url:String)->Result<Probe,ProbeTrouble>
 download_queue()->Result<QueueDto,ErrorCode>
 download_resume()->Result<QueueDto,ErrorCode>
 download_set_at_once(at_once:u8)->Result<QueueDto,ErrorCode>
+download_set_contents(contents:ContentsDto)->Result<QueueDto,ErrorCode>
 download_sources()->Result<SourcesDto,ErrorCode>
 download_start(items:Vec<DownloadRequest>, format:String, video:bool, height:Option<u16>)->Result<QueueDto,ErrorCode>
 download_stop()->Result<QueueDto,ErrorCode>

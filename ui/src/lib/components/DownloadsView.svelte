@@ -19,6 +19,8 @@
 		downloadQueue,
 		downloadResume,
 		downloadSetAtOnce,
+		downloadSetContents,
+		type DownloadContents,
 		downloadStart,
 		downloadStop,
 		EVENTS,
@@ -176,6 +178,23 @@
 	const askOutside = $derived(
 		Boolean(queue?.folder) && !queue?.folderInLibrary && !queue?.outsideAccepted
 	);
+
+	const CONTENTS: { key: keyof DownloadContents; label: MessageKey }[] = [
+		{ key: 'description', label: 'contents.description' },
+		{ key: 'thumbnail', label: 'contents.thumbnail' },
+		{ key: 'cover', label: 'contents.cover' },
+		{ key: 'subtitles', label: 'contents.subtitles' }
+	];
+
+	/** Turns one part of what a download brings on or off; remembered. */
+	async function setContents(key: keyof DownloadContents, on: boolean): Promise<void> {
+		if (!queue) return;
+		try {
+			queue = await downloadSetContents({ ...queue.contents, [key]: on });
+		} catch (error) {
+			failure = failureKey(error);
+		}
+	}
 
 	/** How many downloads run at once (SPEC section 7.3). */
 	async function setAtOnce(next: number): Promise<void> {
@@ -475,6 +494,25 @@
 	{/if}
 	{#if !canConvert}
 		<p class="muted note">{t('downloads.withoutFfmpeg')}</p>
+	{/if}
+	{#if queue && canConvert}
+		<details class="detail contents">
+			<summary>{t('contents.title')}</summary>
+			{#each CONTENTS as part (part.key)}
+				<label class="row">
+					<input
+						type="checkbox"
+						checked={queue.contents[part.key]}
+						onchange={(event) => setContents(part.key, event.currentTarget.checked)}
+					/>
+					<span>{t(part.label)}</span>
+					{#if part.key === 'thumbnail'}
+						<span class="muted note">{t('contents.thumbnailOff')}</span>
+					{/if}
+				</label>
+			{/each}
+			<p class="muted note">{t('contents.what')}</p>
+		</details>
 	{/if}
 {/snippet}
 

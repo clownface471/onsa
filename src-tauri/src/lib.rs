@@ -244,6 +244,8 @@ pub fn run() -> Result<()> {
             #[cfg(desktop)]
             downloads::download_set_at_once,
             #[cfg(desktop)]
+            downloads::download_set_contents,
+            #[cfg(desktop)]
             downloads::download_choose_folder,
             #[cfg(desktop)]
             downloads::download_keep_outside,
