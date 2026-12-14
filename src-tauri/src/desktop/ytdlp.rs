@@ -31,6 +31,65 @@ pub struct Probe {
     pub playlist: bool,
     /// What it holds. One entry for a single video.
     pub entries: Vec<Entry>,
+    /// For a single video, how big its picture is at each height Onsa can
+    /// ask for (M20 3). Empty for a playlist, whose sizes are estimated.
+    pub video_sizes: Vec<VideoSize>,
+}
+
+/// How big the picture fetched for one height would be.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoSize {
+    /// The height asked for.
+    pub height: u16,
+    /// The height that would come, which is lower when the video has none
+    /// that tall.
+    pub got: u32,
+    /// Bytes, as the site lists them.
+    pub bytes: u64,
+}
+
+/// What [`wanted_video`] would pick from a video's formats, read the way
+/// yt-dlp's own `bestvideo` reads them closely enough to size it: the
+/// tallest VP9 within the height, else H.264 within 1080p.
+/// One video format as [`video_sizes`] weighs it: VP9, H.264 in MP4,
+/// height, bytes and bitrate.
+type Picture = (bool, bool, u32, u64, f64);
+
+fn video_sizes(formats: &[serde_json::Value]) -> Vec<VideoSize> {
+    let read = |one: &serde_json::Value| {
+        let codec = one.get("vcodec").and_then(|c| c.as_str()).unwrap_or("");
+        let height = one.get("height").and_then(serde_json::Value::as_u64)?;
+        let bytes = one
+            .get("filesize")
+            .or_else(|| one.get("filesize_approx"))
+            .and_then(serde_json::Value::as_u64)?;
+        let rate = one
+            .get("tbr")
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(0.0);
+        let vp9 = codec.starts_with("vp9") || codec.starts_with("vp09");
+        let avc =
+            codec.starts_with("avc1") && one.get("ext").and_then(|e| e.as_str()) == Some("mp4");
+        Some((vp9, avc, u32::try_from(height).ok()?, bytes, rate))
+    };
+    let all: Vec<_> = formats.iter().filter_map(read).collect();
+    let best = |keep: &dyn Fn(&Picture) -> bool| {
+        all.iter()
+            .filter(|one| keep(one))
+            .max_by(|a, b| a.2.cmp(&b.2).then(a.4.total_cmp(&b.4)))
+            .map(|one| (one.2, one.3))
+    };
+    VIDEO_HEIGHTS
+        .iter()
+        .filter_map(|&height| {
+            let tall = u32::from(height);
+            let (got, bytes) = best(&|one| one.0 && one.2 <= tall)
+                .or_else(|| best(&|one| one.0 && one.2 <= 1080))
+                .or_else(|| best(&|one| one.1 && one.2 <= 1080))?;
+            Some(VideoSize { height, got, bytes })
+        })
+        .collect()
 }
 
 /// One thing at a URL.
@@ -161,6 +220,11 @@ fn read_probe(printed: &str, asked: &str) -> Option<Probe> {
                 seconds: answer.get("duration").and_then(serde_json::Value::as_f64),
                 uploader: text(answer.get("uploader")),
             }],
+            video_sizes: answer
+                .get("formats")
+                .and_then(|list| list.as_array())
+                .map(|list| video_sizes(list))
+                .unwrap_or_default(),
         });
     };
 
@@ -183,6 +247,7 @@ fn read_probe(printed: &str, asked: &str) -> Option<Probe> {
         title,
         playlist: true,
         entries: items,
+        video_sizes: Vec::new(),
     })
 }
 
@@ -203,6 +268,24 @@ pub const WANTED_AS_IS: &str = "bestaudio[ext=m4a]/bestaudio[ext=mp3]/bestaudio[
 /// song's.
 pub const WANTED_VIDEO: &str = "bestvideo[vcodec^=vp9][height<=1080]/\
 bestvideo[vcodec^=vp09][height<=1080]/bestvideo[vcodec^=avc1][height<=1080][ext=mp4]";
+
+/// The video heights a listener can ask for (M20): 1080p, 1440p and 4K.
+pub const VIDEO_HEIGHTS: [u16; 3] = [1080, 1440, 2160];
+
+/// The picture asked of yt-dlp for a height: VP9 at most that tall, the
+/// tallest there is below it otherwise (DECISIONS 2026-12-14, M20 2). Above
+/// 1080p there is no H.264 to fall back to, so that part stays at 1080p.
+pub fn wanted_video(height: u16) -> String {
+    if height <= 1080 {
+        return WANTED_VIDEO.to_string();
+    }
+    format!(
+        "bestvideo[vcodec^=vp9][height<={height}]/bestvideo[vcodec^=vp09][height<={height}]/{WANTED_VIDEO}"
+    )
+}
+
+/// What yt-dlp prints for the height of the picture it fetched.
+const HEIGHT_LINE: &str = "onsa-height ";
 
 /// Where yt-dlp writes one song's files, without the extension: the
 /// listener's library layout under `into`.
@@ -248,6 +331,7 @@ pub fn video_arguments(
     url: &str,
     pattern: &std::ffi::OsStr,
     thumb: bool,
+    height: u16,
     ffmpeg: Option<&Path>,
     deno: Option<&Path>,
 ) -> Vec<std::ffi::OsString> {
@@ -256,9 +340,11 @@ pub fn video_arguments(
         "--no-warnings".into(),
         "--progress-template".into(),
         "download:%(progress)j".into(),
+        "--print".into(),
+        format!("after_move:{HEIGHT_LINE}%(height)s").into(),
         "--no-playlist".into(),
         "-f".into(),
-        WANTED_VIDEO.into(),
+        wanted_video(height).into(),
     ];
     if let Some(found) = ffmpeg {
         args.push("--ffmpeg-location".into());
@@ -473,6 +559,7 @@ pub fn download(
     Wanted {
         format,
         video,
+        height,
         joined,
     }: Wanted,
     into: &Path,
@@ -513,8 +600,8 @@ pub fn download(
     if format == Format::Video {
         let song = into;
         let thumb = !onsa_library::thumb_beside(song).exists();
-        let args = video_arguments(url, &named_pattern(work, song), thumb, ffmpeg, deno);
-        run(&found.path, &args, stop, &mut watching)?;
+        let args = video_arguments(url, &named_pattern(work, song), thumb, height, ffmpeg, deno);
+        let video_height = run(&found.path, &args, stop, &mut watching)?;
         let (beside, _) = finished_in(work);
         if !beside.iter().any(|file| is_video_beside(file)) {
             tracing::warn!("yt-dlp finished, and left no video behind");
@@ -529,6 +616,7 @@ pub fn download(
         return Ok(Fetched {
             files: vec![song.to_path_buf()],
             no_video: None,
+            video_height,
         });
     }
 
@@ -537,13 +625,13 @@ pub fn download(
     // The picture comes second, so the song is there whatever happens to
     // it; a video that cannot be had leaves the song and says why.
     let mut no_video = None;
+    let mut video_height = None;
     if video {
-        let args = video_arguments(url, &song_pattern(work), false, ffmpeg, deno);
-        if let Err(trouble) = run(&found.path, &args, stop, &mut watching) {
-            if trouble.code == "stopped" {
-                return Err(trouble);
-            }
-            no_video = Some(trouble);
+        let args = video_arguments(url, &song_pattern(work), false, height, ffmpeg, deno);
+        match run(&found.path, &args, stop, &mut watching) {
+            Ok(got) => video_height = got,
+            Err(trouble) if trouble.code == "stopped" => return Err(trouble),
+            Err(trouble) => no_video = Some(trouble),
         }
     }
 
@@ -572,6 +660,7 @@ pub fn download(
     Ok(Fetched {
         files: arrived,
         no_video,
+        video_height,
     })
 }
 
@@ -583,6 +672,8 @@ pub struct Wanted<'a> {
     pub format: Format,
     /// The video too, beside the song.
     pub video: bool,
+    /// How tall the video may be (one of [`VIDEO_HEIGHTS`]).
+    pub height: u16,
     /// Artist names kept whole when the folder is chosen.
     pub joined: &'a [String],
 }
@@ -594,6 +685,8 @@ pub struct Fetched {
     pub files: Vec<PathBuf>,
     /// Why the video asked for with them could not be had, when it could not.
     pub no_video: Option<Trouble>,
+    /// How tall the video that came is, when yt-dlp said.
+    pub video_height: Option<u32>,
 }
 
 /// Runs yt-dlp once, to the end.
@@ -608,10 +701,12 @@ fn run(
     args: &[std::ffi::OsString],
     stop: Arc<AtomicBool>,
     watching: &mut impl FnMut(Step),
-) -> Result<(), Trouble> {
+) -> Result<Option<u32>, Trouble> {
+    let mut height = None;
     let finished =
         onsa_downloader::runner::stream(program, args, stop, |line| match read_line(line) {
             Line::Progress(step) => watching(step),
+            Line::Height(tall) => height = Some(tall),
             Line::File(path) => tracing::debug!(file = %path.display(), "yt-dlp says it finished"),
             Line::Other => tracing::debug!(target: "onsa::ytdlp", "{line}"),
         })
@@ -627,7 +722,7 @@ fn run(
         tracing::warn!("yt-dlp failed: {said}");
         return Err(why_of(&said));
     }
-    Ok(())
+    Ok(height)
 }
 
 /// Whether a file is the video that goes beside a song.
@@ -872,6 +967,8 @@ fn why_of(said: &str) -> Trouble {
 enum Line {
     Progress(Step),
     File(PathBuf),
+    /// The height of the picture fetched.
+    Height(u32),
     Other,
 }
 
@@ -886,6 +983,9 @@ fn read_line(line: &str) -> Line {
             return Line::Progress(read_step(&value));
         }
         return Line::Other;
+    }
+    if let Some(tall) = line.strip_prefix(HEIGHT_LINE) {
+        return tall.trim().parse().map(Line::Height).unwrap_or(Line::Other);
     }
     // The only other line Onsa asked for is the path of a finished file.
     let looks_like_a_path = Path::new(line).is_absolute();
@@ -1235,11 +1335,17 @@ mod tests {
             pattern.to_string_lossy().ends_with("夜明け 100%% [abc]"),
             "a % in the name is not read as a field: {pattern:?}"
         );
-        let words: Vec<String> =
-            video_arguments("https://example.com/v", &pattern, true, Some(&ffmpeg), None)
-                .iter()
-                .map(|one| one.to_string_lossy().to_string())
-                .collect();
+        let words: Vec<String> = video_arguments(
+            "https://example.com/v",
+            &pattern,
+            true,
+            1080,
+            Some(&ffmpeg),
+            None,
+        )
+        .iter()
+        .map(|one| one.to_string_lossy().to_string())
+        .collect();
         assert!(words.contains(&WANTED_VIDEO.to_string()));
         assert!(
             !words.contains(&"-x".to_string()),
@@ -1257,12 +1363,56 @@ mod tests {
         // No thumbnail without ffmpeg to make it a JPEG, nor when not asked.
         for (thumb, ffmpeg) in [(true, None), (false, Some(ffmpeg.as_path()))] {
             let words: Vec<String> =
-                video_arguments("https://example.com/v", &pattern, thumb, ffmpeg, None)
+                video_arguments("https://example.com/v", &pattern, thumb, 1080, ffmpeg, None)
                     .iter()
                     .map(|one| one.to_string_lossy().to_string())
                     .collect();
             assert!(!words.contains(&"--write-thumbnail".to_string()));
         }
+
+        // The size shown before a download is the format that would be picked.
+        let formats: Vec<serde_json::Value> = serde_json::from_str(
+            r#"[{"vcodec":"vp09.00.40.08","height":1080,"filesize":30,"tbr":2.0,"ext":"webm"},
+                {"vcodec":"vp09.00.50.08","height":1440,"filesize":200,"tbr":9.0,"ext":"webm"},
+                {"vcodec":"av01.0.12M.08","height":2160,"filesize":300,"tbr":20.0,"ext":"mp4"},
+                {"vcodec":"avc1.640028","height":1080,"filesize":90,"tbr":4.0,"ext":"mp4"},
+                {"vcodec":"none","acodec":"opus","filesize":3}]"#,
+        )
+        .unwrap_or_default();
+        let sizes = video_sizes(&formats);
+        assert_eq!(
+            sizes,
+            vec![
+                VideoSize {
+                    height: 1080,
+                    got: 1080,
+                    bytes: 30
+                },
+                VideoSize {
+                    height: 1440,
+                    got: 1440,
+                    bytes: 200
+                },
+                // No VP9 4K: the tallest VP9 below it.
+                VideoSize {
+                    height: 2160,
+                    got: 1440,
+                    bytes: 200
+                },
+            ]
+        );
+
+        // Taller pictures are VP9 up to the height asked, then 1080p as before.
+        let tall: Vec<String> =
+            video_arguments("https://example.com/v", &pattern, false, 2160, None, None)
+                .iter()
+                .map(|one| one.to_string_lossy().to_string())
+                .collect();
+        assert!(tall.contains(&wanted_video(2160)));
+        assert!(wanted_video(2160).starts_with("bestvideo[vcodec^=vp9][height<=2160]/"));
+        assert!(wanted_video(2160).ends_with(WANTED_VIDEO));
+        assert!(matches!(read_line("onsa-height 1440"), Line::Height(1440)));
+        assert!(matches!(read_line("onsa-height NA"), Line::Other));
 
         // A song download keeps its thumbnail beside it, when it can.
         let words = words_of(Format::Original, Some(&ffmpeg));

@@ -7,9 +7,18 @@
  */
 
 import { navigate } from '$lib/app.svelte';
-import { videoDownload, type LyricsBatchScope, type VideoAsked } from '$lib/backend';
+import {
+	downloadQueue,
+	videoDownload,
+	type LyricsBatchScope,
+	type VideoAsked,
+	type VideoHeight
+} from '$lib/backend';
 
 let last = $state<VideoAsked | null>(null);
+/** The video height asked for next, shared by both ways in (M20 4). */
+let height = $state<VideoHeight>(1080);
+let read = false;
 
 export const videos = {
 	get last(): VideoAsked | null {
@@ -17,11 +26,24 @@ export const videos = {
 	},
 	clear(): void {
 		last = null;
+	},
+	get height(): VideoHeight {
+		if (!read) {
+			read = true;
+			// The last choice is kept by the downloader; it is read once.
+			downloadQueue()
+				.then((queue) => (height = queue.videoHeight))
+				.catch(() => {});
+		}
+		return height;
+	},
+	set height(next: VideoHeight) {
+		height = next;
 	}
 };
 
 /** Asks for the videos of these songs, then shows the Downloads page. */
 export async function fetchVideos(scope: LyricsBatchScope): Promise<void> {
-	last = await videoDownload(scope);
+	last = await videoDownload(scope, videos.height);
 	navigate({ kind: 'downloads' });
 }

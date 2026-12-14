@@ -942,11 +942,25 @@ export interface DownloadEntry {
 	uploader: string | null;
 }
 
+/** How big a single video's picture is at one height Onsa can ask for. */
+export interface VideoSize {
+	height: VideoHeight;
+	/** The height that would come; lower when the video has none that tall. */
+	got: number;
+	bytes: number;
+}
+
+/** The video heights a listener can ask for (M20). */
+export type VideoHeight = 1080 | 1440 | 2160;
+export const VIDEO_HEIGHTS: VideoHeight[] = [1080, 1440, 2160];
+
 /** What is at a URL. */
 export interface Probe {
 	title: string;
 	playlist: boolean;
 	entries: DownloadEntry[];
+	/** Exact sizes for a single video; empty for a playlist. */
+	videoSizes: VideoSize[];
 }
 
 /** One row of the download queue. */
@@ -962,6 +976,8 @@ export interface QueueItem {
 	failed: string | null;
 	/** What yt-dlp itself said, kept behind "see the detail". */
 	said: string | null;
+	/** The video's height, when it came shorter than asked. */
+	gotHeight: number | null;
 }
 
 /** The queue as it stands. */
@@ -978,6 +994,8 @@ export interface DownloadQueue {
 	outsideAccepted: boolean;
 	/** How many downloads run at once, 1 to 4 (SPEC section 7.3). */
 	atOnce: number;
+	/** The video height last chosen (M20). */
+	videoHeight: VideoHeight;
 }
 
 /** What Onsa asks yt-dlp for (SPEC section 7.2). */
@@ -1004,8 +1022,9 @@ export const downloadQueue = () => call<DownloadQueue>('download_queue');
 export const downloadStart = (
 	items: { url: string; title: string }[],
 	format: DownloadFormat,
-	video: boolean
-) => call<DownloadQueue>('download_start', { items, format, video });
+	video: boolean,
+	height: VideoHeight
+) => call<DownloadQueue>('download_start', { items, format, video, height });
 
 /** What "fetch the video" did with the songs it was given (SPEC M18). */
 export interface VideoAsked {
@@ -1014,8 +1033,8 @@ export interface VideoAsked {
 }
 
 /** Fetches the videos of songs already in the library, beside them. */
-export const videoDownload = (scope: LyricsBatchScope) =>
-	call<VideoAsked>('video_download', { scope });
+export const videoDownload = (scope: LyricsBatchScope, height: VideoHeight) =>
+	call<VideoAsked>('video_download', { scope, height });
 export const downloadStop = () => call<DownloadQueue>('download_stop');
 export const downloadSetAtOnce = (atOnce: number) =>
 	call<DownloadQueue>('download_set_at_once', { atOnce });

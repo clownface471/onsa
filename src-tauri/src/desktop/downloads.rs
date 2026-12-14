@@ -445,6 +445,8 @@ pub struct ItemDto {
     pub failed: Option<String>,
     /// What yt-dlp itself said about it, kept for whoever looks into it.
     pub said: Option<String>,
+    /// How tall the video that came is, when it is shorter than asked.
+    pub got_height: Option<u32>,
 }
 
 /// The queue as it stands, and where it puts what it finishes.
@@ -468,6 +470,8 @@ pub struct QueueDto {
     pub outside_accepted: bool,
     /// How many downloads run at once (SPEC §7.3).
     pub at_once: u8,
+    /// How tall a video may be, as last chosen (M20).
+    pub video_height: u16,
 }
 
 /// One row of the queue, as the application holds it.
@@ -484,6 +488,8 @@ struct Item {
     format: ytdlp::Format,
     /// The video too, beside the song (SPEC M18).
     video: bool,
+    /// How tall that video may be.
+    height: u16,
     folder: PathBuf,
     state: &'static str,
     fraction: Option<f64>,
@@ -492,6 +498,7 @@ struct Item {
     file: Option<String>,
     failed: Option<String>,
     said: Option<String>,
+    got_height: Option<u32>,
 }
 
 impl Item {
@@ -500,7 +507,7 @@ impl Item {
         url: String,
         title: String,
         format: ytdlp::Format,
-        video: bool,
+        (video, height): (bool, u16),
         folder: PathBuf,
     ) -> Self {
         Self {
@@ -509,6 +516,7 @@ impl Item {
             title,
             format,
             video,
+            height,
             folder,
             state: "waiting",
             fraction: None,
@@ -517,6 +525,7 @@ impl Item {
             file: None,
             failed: None,
             said: None,
+            got_height: None,
         }
     }
 
@@ -532,6 +541,7 @@ impl Item {
             file: self.file.clone(),
             failed: self.failed.clone(),
             said: self.said.clone(),
+            got_height: self.got_height,
         }
     }
 }
@@ -611,9 +621,38 @@ impl Queue {
 /// queue: after the audio format's name (SPEC M18).
 const WITH_VIDEO: &str = "+video";
 
-/// The format as the stored queue keeps it.
-fn stored_format(format: ytdlp::Format, video: bool) -> String {
-    format!("{}{}", format.name(), if video { WITH_VIDEO } else { "" })
+/// How a video height other than 1080p is written after the format (M20).
+const HEIGHT_MARK: char = '@';
+
+/// The format as the stored queue keeps it: `original+video@1440`.
+fn stored_format(format: ytdlp::Format, video: bool, height: u16) -> String {
+    let mut stored = format!("{}{}", format.name(), if video { WITH_VIDEO } else { "" });
+    if height != 1080 {
+        stored.push(HEIGHT_MARK);
+        stored.push_str(&height.to_string());
+    }
+    stored
+}
+
+/// Reads [`stored_format`] back: the format, whether the video comes, and
+/// how tall it may be. A row from before M20 has no height and is 1080p.
+fn read_stored(stored: &str) -> Option<(ytdlp::Format, bool, u16)> {
+    let (rest, height) = match stored.split_once(HEIGHT_MARK) {
+        Some((rest, height)) => (rest, height.parse().ok()?),
+        None => (stored, 1080),
+    };
+    let (name, video) = match rest.strip_suffix(WITH_VIDEO) {
+        Some(audio) => (audio, true),
+        None => (rest, false),
+    };
+    Some((ytdlp::Format::from_name(name)?, video, height))
+}
+
+/// A height the listener may ask for, or 1080p.
+fn allowed_height(height: Option<u16>) -> u16 {
+    height
+        .filter(|one| ytdlp::VIDEO_HEIGHTS.contains(one))
+        .unwrap_or(1080)
 }
 
 /// Puts back what was left unfinished when Onsa was last closed.
@@ -637,11 +676,8 @@ pub fn restore(app: &AppHandle) {
     let queue = app.state::<Arc<Queue>>();
     let mut items = queue.items.lock().unwrap_or_else(|e| e.into_inner());
     for row in rows {
-        let (stored, video) = match row.format.strip_suffix(WITH_VIDEO) {
-            Some(audio) => (audio, true),
-            None => (row.format.as_str(), false),
-        };
-        let (Some(format), Ok(id)) = (ytdlp::Format::from_name(stored), u64::try_from(row.id))
+        let (Some((format, video, height)), Ok(id)) =
+            (read_stored(&row.format), u64::try_from(row.id))
         else {
             // A row Onsa cannot read is one it cannot carry out either.
             let _ = library.write(|library| library.forget_queued_download(row.id));
@@ -652,7 +688,7 @@ pub fn restore(app: &AppHandle) {
             row.url,
             row.title,
             format,
-            video,
+            (video, height),
             PathBuf::from(row.folder),
         ));
     }
@@ -764,6 +800,7 @@ pub fn download_queue(app: AppHandle) -> Result<QueueDto, ErrorCode> {
         folder_in_library,
         outside_accepted,
         at_once: u8::try_from(stored.at_once()).unwrap_or(2),
+        video_height: allowed_height(Some(stored.video_height)),
     })
 }
 
@@ -827,10 +864,12 @@ pub fn download_start(
     items: Vec<DownloadRequest>,
     format: String,
     video: bool,
+    height: Option<u16>,
 ) -> Result<QueueDto, ErrorCode> {
     let format = ytdlp::Format::from_name(&format)
         .filter(|format| *format != ytdlp::Format::Video)
         .ok_or(ErrorCode::Library)?;
+    let height = remember_height(&app, height)?;
     let into = output_folder(&app)?;
     let folder_text = into.display().to_string();
     let queue = app.state::<Arc<Queue>>().inner().clone();
@@ -845,7 +884,7 @@ pub fn download_start(
             library.queue_download(
                 &one.url,
                 &one.title,
-                &stored_format(format, video),
+                &stored_format(format, video, height),
                 &folder_text,
             )
         })?;
@@ -855,7 +894,7 @@ pub fn download_start(
             one.url,
             one.title,
             format,
-            video,
+            (video, height),
             into.clone(),
         ));
     }
@@ -905,7 +944,9 @@ pub struct VideoAsked {
 pub fn video_download(
     app: AppHandle,
     scope: onsa_core::lyrics::batch::BatchScope,
+    height: Option<u16>,
 ) -> Result<VideoAsked, ErrorCode> {
+    let height = remember_height(&app, height)?;
     use onsa_core::lyrics::batch::BatchScope;
     const MOST: usize = 200_000;
     let library = app.state::<crate::library::LibraryService>();
@@ -974,7 +1015,12 @@ pub fn video_download(
             continue;
         };
         let stored = library.write(|library| {
-            library.queue_download(&url, &title, ytdlp::Format::Video.name(), &row.path)
+            library.queue_download(
+                &url,
+                &title,
+                &stored_format(ytdlp::Format::Video, false, height),
+                &row.path,
+            )
         })?;
         let id = u64::try_from(stored).map_err(|_| ErrorCode::Library)?;
         added.push(Item::waiting(
@@ -982,7 +1028,7 @@ pub fn video_download(
             url,
             title,
             ytdlp::Format::Video,
-            false,
+            (false, height),
             song,
         ));
     }
@@ -1065,6 +1111,13 @@ fn run(app: &AppHandle) -> Result<(), ErrorCode> {
     Ok(())
 }
 
+/// The height asked for, kept as the next one's default (M20 4).
+fn remember_height(app: &AppHandle, height: Option<u16>) -> Result<u16, ErrorCode> {
+    let height = allowed_height(height.or(Some(prefs(app).video_height)));
+    change_prefs(app, |prefs| prefs.video_height = height)?;
+    Ok(height)
+}
+
 /// One thing the interface asked to download.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1114,13 +1167,14 @@ fn work_through(app: &AppHandle, queue: &Queue) {
                         item.url.clone(),
                         item.format,
                         item.video,
+                        item.height,
                         item.folder.clone(),
                     ))
                 }
                 None => None,
             }
         };
-        let Some((id, url, format, video, into)) = next else {
+        let Some((id, url, format, video, height, into)) = next else {
             return;
         };
         let _ = app.emit(DOWNLOAD_EVENT, ());
@@ -1153,6 +1207,7 @@ fn work_through(app: &AppHandle, queue: &Queue) {
             ytdlp::Wanted {
                 format,
                 video,
+                height,
                 joined: &joined,
             },
             &into,
@@ -1211,6 +1266,14 @@ fn work_through(app: &AppHandle, queue: &Queue) {
                     ),
                     None => (None, None),
                 };
+                // A picture shorter than asked says so (M20 2).
+                let shorter = fetched.video_height.filter(|got| *got < u32::from(height));
+                if let Some(got) = shorter {
+                    let mut items = queue.items.lock().unwrap_or_else(|e| e.into_inner());
+                    if let Some(item) = items.iter_mut().find(|one| one.id == id) {
+                        item.got_height = Some(got);
+                    }
+                }
                 finish(app, queue, id, "done", file, failed, said);
             }
             Err(why) => {
@@ -1273,5 +1336,35 @@ fn hand_to_library(app: &AppHandle, file: &Path) {
     }
     if let Err(error) = library.rescan() {
         tracing::warn!("the library could not be told about a download: {error:?}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_stored_format_keeps_the_video_height() {
+        for (format, video, height) in [
+            (ytdlp::Format::Original, true, 1440),
+            (ytdlp::Format::Mp3, false, 1080),
+            (ytdlp::Format::Video, false, 2160),
+        ] {
+            let stored = stored_format(format, video, height);
+            assert_eq!(
+                read_stored(&stored),
+                Some((format, video, height)),
+                "{stored}"
+            );
+        }
+        // A row from before M20 is 1080p, and unchanged on disk.
+        assert_eq!(stored_format(ytdlp::Format::Flac, true, 1080), "flac+video");
+        assert_eq!(
+            read_stored("original+video"),
+            Some((ytdlp::Format::Original, true, 1080))
+        );
+        assert_eq!(read_stored("original@tall"), None);
+        assert_eq!(allowed_height(Some(720)), 1080);
+        assert_eq!(allowed_height(Some(2160)), 2160);
     }
 }

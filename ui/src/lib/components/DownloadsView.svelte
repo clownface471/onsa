@@ -35,7 +35,9 @@
 		type FetchProgress,
 		type Probe,
 		type QueueItem,
-		type UrlTrouble
+		type UrlTrouble,
+		VIDEO_HEIGHTS,
+		type VideoHeight
 	} from '$lib/backend';
 	import { clock, size } from '$lib/format';
 	import { videos } from '$lib/videos.svelte';
@@ -188,7 +190,8 @@
 			queue = await downloadStart(
 				chosen.map((one) => ({ url: one.url, title: one.title })),
 				format,
-				withVideo
+				withVideo,
+				videos.height
 			);
 			probe = null;
 			url = '';
@@ -197,6 +200,39 @@
 			failure = failureKey(error);
 		}
 	}
+
+	const QUALITY: Record<VideoHeight, MessageKey> = {
+		1080: 'downloads.q1080',
+		1440: 'downloads.q1440',
+		2160: 'downloads.q2160'
+	};
+
+	/** Video-only bytes a minute, measured on 2026-12-14 (two 4K MVs). */
+	const PER_MINUTE: Record<VideoHeight, number> = {
+		1080: 8.5e6,
+		1440: 57e6,
+		2160: 124e6
+	};
+
+	/** The video's size: exact for one video, estimated for a playlist (M20 3). */
+	const videoSize = $derived.by(() => {
+		if (!probe || !withVideo) return null;
+		const exact = probe.videoSizes.find((one) => one.height === videos.height);
+		if (!probe.playlist && exact) {
+			return {
+				text: t('downloads.videoSize', { size: size(exact.bytes) }),
+				got: exact.got < videos.height ? exact.got : null
+			};
+		}
+		const seconds = chosen.reduce((sum, one) => sum + (one.seconds ?? 0), 0);
+		if (seconds <= 0) return null;
+		return {
+			text: t('downloads.videoSizeGuess', {
+				size: size((seconds / 60) * PER_MINUTE[videos.height])
+			}),
+			got: null
+		};
+	});
 
 	const SKIPPED: Record<VideoAsked['skipped'][number]['reason'], MessageKey> = {
 		noSourceUrl: 'video.noSourceUrl',
@@ -574,6 +610,28 @@
 							<option value="video">{t('downloads.audioAndVideo')}</option>
 						</select>
 					</label>
+					{#if withVideo}
+						<label class="inline">
+							<span class="label">{t('downloads.quality')}</span>
+							<select
+								class="field"
+								value={videos.height}
+								onchange={(event) =>
+									(videos.height = Number(event.currentTarget.value) as VideoHeight)}
+							>
+								{#each VIDEO_HEIGHTS as height (height)}
+									<option value={height}>{t(QUALITY[height])}</option>
+								{/each}
+							</select>
+						</label>
+						{#if videoSize}
+							<span class="numeric muted">
+								{videoSize.text}{videoSize.got
+									? ` · ${t('downloads.gotHeight', { h: videoSize.got })}`
+									: ''}
+							</span>
+						{/if}
+					{/if}
 					<label class="inline">
 						<span class="label">{t('downloads.atOnce')}</span>
 						<select
@@ -595,6 +653,9 @@
 				{/if}
 				{#if withVideo}
 					<p class="muted note">{t('downloads.videoNote')}</p>
+					{#if videos.height > 1080}
+						<p class="muted note">{t('downloads.tallNote')}</p>
+					{/if}
 				{/if}
 				{#if !canConvert}
 					<p class="muted note">{t('downloads.withoutFfmpeg')}</p>
@@ -622,7 +683,11 @@
 					{#each queue.items as item (item.id)}
 						<li class="item run" class:failed={item.state === 'failed'}>
 							<span class="ellipsis">{item.title}</span>
-							<span class="muted state">{t(STATE[item.state])}</span>
+							<span class="muted state"
+								>{t(STATE[item.state])}{item.gotHeight
+									? ` · ${t('downloads.gotHeight', { h: item.gotHeight })}`
+									: ''}</span
+							>
 							{#if item.state === 'running'}
 								<span class="bar" aria-hidden="true">
 									<span

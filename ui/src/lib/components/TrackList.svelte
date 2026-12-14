@@ -11,7 +11,9 @@
 		tracksPage,
 		type PlayContext,
 		type QueuePlace,
-		type Track
+		type Track,
+		VIDEO_HEIGHTS,
+		type VideoHeight
 	} from '$lib/backend';
 	import {
 		COLUMNS,
@@ -42,7 +44,7 @@
 	import { startCarry } from '$lib/carry.svelte';
 	import { navigate } from '$lib/app.svelte';
 	import { startLyricsBatch } from '$lib/lyricsBatch.svelte';
-	import { fetchVideos } from '$lib/videos.svelte';
+	import { fetchVideos, videos } from '$lib/videos.svelte';
 	import DeleteFile from './DeleteFile.svelte';
 	import Icon from './Icon.svelte';
 	import TrackEditor from './TrackEditor.svelte';
@@ -637,6 +639,23 @@
 			<li>
 				<button type="button" onclick={() => videosFor('folder')}>{t('video.forFolder')}</button>
 			</li>
+			<li class="choose">
+				<label>
+					<span>{t('downloads.quality')}</span>
+					<select
+						class="field"
+						value={videos.height}
+						onchange={(event) =>
+							(videos.height = Number(event.currentTarget.value) as VideoHeight)}
+					>
+						{#each VIDEO_HEIGHTS as height (height)}
+							<option value={height}
+								>{t(height === 1080 ? 'downloads.q1080' : height === 1440 ? 'downloads.q1440' : 'downloads.q2160')}</option
+							>
+						{/each}
+					</select>
+				</label>
+			</li>
 		{/if}
 		<li>
 			<button type="button" class="caution-item" onclick={() => deleteOne()}
@@ -679,6 +698,15 @@
 		position: fixed;
 		inset: 0;
 		z-index: 10;
+	}
+
+	.menu .choose label {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 4px 8px;
+		font-size: 12px;
+		color: var(--onsa-text-secondary);
 	}
 
 	.menu {

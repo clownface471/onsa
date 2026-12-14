@@ -444,6 +444,8 @@ pub struct DownloadPrefs {
     /// The folder the listener said may stay outside the library, so the
     /// question is not asked again about it (SPEC §7.3).
     pub outside_ok: Option<String>,
+    /// How tall a downloaded video may be, as last chosen (M20).
+    pub video_height: u16,
 }
 
 impl DownloadPrefs {
@@ -467,6 +469,7 @@ impl Default for DownloadPrefs {
             at_once: 2,
             folder: None,
             outside_ok: None,
+            video_height: 1080,
         }
     }
 }
