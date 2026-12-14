@@ -2494,3 +2494,22 @@ aplikasi.
       permintaan ke YouTube. Hanya di laptop.
 - **Alasan**: pilihan pemilik proyek; VP9 diputar di kedua OS tanpa paket tambahan, dan Mix hanya
   menyentuh internet atas permintaan.
+
+## 2026-12-14 · Isi unduhan
+
+- **Konteks**: sebelum v1.12.0 terbit, pemilik proyek meminta isi unduhan bisa diatur. Sampai
+  sekarang metadata, deskripsi, sampul tertanam, thumbnail, dan lirik subtitle selalu ikut, dan MP3
+  memakai bawaan yt-dlp (VBR 5, ±130 kbps).
+- **Keputusan pemilik proyek**:
+  1. Metadata selalu ikut. Alamat sumber dipakai "Unduh video", Mix, dan pencegahan duplikat.
+  2. Deskripsi panjang bisa dimatikan. Diuji 2026-12-14: `--parse-metadata ":(?P<meta_description>)"`
+     dan `":(?P<meta_synopsis>)"` mengosongkan `synopsis` dan deskripsi di `comment`, sementara
+     alamat sumber tetap ada di `comment` dan `purl`.
+  3. Thumbnail di samping lagu, 4. sampul tertanam, dan 5. lirik dari subtitle masing-masing
+     punya sakelar.
+  6. Tidak ada pilihan kualitas audio. MP3 dipatok ke V0 (`--audio-quality 0`).
+  7. Pengaturan dibaca saat unduhan mulai berjalan, termasuk antrean yang dilanjutkan.
+  8. Sakelar yang sama berlaku untuk tab Unduh, Usulan, dan "Unduh video" (di sana hanya
+     thumbnail). Semua sakelar diingat, dan bawaannya nyala.
+- **Alasan**: pilihan pemilik proyek. Metadata tidak diberi sakelar supaya fitur yang bergantung
+  pada alamat sumber tidak diam-diam berhenti.
