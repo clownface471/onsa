@@ -3528,3 +3528,15 @@ Keputusan pemilik proyek atas laporan pra-rilis (tahap 1); rinciannya di DECISIO
   `npm run check`.
 - Belum: pesan "bukan bot" yang sungguhan tidak bisa dipancing; pemetaannya diuji dengan kalimat
   yt-dlp yang direkam. Linux lewat CI.
+
+## 2026-12-14 · Draf rilis v1.12.0
+
+- CI `main` merah sejak v1.11.0: clippy CI yang lebih baru (Rust 1.100) menolak array satu
+  `RangeInclusive` di `sung_in`, sehingga tes tidak pernah jalan. Diperbaiki (`17ff361`). Sesudah
+  itu tes folder artis gagal di runner Windows yang tidak punya Recycle Bin. Tes kini menerima
+  folder kosong yang tetap ada di sana, seperti tes hapus di `tests/library.rs` (`8735628`).
+  CI hijau.
+- Build rilis CI 49296218208 (commit `8735628`) lulus. sha256 Windows dan Android cocok, dan
+  `linux-sha256.txt` dihitung dari `.deb` dan `.AppImage`.
+- Draf "Onsa v1.12.0" dibuat dengan 7 berkas dan catatan dari `docs/rilis/v1.12.0.md`. Belum ada
+  tag `v1.12.0` di remote, dan draf belum diterbitkan.
