@@ -8,7 +8,7 @@
 	output are untouched and the picture keeps following the engine's clock.
 -->
 <script lang="ts">
-	import { seek, togglePlay, windowSetFullscreen } from '$lib/backend';
+	import { onPhone, seek, togglePlay, windowSetFullscreen } from '$lib/backend';
 	import { clock } from '$lib/format';
 	import { t } from '$lib/i18n/index.svelte';
 	import { lineAt, lyrics } from '$lib/lyrics.svelte';
@@ -50,8 +50,11 @@
 	async function enter(): Promise<void> {
 		full = true;
 		wake();
+		windowSetFullscreen(true).catch(() => {});
 		try {
-			await stage?.requestFullscreen();
+			// A phone's webview may not take an element onto the screen.
+			if (onPhone || !stage) throw new Error('no element full screen');
+			await stage.requestFullscreen();
 			byStyle = false;
 		} catch {
 			// The page covers the window by itself instead, in the top layer
@@ -60,7 +63,6 @@
 			stage?.setAttribute('popover', 'manual');
 			stage?.showPopover?.();
 		}
-		windowSetFullscreen(true).catch(() => {});
 	}
 
 	async function leave(): Promise<void> {
