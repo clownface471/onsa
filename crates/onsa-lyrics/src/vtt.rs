@@ -23,7 +23,10 @@ pub fn parse(text: &str) -> Lyrics {
             continue;
         }
         // A caption that stays up while the next one is typed repeats.
-        if lines.last().is_some_and(|last| last.text == first) {
+        if lines
+            .last()
+            .is_some_and(|last| crate::comparable(&last.text) == crate::comparable(&first))
+        {
             continue;
         }
         lines.push(Line::at(at_ms, first));
@@ -35,7 +38,7 @@ pub fn parse(text: &str) -> Lyrics {
         lines,
         offset_ms: 0,
     }
-    .without_doubles()
+    .for_showing()
 }
 
 /// `hh:mm:ss.mmm` or `mm:ss.mmm`, in milliseconds.
@@ -114,6 +117,32 @@ mod tests {
                 Line::at(94_000, "Alice in my wonderland tonight"),
                 Line::at(97_000, "Run away with me"),
             ]
+        );
+    }
+
+    #[test]
+    fn karaoke_captions_marked_with_zero_width_spaces_become_one_line_each() {
+        let z = '\u{200b}';
+        let cue = |at: &str, text: &str| format!("{at} --> 00:00:09.000\n{z}{z} {text}{z} {z}\n\n");
+        let vtt = format!(
+            "WEBVTT\n\n{}{}{}{}",
+            cue("00:00:01.000", "Paper boats"),
+            cue("00:00:01.300", &format!("Pa{z}per boats")),
+            cue("00:00:01.600", "Lanterns drift"),
+            cue("00:00:01.900", &format!("Paper {z}boats")),
+        );
+        let lyrics = parse(&vtt);
+        assert_eq!(
+            lyrics.lines,
+            vec![
+                Line::at(1_000, "Paper boats"),
+                Line::at(1_600, "Lanterns drift")
+            ]
+        );
+        assert_eq!(
+            crate::lrc::write(&lyrics),
+            "[00:01.00]Paper boats\n[00:01.60]Lanterns drift\n",
+            "a new file keeps no invisible marks"
         );
     }
 }

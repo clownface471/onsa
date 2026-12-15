@@ -3631,3 +3631,24 @@ Rinciannya di DECISIONS 2026-12-15 · v1.13.1: baris lirik kembar.
   instrument, dive, memo, meadow, pocket) pada 1180×760 dan 820×600 (ukuran jendela terkecil).
 - Belum: berkas "ALiCE&u" milik pengguna tidak ada di mesin ini, jadi pola 0,3–0,6 detik dan
   asal subtitle karaokenya belum dilihat langsung. Sorot per kata masuk daftar Nanti.
+
+### Lirik karaoke YouTube dengan U+200B (v1.13.1, lanjutan)
+
+Penyebab pastinya dari tiga berkas `.lrc` asli yang dikirim pemilik (tidak di-commit). Rinciannya
+di DECISIONS 2026-12-15 · v1.13.1: lirik karaoke YouTube dengan U+200B.
+
+- Baris dibandingkan tanpa karakter tak terlihat (U+200B, U+200C, U+200D, U+2060, U+FEFF) dan
+  dengan spasi dirapikan. Yang tampil kehilangan U+200B, U+2060, dan U+FEFF.
+- Berkas yang sebagian besar barisnya dibungkus U+200B dianggap karaoke YouTube: teks yang sama
+  digabung bila kembali kurang dari 4 detik sesudah kemunculan sebelumnya, walau diselingi baris
+  lain, dengan waktu pertama. Berkas lain tetap memakai aturan suku kata. Berlaku juga saat
+  subtitle unduhan baru diubah jadi lirik.
+- Baris dengan waktu yang sama (lirik dan terjemahannya) menyala bersamaan di panel lirik.
+- Hasil, tanpa baris kosong: ALiCE&u 528 → 65, Sing Out 479 → 90, MIR//or 402 → 124, sama
+  dengan perkiraan pemilik. Sing Out punya 480 baris; satu hanya berisi karakter tak terlihat.
+- Ke-101 berkas `.lrc` di mesin ini: tidak ada yang dianggap karaoke, dan tidak ada yang berubah
+  (jumlah baris maupun teks).
+- Tes dengan lirik karangan berpola U+200B: baris berselang-seling A, B, A, B; reff yang
+  dinyanyikan lagi lebih dari 4 detik kemudian; lirik dan terjemahan berwaktu sama; berkas biasa
+  dengan satu U+200B tetap memakai aturan suku kata; subtitle unduhan baru tanpa tanda tak
+  terlihat.

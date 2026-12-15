@@ -302,7 +302,7 @@ pub fn assemble<H: Host>(
     let parsed = found
         .text
         .as_deref()
-        .map(|text| lrc::parse(text).without_doubles())
+        .map(|text| lrc::parse(text).for_showing())
         .unwrap_or_default();
     Ok(LyricsDto {
         track_id,

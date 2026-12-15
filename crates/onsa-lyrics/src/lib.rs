@@ -17,6 +17,8 @@ pub mod lrc;
 pub mod lrclib;
 pub mod vtt;
 
+use std::collections::HashMap;
+
 use thiserror::Error;
 
 /// Result alias for lyrics operations.
@@ -121,37 +123,71 @@ impl Lyrics {
         found
     }
 
-    /// The same lyrics without lines that come back too soon to have been
-    /// sung again: karaoke captions write one line many times while the
-    /// colour moves across it, and turned into lines they repeat a few
-    /// tenths of a second apart. A line that comes back sooner after its
-    /// last appearance than the whole of it could be sung
-    /// ([`shortest_sung_ms`]) is the same line, kept once at its first
-    /// time. A chorus that really is sung twice is further apart than that,
-    /// and stays.
+    /// The lyrics as they are shown: invisible marks taken out of the text,
+    /// and a line written many times over for karaoke kept once, at its
+    /// first time.
+    ///
+    /// Lines are compared by [`comparable`] text. A file YouTube's karaoke
+    /// captions became ([`Lyrics::youtube_karaoke`]) writes each line again
+    /// every few tenths of a second as the colour moves, sometimes taking
+    /// turns with another line (A, B, A, B): there a line that comes back
+    /// within [`KARAOKE_GAP_MS`] of its last appearance is the same line,
+    /// whatever came in between. Any other file only loses a line that
+    /// follows itself sooner than it could be sung ([`shortest_sung_ms`]),
+    /// so a chorus that really is sung again stays.
     ///
     /// For showing and for new files only: what a listener's own file says
     /// is never rewritten with this.
-    pub fn without_doubles(mut self) -> Self {
+    pub fn for_showing(mut self) -> Self {
+        let karaoke = self.youtube_karaoke();
         let mut kept: Vec<Line> = Vec::with_capacity(self.lines.len());
-        // When the last kept line last appeared, merged copies included.
+        // Karaoke: when each line last appeared, merged copies included.
+        let mut seen: HashMap<String, i64> = HashMap::new();
+        // Otherwise: the last kept line, and when the line before this one was.
+        let mut last_key = String::new();
         let mut last_seen: Option<i64> = None;
-        for line in self.lines {
-            let doubled = match (kept.last(), line.at_ms, last_seen) {
-                (Some(last), Some(at), Some(seen)) => {
-                    !line.text.trim().is_empty()
-                        && last.text == line.text
-                        && at - seen < shortest_sung_ms(&line.text)
+        for mut line in self.lines {
+            let key = comparable(&line.text);
+            let doubled = match line.at_ms {
+                Some(at) if !key.is_empty() && karaoke => seen
+                    .insert(key.clone(), at)
+                    .is_some_and(|before| at - before < KARAOKE_GAP_MS),
+                Some(at) if !key.is_empty() => {
+                    !kept.is_empty()
+                        && key == last_key
+                        && last_seen.is_some_and(|seen| at - seen < shortest_sung_ms(&key))
                 }
                 _ => false,
             };
             last_seen = line.at_ms;
-            if !doubled {
-                kept.push(line);
+            if doubled {
+                continue;
             }
+            line.text = shown(&line.text).trim().to_string();
+            for word in &mut line.words {
+                word.text = shown(&word.text);
+            }
+            last_key = key;
+            kept.push(line);
         }
         self.lines = kept;
         self
+    }
+
+    /// Whether these lines came from YouTube's karaoke captions: most of
+    /// them are wrapped in zero-width spaces (U+200B), which the captions
+    /// also move through the line to mark how far the singing has got.
+    pub fn youtube_karaoke(&self) -> bool {
+        let (wrapped, total) = self
+            .lines
+            .iter()
+            .filter(|line| line.at_ms.is_some() && !comparable(&line.text).is_empty())
+            .fold((0usize, 0usize), |(wrapped, total), line| {
+                let both = line.text.starts_with(ZERO_WIDTH_SPACE)
+                    && line.text.ends_with(ZERO_WIDTH_SPACE);
+                (wrapped + usize::from(both), total + 1)
+            });
+        wrapped * 2 > total
     }
 
     /// The words as plain text, which is how untimed lyrics are shown.
@@ -162,6 +198,36 @@ impl Lyrics {
             .collect::<Vec<_>>()
             .join("\n")
     }
+}
+
+/// How far apart, at most, two appearances of one line in a karaoke file
+/// are taken for the same singing of it.
+pub const KARAOKE_GAP_MS: i64 = 4_000;
+
+const ZERO_WIDTH_SPACE: char = '\u{200b}';
+
+/// Marks that take no room on screen: zero-width space, non-joiner and
+/// joiner, word joiner, and the byte order mark.
+const INVISIBLE: [char; 5] = ['\u{200b}', '\u{200c}', '\u{200d}', '\u{2060}', '\u{feff}'];
+
+/// The invisible marks taken out before a line is shown. The joiners stay:
+/// some scripts and emoji need them to draw right.
+const NOT_SHOWN: [char; 3] = ['\u{200b}', '\u{2060}', '\u{feff}'];
+
+/// A line's words as they are compared: no invisible marks, and spaces
+/// tidied to one between words.
+pub fn comparable(text: &str) -> String {
+    text.chars()
+        .filter(|ch| !INVISIBLE.contains(ch))
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// A line's words without the marks that only get in the way on screen.
+fn shown(text: &str) -> String {
+    text.chars().filter(|ch| !NOT_SHOWN.contains(ch)).collect()
 }
 
 /// The least time anyone could sing `text` in: a tenth of a second for
@@ -232,7 +298,7 @@ mod tests {
             (97_350, "もう一度だけ君の名前を呼ぶよ"),
         ]);
         assert_eq!(
-            lyrics.without_doubles().lines,
+            lyrics.for_showing().lines,
             vec![
                 Line::at(90_000, "もう一度だけ君の名前を呼ぶよ"),
                 Line::at(94_000, "Alice in my wonderland tonight"),
@@ -259,7 +325,7 @@ mod tests {
             (80_000, "♪"),
             (80_100, "♪"),
         ]);
-        assert_eq!(lyrics.clone().without_doubles(), lyrics, "every one stays");
+        assert_eq!(lyrics.clone().for_showing(), lyrics, "every one stays");
     }
 
     #[test]
@@ -273,7 +339,111 @@ mod tests {
         ]);
         lyrics.lines.insert(2, Line::untimed("[Chorus]"));
         lyrics.offset_ms = 250;
-        assert_eq!(lyrics.clone().without_doubles(), lyrics);
+        assert_eq!(lyrics.clone().for_showing(), lyrics);
+    }
+
+    /// A made-up line the way YouTube's karaoke captions write it: wrapped
+    /// in zero-width spaces, with one more inside it at `mark` (a byte
+    /// index into `text`) to show how far the singing has got.
+    fn sung(text: &str, mark: Option<usize>) -> String {
+        let inner = match mark {
+            Some(at) => format!("{}\u{200b}{}", &text[..at], &text[at..]),
+            None => text.to_string(),
+        };
+        format!("\u{200b}\u{200b}\u{200b} \u{200b}{inner}\u{200b} \u{200b}\u{200b}")
+    }
+
+    #[test]
+    fn karaoke_captions_with_moving_marks_are_one_line_each() {
+        let lantern = "Lanterns drift along the river";
+        let paper = "Paper boats are sailing home";
+        let lyrics = timed(&[
+            (10_000, &sung(lantern, None)),
+            (10_300, &sung(lantern, Some(9))),
+            // Two lines taking turns, as in a duet: A, B, A, B.
+            (10_600, &sung(paper, None)),
+            (10_900, &sung(lantern, Some(15))),
+            (11_200, &sung(paper, Some(6))),
+            (11_500, &sung(lantern, Some(22))),
+            (11_800, &sung(paper, Some(12))),
+        ]);
+        assert!(lyrics.youtube_karaoke());
+        assert_eq!(
+            lyrics.for_showing().lines,
+            vec![Line::at(10_000, lantern), Line::at(10_600, paper)],
+            "each once, at its first time, with nothing invisible left"
+        );
+    }
+
+    #[test]
+    fn a_karaoke_chorus_sung_again_later_stays() {
+        let chorus = "Hold the light until the morning";
+        let lyrics = timed(&[
+            (20_000, &sung(chorus, None)),
+            (20_400, &sung(chorus, Some(5))),
+            (21_000, &sung(chorus, Some(14))),
+            (30_000, &sung("Then the quiet falls", None)),
+            // Four seconds or more after it was last up: sung again.
+            (35_000, &sung(chorus, None)),
+            (35_400, &sung(chorus, Some(5))),
+        ]);
+        assert_eq!(
+            lyrics.for_showing().lines,
+            vec![
+                Line::at(20_000, chorus),
+                Line::at(30_000, "Then the quiet falls"),
+                Line::at(35_000, chorus),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_line_and_its_translation_keep_their_shared_time() {
+        let lyrics = timed(&[
+            (5_000, &sung("Hoshi ga furu yoru ni", None)),
+            (5_000, &sung("On a night of falling stars", None)),
+            (5_300, &sung("Hoshi ga furu yoru ni", Some(5))),
+        ]);
+        assert_eq!(
+            lyrics.for_showing().lines,
+            vec![
+                Line::at(5_000, "Hoshi ga furu yoru ni"),
+                Line::at(5_000, "On a night of falling stars"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_file_that_is_not_karaoke_keeps_the_syllable_rule() {
+        // One stray zero-width space does not make a karaoke file: the
+        // repeat a second later is sung again, and stays.
+        let lyrics = timed(&[
+            (1_000, "Come\u{200b} home"),
+            (2_000, "Come home"),
+            (2_100, "Come home"),
+            (4_000, "Goodbye"),
+        ]);
+        assert!(!lyrics.youtube_karaoke());
+        assert_eq!(
+            lyrics.for_showing().lines,
+            vec![
+                Line::at(1_000, "Come home"),
+                Line::at(2_000, "Come home"),
+                Line::at(4_000, "Goodbye"),
+            ]
+        );
+    }
+
+    #[test]
+    fn lines_are_compared_without_what_cannot_be_seen() {
+        assert_eq!(
+            comparable("\u{feff}\u{200b} hi\u{200b}rumu  \u{2060}su\u{200c}kima\u{200d} "),
+            "hirumu sukima"
+        );
+        assert_eq!(
+            shown("a\u{200d}b\u{200b}c\u{2060}d\u{200c}e\u{feff}"),
+            "a\u{200d}bcd\u{200c}e"
+        );
     }
 
     #[test]

@@ -41,6 +41,8 @@
 	let editing = $state(false);
 	const playing = $derived(player.snapshot?.track != null);
 	const active = $derived(lineAt(words, player.position));
+	// A line and its translation share a time: both are being sung.
+	const activeAt = $derived(words?.lines[active]?.atMs ?? null);
 
 	const shift = $derived.by(() => {
 		const ms = words?.offsetMs ?? 0;
@@ -174,7 +176,7 @@
 						<button
 							type="button"
 							class="line"
-							class:on={index === active}
+							class:on={activeAt !== null && line.atMs === activeAt}
 							class:untimed={line.atMs === null}
 							disabled={line.atMs === null}
 							onclick={() => jumpTo(line.atMs)}

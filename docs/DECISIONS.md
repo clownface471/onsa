@@ -2641,3 +2641,30 @@ setinggi satu baris saat visualizer tampil.
   terakhir diberi ruang supaya bisa berada di tengah. Di jendela kecil (820×600) halaman Sedang
   diputar jadi bisa digulir; kotak lirik tidak lagi menyusut.
 - **Sorot per kata** tidak dikerjakan sekarang, masuk "Nanti".
+
+## 2026-12-15 · v1.13.1: lirik karaoke YouTube dengan U+200B
+
+Pemilik mengirim tiga berkas `.lrc` asli (ALiCE&u, Sing Out, MIR//or; Ayunda Risu). Berkas itu
+berisi lirik, jadi tidak di-commit; tesnya memakai lirik karangan dengan pola yang sama.
+
+- **Penyebab pasti:** hampir setiap baris dibungkus U+200B
+  (`​​​ ​…​ ​​`), dan satu U+200B lagi bergeser di dalam
+  teks mengikuti karaoke (`hi​rumu`, `hiru​mu`, …). Baris yang tampak sama berbeda
+  sebagai string, jadi aturan sebelumnya (teks persis sama, bersebelahan) tidak pernah
+  menggabungkannya. Di MIR//or dua baris juga bergantian (A, B, A, B), sehingga baris kembar
+  tidak bersebelahan.
+- **Membandingkan:** tanpa U+200B, U+200C, U+200D, U+2060, U+FEFF, dan dengan spasi dirapikan
+  (`comparable`). **Menampilkan:** hanya U+200B, U+2060, U+FEFF yang dibuang; ZWJ dan ZWNJ
+  dibiarkan karena beberapa aksara dan emoji membutuhkannya.
+- **Karaoke YouTube** dikenali bila lebih dari separuh baris bertanda waktu yang berisi diawali
+  dan diakhiri U+200B. Di sana teks yang sama digabung bila kembali kurang dari 4 detik sesudah
+  kemunculan sebelumnya (salinan yang digabung ikut dihitung), walau diselingi baris lain; waktunya
+  ikut yang pertama. Berkas lain tetap memakai aturan suku kata.
+- **Baris bertanda waktu sama** (lirik dan terjemahan) menyala bersamaan. Perubahannya kecil: panel
+  lirik menyalakan semua baris yang waktunya sama dengan baris aktif. Teks lirik di layar video
+  tetap satu baris.
+- Fungsi `without_doubles` berganti nama jadi `for_showing`, karena sekarang juga merapikan teks.
+- **Diperiksa:** ketiga berkas jadi 65, 90, dan 124 baris berisi, sama dengan hitungan pemilik
+  (Sing Out 479 karena satu dari 480 barisnya hanya berisi karakter tak terlihat). Ke-101 berkas
+  `.lrc` lokal tidak berubah sama sekali.
+- **Nanti:** posisi U+200B bisa dipakai untuk sorot per suku kata.

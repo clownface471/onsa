@@ -535,6 +535,7 @@ Sengaja ditunda; satu baris per hal, belum ada rencana.
 - Berkas yang dipindah atau diganti nama saat Onsa tertutup: scan ulang penuh tidak mencocokkannya dengan baris lamanya (pemantau mencocokkan, scan penuh tidak), jadi lagu lama jadi hilang dan berkas di tempat baru masuk sebagai lagu baru tanpa riwayat.
 - `tracks.id` tanpa `AUTOINCREMENT`: id lagu yang dihapus bisa dipakai lagi. Jalur yang diketahui sudah dijaga (tanda selera, sinkron HP); mengubahnya butuh membangun ulang tabel `tracks` (DECISIONS v1.13.1).
 - Lirik: sorot per kata (karaoke), dari subtitle yang warnanya bergeser per kata atau LRC bertanda waktu per kata. v1.13.1 hanya menggabungkan baris kembarnya.
+- Lirik: posisi U+200B di dalam baris karaoke YouTube menandai sampai mana lagu sudah dinyanyikan, jadi bisa dipakai untuk sorot per suku kata. Datanya ada di contoh ALiCE&u dan Sing Out (Ayunda Risu), hampir tidak ada di MIR//or. v1.13.1 membuang tanda itu saat menggabungkan baris.
 
 ---
 
