@@ -3576,7 +3576,14 @@ Keputusan pemilik proyek atas laporan pra-rilis (tahap 1); rinciannya di DECISIO
 
 ## v1.13.1 · Lagu hilang (2026-12-15)
 
-Terpisah dari draf v1.13.0, belum diterbitkan. Rinciannya di DECISIONS 2026-12-15 · v1.13.1.
+Rinciannya di DECISIONS 2026-12-15 · v1.13.1.
+
+- Terbit 2026-12-15 dari build rilis CI 49551416410 (commit `fe25ce6`, CI 49551382280 hijau);
+  tag `v1.13.1` di `b69e31b` (hanya catatan rilis yang berbeda). sha256 Windows dan Android
+  cocok, `linux-sha256.txt` dihitung lokal, dan installer serta APK yang diunduh ulang dari
+  halaman rilis cocok dengan sha256-nya. Build yang dipicu tag melewati semua job, jadi berkas
+  yang dicoba tidak tertimpa. Catatan rilisnya hanya berisi v1.13.1: v1.13.0 ternyata sudah
+  terbit sebelumnya (2026-12-15 01:16 UTC), jadi catatan itu cukup merujuknya (keputusan pemilik).
 
 - Salinan penulisan tag (`.onsa-…`) tidak pernah masuk library lagi; inilah sumber kembaran
   "hilang" berartis lama.
