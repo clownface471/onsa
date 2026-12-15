@@ -17,6 +17,7 @@
 		downloadKeepOutside,
 		downloadProbe,
 		downloadQueue,
+		queueSummary,
 		downloadResume,
 		downloadSetAtOnce,
 		downloadSetContents,
@@ -322,6 +323,13 @@
 		done: 'downloads.done',
 		failed: 'downloads.failed',
 		stopped: 'downloads.wasStopped'
+	};
+
+	/** The part of an audio-and-video download that is going. */
+	const STAGE: Record<NonNullable<QueueItem['stage']>, MessageKey> = {
+		audio: 'downloads.stageAudio',
+		video: 'downloads.stageVideo',
+		process: 'downloads.stageProcess'
 	};
 
 	/**
@@ -861,6 +869,15 @@
 
 			{#if queue && queue.items.length > 0}
 				<h2 class="label">{t('downloads.queue')}</h2>
+				{@const sum = queueSummary(queue.items)}
+				{#if sum.running > 0 || sum.waiting > 0}
+					<p class="numeric summary">
+						{t('downloads.summary', { running: sum.running, waiting: sum.waiting })}{sum.fraction !==
+						null
+							? ` · ${Math.round(sum.fraction * 100)}%`
+							: ''}{sum.speed ? ` · ${size(sum.speed)}/s` : ''}
+					</p>
+				{/if}
 				<ul class="items queued">
 					{#each queue.items as item (item.id)}
 						<li class="item run" class:failed={item.state === 'failed'}>
@@ -878,8 +895,19 @@
 									></span>
 								</span>
 								<span class="numeric muted rate">
-									{item.speed ? `${size(item.speed)}/s` : ''}
-									{item.eta ? `· ${clock(item.eta)}` : ''}
+									{[
+										item.stage ? t(STAGE[item.stage]) : null,
+										item.fraction !== null ? `${Math.round(item.fraction * 100)}%` : null,
+										item.done !== null
+											? item.total
+												? `${size(item.done)} / ${size(item.total)}`
+												: size(item.done)
+											: null,
+										item.speed ? `${size(item.speed)}/s` : null,
+										item.eta ? t('downloads.left', { time: clock(item.eta) }) : null
+									]
+										.filter(Boolean)
+										.join(' · ')}
 								</span>
 							{:else if item.failed}
 								<!-- The reason in the listener's own language, and
@@ -1039,6 +1067,12 @@
 		border-radius: 3px;
 		background: var(--onsa-surface-well);
 		overflow: hidden;
+	}
+
+	.summary {
+		margin: 0 0 6px;
+		font-size: 12px;
+		color: var(--onsa-role-active);
 	}
 
 	.fill {

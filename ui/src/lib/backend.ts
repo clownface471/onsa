@@ -981,6 +981,29 @@ export interface QueueItem {
 	said: string | null;
 	/** The video's height, when it came shorter than asked. */
 	gotHeight: number | null;
+	/** Bytes of the current file fetched, and in all. */
+	done: number | null;
+	total: number | null;
+	/** Which part is going, while it runs. */
+	stage: 'audio' | 'video' | 'process' | null;
+}
+
+/** How a queue is going, in one line: what runs, what waits, how far. */
+export function queueSummary(items: QueueItem[]): {
+	running: number;
+	waiting: number;
+	fraction: number | null;
+	speed: number;
+} {
+	const running = items.filter((one) => one.state === 'running');
+	return {
+		running: running.length,
+		waiting: items.filter((one) => one.state === 'waiting').length,
+		fraction: running.length
+			? running.reduce((sum, one) => sum + (one.fraction ?? 0), 0) / running.length
+			: null,
+		speed: running.reduce((sum, one) => sum + (one.speed ?? 0), 0)
+	};
 }
 
 /** The queue as it stands. */

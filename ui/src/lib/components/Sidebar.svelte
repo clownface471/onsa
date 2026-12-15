@@ -18,10 +18,26 @@
 	import type { MessageKey } from '$lib/i18n/dictionary';
 	import { closeOverlays, layout } from '$lib/layout.svelte';
 	import { library, scanSummary, setQuery } from '$lib/library.svelte';
-	import { onPhone } from '$lib/backend';
+	import { EVENTS, downloadQueue, on, onPhone, queueSummary } from '$lib/backend';
 	import { addToPlaylist, playlists } from '$lib/playlists.svelte';
 	import { carry, dropTarget, type Carried } from '$lib/carry.svelte';
 	import Icon from './Icon.svelte';
+
+	/** How far the downloads are, while any run (v1.13.0); null when none do. */
+	let downloading = $state<number | null>(null);
+	$effect(() => {
+		if (onPhone) return;
+		const read = () =>
+			downloadQueue()
+				.then((queue) => {
+					const sum = queueSummary(queue.items);
+					downloading = sum.running > 0 ? (sum.fraction ?? 0) : null;
+				})
+				.catch(() => {});
+		void read();
+		const off = on(EVENTS.downloads, read);
+		return () => void off.then((stop) => stop());
+	});
 
 	interface Props {
 		/** `icons` draws the strip; `full` draws the words as well. */
@@ -113,6 +129,12 @@
 		addToPlaylist(id, what.context).catch(() => {});
 	}
 
+	/** The downloads entry says how far it is, for a screen reader too. */
+	function busyLabel(entry: Entry): string | null {
+		if (entry.view.kind !== 'downloads' || downloading === null) return null;
+		return t('nav.downloadsBusy', { percent: `${Math.round(downloading * 100)}%` });
+	}
+
 	function current(entry: Entry): boolean {
 		if (library.query) return false;
 		if (!entry.kinds.includes(view.kind)) return false;
@@ -147,12 +169,17 @@
 					type="button"
 					class="item"
 					aria-current={current(entry)}
-					title={t(entry.label)}
-					aria-label={t(entry.label)}
+					title={busyLabel(entry) ?? t(entry.label)}
+					aria-label={busyLabel(entry) ?? t(entry.label)}
 					onclick={() => go(entry)}
 				>
 					<Icon name={entry.icon} />
 					{#if mode === 'full'}<span class="text ellipsis">{t(entry.label)}</span>{/if}
+					{#if entry.view.kind === 'downloads' && downloading !== null}
+						<span class="busy numeric" aria-hidden="true"
+							>{mode === 'full' ? `${Math.round(downloading * 100)}%` : '●'}</span
+						>
+					{/if}
 				</button>
 			{/each}
 		</div>
@@ -323,6 +350,12 @@
 		padding-top: 12px;
 		font-size: 11px;
 		color: var(--onsa-role-caution);
+	}
+
+	.busy {
+		margin-left: auto;
+		font-size: 10px;
+		color: var(--onsa-role-active);
 	}
 
 	.scan.dot {

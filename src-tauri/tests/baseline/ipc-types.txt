@@ -121,7 +121,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct GainDto{track_gain_db:Option<f64>,track_peak:Option<f64>,album_gain_db:Option<f64>,album_peak:Option<f64>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct HiddenItem{kind:&'static str,subject:String,title:Option<String>,path:Option<String>,artist:Option<String>,mood:Option<&'static str>,mood_name:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct ImportDto{playlist_id:Option<i64>,name:String,found:usize,missing:Vec<String>}
-#[derive(Serialize)]#[serde(rename_all="camelCase")]struct ItemDto{id:u64,url:String,title:String,state:String,fraction:Option<f64>,speed:Option<f64>,eta:Option<f64>,file:Option<String>,failed:Option<String>,said:Option<String>,got_height:Option<u32>}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct ItemDto{id:u64,url:String,title:String,state:String,fraction:Option<f64>,speed:Option<f64>,eta:Option<f64>,file:Option<String>,failed:Option<String>,said:Option<String>,got_height:Option<u32>,done:Option<f64>,total:Option<f64>,stage:Option<&'static str>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct KeptDto{path:String,reason:String,detail:Option<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct KeyStatus{present:bool,source:KeySource}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct LaptopDto{name:String,address:String,last_sync:Option<i64>}
@@ -172,7 +172,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SourcesDto{available:bool,version:Option<String>,sources:Vec<SourceDto>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct StatsDto{play_count:u32,skip_count:u32,last_played:Option<i64>,rating:u8}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Status{armed:bool,seconds_left:Option<f64>,tracks_left:Option<u32>,plan:Option<Plan>,fading:bool}
-#[derive(Serialize)]#[serde(rename_all="camelCase")]struct Step{fraction:Option<f64>,speed:Option<f64>,eta:Option<f64>,name:Option<String>}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct Step{fraction:Option<f64>,speed:Option<f64>,eta:Option<f64>,name:Option<String>,done:Option<f64>,total:Option<f64>,stage:Option<&'static str>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SuggestionDto{track_id:i64,path:String,field:String,current:Option<String>,value:String,reasons:Vec<String>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Suggestion{track:TrackDto,reason:Reason}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct SummaryDto{tracks:usize,fields:usize,files_written:usize,files_moved:usize,covers:usize,skipped:Vec<SkipDto>,any:bool}

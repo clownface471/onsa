@@ -156,6 +156,13 @@ pub struct Step {
     pub eta: Option<f64>,
     /// The file it is working on.
     pub name: Option<String>,
+    /// Bytes of the current file fetched so far.
+    pub done: Option<f64>,
+    /// Bytes of the current file in all, or yt-dlp's guess at them.
+    pub total: Option<f64>,
+    /// `audio`, `video` or `process` (converting, joining, tagging), when
+    /// the step says which; a download of one part only says `process`.
+    pub stage: Option<&'static str>,
 }
 
 /// Whether a URL is one Onsa will hand to yt-dlp at all.
@@ -647,7 +654,7 @@ pub fn download(
         let song = into;
         let thumb = contents.thumbnail && !onsa_library::thumb_beside(song).exists();
         let args = video_arguments(url, &named_pattern(work, song), thumb, height, ffmpeg, deno);
-        let video_height = run(&found.path, &args, stop, &mut watching)?;
+        let video_height = run(&found.path, &args, stop, &mut watching, None)?;
         let (beside, _) = finished_in(work);
         if !beside.iter().any(|file| is_video_beside(file)) {
             tracing::warn!("yt-dlp finished, and left no video behind");
@@ -667,14 +674,16 @@ pub fn download(
     }
 
     let args = arguments(url, format, work, contents, ffmpeg, deno);
-    run(&found.path, &args, stop.clone(), &mut watching)?;
+    // Two runs, so the listener is told which part is coming.
+    let first = video.then_some("audio");
+    run(&found.path, &args, stop.clone(), &mut watching, first)?;
     // The picture comes second, so the song is there whatever happens to
     // it; a video that cannot be had leaves the song and says why.
     let mut no_video = None;
     let mut video_height = None;
     if video {
         let args = video_arguments(url, &song_pattern(work), false, height, ffmpeg, deno);
-        match run(&found.path, &args, stop, &mut watching) {
+        match run(&found.path, &args, stop, &mut watching, Some("video")) {
             Ok(got) => video_height = got,
             Err(trouble) if trouble.code == "stopped" => return Err(trouble),
             Err(trouble) => no_video = Some(trouble),
@@ -776,11 +785,18 @@ fn run(
     args: &[std::ffi::OsString],
     stop: Arc<AtomicBool>,
     watching: &mut impl FnMut(Step),
+    stage: Option<&'static str>,
 ) -> Result<Option<u32>, Trouble> {
     let mut height = None;
     let finished =
         onsa_downloader::runner::stream(program, args, stop, |line| match read_line(line) {
-            Line::Progress(step) => watching(step),
+            Line::Progress(mut step) => {
+                // A file fetched to the end is next converted or joined.
+                if step.stage.is_none() {
+                    step.stage = stage;
+                }
+                watching(step)
+            }
             Line::Height(tall) => height = Some(tall),
             Line::File(path) => tracing::debug!(file = %path.display(), "yt-dlp says it finished"),
             Line::Other => tracing::debug!(target: "onsa::ytdlp", "{line}"),
@@ -1078,7 +1094,11 @@ fn read_step(value: &serde_json::Value) -> Step {
     let number = |key: &str| value.get(key).and_then(serde_json::Value::as_f64);
     let done = number("downloaded_bytes");
     let total = number("total_bytes").or_else(|| number("total_bytes_estimate"));
+    let finished = value.get("status").and_then(|status| status.as_str()) == Some("finished");
     Step {
+        done,
+        total,
+        stage: finished.then_some("process"),
         fraction: match (done, total) {
             (Some(done), Some(total)) if total > 0.0 => Some((done / total).clamp(0.0, 1.0)),
             _ => None,
@@ -1176,7 +1196,16 @@ mod tests {
                 assert_eq!(step.speed, Some(125_000.0));
                 assert_eq!(step.eta, Some(12.0));
                 assert_eq!(step.name.as_deref(), Some("Lampu Kota [abc].m4a"));
+                assert_eq!((step.done, step.total), (Some(500.0), Some(2000.0)));
+                assert_eq!(step.stage, None);
             }
+            _ => panic!("that was a progress line"),
+        }
+        // A file fetched to the end goes on to be converted or joined.
+        let line =
+            r#"download:{"status": "finished", "downloaded_bytes": 2000, "total_bytes": 2000}"#;
+        match read_line(line) {
+            Line::Progress(step) => assert_eq!(step.stage, Some("process")),
             _ => panic!("that was a progress line"),
         }
 

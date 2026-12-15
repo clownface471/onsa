@@ -447,6 +447,12 @@ pub struct ItemDto {
     pub said: Option<String>,
     /// How tall the video that came is, when it is shorter than asked.
     pub got_height: Option<u32>,
+    /// Bytes of the current file fetched so far.
+    pub done: Option<f64>,
+    /// Bytes of the current file in all, when known.
+    pub total: Option<f64>,
+    /// `audio`, `video` or `process`, while it is running.
+    pub stage: Option<&'static str>,
 }
 
 /// The queue as it stands, and where it puts what it finishes.
@@ -546,6 +552,9 @@ struct Item {
     failed: Option<String>,
     said: Option<String>,
     got_height: Option<u32>,
+    done: Option<f64>,
+    total: Option<f64>,
+    stage: Option<&'static str>,
 }
 
 impl Item {
@@ -573,6 +582,9 @@ impl Item {
             failed: None,
             said: None,
             got_height: None,
+            done: None,
+            total: None,
+            stage: None,
         }
     }
 
@@ -589,6 +601,9 @@ impl Item {
             failed: self.failed.clone(),
             said: self.said.clone(),
             got_height: self.got_height,
+            done: self.done,
+            total: self.total,
+            stage: self.stage,
         }
     }
 }
@@ -1280,6 +1295,9 @@ fn work_through(app: &AppHandle, queue: &Queue) {
                         item.fraction = step.fraction;
                         item.speed = step.speed;
                         item.eta = step.eta;
+                        item.done = step.done;
+                        item.total = step.total;
+                        item.stage = step.stage;
                         if let Some(name) = step.name {
                             if name != item.title {
                                 item.title = name.clone();
@@ -1294,6 +1312,7 @@ fn work_through(app: &AppHandle, queue: &Queue) {
                     let library = handle.state::<crate::library::LibraryService>();
                     let _ = library.write(|library| library.retitle_queued_download(row, &name));
                 }
+                taskbar(&handle, queue);
                 let _ = handle.emit(DOWNLOAD_EVENT, ());
             },
         );
@@ -1375,10 +1394,44 @@ fn finish(
             };
             item.speed = None;
             item.eta = None;
+            item.stage = None;
         }
     }
     forget(app, &[id]);
+    taskbar(app, queue);
     let _ = app.emit(DOWNLOAD_EVENT, ());
+}
+
+/// Shows how far the running downloads are on the window's taskbar button
+/// (Windows; Linux desktops that read it), and nothing once none run.
+fn taskbar(app: &AppHandle, queue: &Queue) {
+    use tauri::window::{ProgressBarState, ProgressBarStatus};
+    let state = {
+        let items = queue.items.lock().unwrap_or_else(|e| e.into_inner());
+        let running: Vec<f64> = items
+            .iter()
+            .filter(|item| item.state == "running")
+            .map(|item| item.fraction.unwrap_or(0.0))
+            .collect();
+        if running.is_empty() {
+            ProgressBarState {
+                status: Some(ProgressBarStatus::None),
+                progress: None,
+            }
+        } else {
+            let mean = running.iter().sum::<f64>() / running.len() as f64;
+            ProgressBarState {
+                status: Some(ProgressBarStatus::Normal),
+                // Whole percent is all a taskbar button can show.
+                progress: Some((mean * 100.0).round() as u64),
+            }
+        }
+    };
+    if let Some(window) = app.get_webview_window("main") {
+        if let Err(error) = window.set_progress_bar(state) {
+            tracing::debug!("the taskbar progress is not shown: {error}");
+        }
+    }
 }
 
 /// Hands a finished file to the library, so it appears there (SPEC §7.2).
