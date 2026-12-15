@@ -650,6 +650,9 @@ export const themeTroubles = () => call<ThemeTrouble[]>('theme_troubles');
 /** Copies a built-in theme into the theme folder; answers with the path. */
 export const themeCopyBuiltin = (id: string, name: string) =>
 	call<string>('theme_copy_builtin', { id, name });
+/** The window on the whole screen, or back; on a phone, landscape too. */
+export const windowSetFullscreen = (full: boolean) =>
+	call<void>('window_set_fullscreen', { full });
 export const setVolume = (db: number) => call<void>('player_set_volume', { db });
 
 // Tidying metadata (SPEC section 8) ----------------------------------------

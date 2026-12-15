@@ -10,6 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -55,6 +56,12 @@ class BitPerfectArgs {
 @InvokeArg
 class MusicFilesArgs {
   var videoFolders: List<String> = emptyList()
+}
+
+/** The video on the whole screen, or back. */
+@InvokeArg
+class FullscreenArgs {
+  var on: Boolean = false
 }
 
 /** One frame of a video, for its thumbnail. */
@@ -345,6 +352,31 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
 
   /** Whether Onsa may read the phone's Music folder, and where that is. */
   /** Whether the phone's battery saver is on (SPEC §3.4). */
+  /**
+   * The video on the whole screen: turned to landscape, with the status and
+   * navigation bars hidden until a swipe brings them back. Off gives the
+   * phone its own orientation and bars again.
+   */
+  @Command
+  fun fullscreen(invoke: Invoke) {
+    val on = invoke.parseArgs(FullscreenArgs::class.java).on
+    activity.runOnUiThread {
+      activity.requestedOrientation = if (on) {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+      } else {
+        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+      }
+      val bars = androidx.core.view.WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+      if (on) {
+        bars.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+      } else {
+        bars.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+      }
+    }
+    invoke.resolve()
+  }
+
   @Command
   fun batterySaver(invoke: Invoke) {
     val power = activity.getSystemService(Context.POWER_SERVICE) as PowerManager

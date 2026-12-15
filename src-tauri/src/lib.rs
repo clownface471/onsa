@@ -123,6 +123,7 @@ pub fn run() -> Result<()> {
             commands::library_album_tracks,
             commands::library_search,
             commands::library_artist_count,
+            commands::window_set_fullscreen,
             commands::library_joined_artists,
             commands::library_set_joined_artists,
             commands::library_artists,

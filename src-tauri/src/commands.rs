@@ -549,6 +549,30 @@ pub fn library_artist_count(library: State<'_, LibraryService>) -> Result<u64, E
     library.read(|library| library.artist_count())
 }
 
+/// Puts the window on the whole screen, or back, for the music video
+/// (v1.13.0). On a phone it also turns to landscape and hides the bars.
+#[tauri::command]
+pub fn window_set_fullscreen(app: AppHandle, full: bool) -> Result<(), ErrorCode> {
+    #[cfg(desktop)]
+    let done = app
+        .get_webview_window("main")
+        .ok_or(ErrorCode::Io)?
+        .set_fullscreen(full)
+        .map_err(|error| error.to_string());
+    #[cfg(target_os = "android")]
+    let done = match app.try_state::<tauri_plugin_onsa_phone::Phone<tauri::Wry>>() {
+        Some(phone) => phone.fullscreen(full).map_err(|error| error.to_string()),
+        None => Err("the phone plugin is not there".to_string()),
+    };
+    done.map_err(|error| {
+        tracing::warn!(
+            full,
+            "the window cannot change to or from full screen: {error}"
+        );
+        ErrorCode::Io
+    })
+}
+
 /// The artist names kept whole when a credit is split.
 #[tauri::command]
 pub fn library_joined_artists(

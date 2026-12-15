@@ -1,4 +1,4 @@
-// Every type serde reads or writes (205), reduced to what decides its JSON.
+// Every type serde reads or writes (206), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum MarkKindDto{Track,Artist,NotMood,MoodName}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
@@ -194,6 +194,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase",tag="kind")]enum Reason{UsualHour{hour:u32},LongUnheard{plays:u32,days:Option<u32>},NewUnplayed{days:u32},InMood{tempo:Option<u32>,plays:u32},OftenAfter{times:u32},SameArtist{artist:String},SameAlbum{album:String},SameGenre{genre:String},SoundsAlike{tempo:Option<u32>},Liked{plays:u32}}
 #[derive(Serialize)]#[serde(rename_all="kebab-case")]enum$name{$($()*$variant),+}
 #[derive(Serialize)]#[serde(rename_all="snake_case",tag="code")]enum ErrorCode{ThemeNotFound,Library,Engine,NoOutput,Dialog,Io,AutoEqEmpty,Offline,Busy,Download,NoFolder,NotThatProgram,WouldReplace,Unreachable,Refused,ReadOnly,NotPairingCode,NoCamera}
+#[derive(Serialize)]struct Args{on:bool}
 #[derive(Serialize)]struct Colors{surface:SurfaceColors,text:TextColors,role:RoleColors,lit:LitColors,edge:EdgeColors,chrome:ChromeColors}
 #[derive(Serialize)]struct EdgeColors{light:String,dark:String}
 #[derive(Serialize)]struct LocalizedName{id:String,en:String}

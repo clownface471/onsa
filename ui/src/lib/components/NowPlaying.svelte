@@ -15,7 +15,7 @@
 	the arrangement, never a question about which theme is being worn.
 -->
 <script lang="ts">
-	import MusicVideo from './MusicVideo.svelte';
+	import VideoScreen from './VideoScreen.svelte';
 	/** A video the webview could not play: the cover is shown instead. */
 	let brokenVideo = $state<number | null>(null);
 	import { toneColor, tonePosition } from '$lib/analysis.svelte';
@@ -143,7 +143,7 @@
 					{#if track.hasVideo && brokenVideo !== track.id}
 						<!-- The song's own picture where the cover would be (SPEC M18). -->
 						{#key track.id}
-							<MusicVideo trackId={track.id} onbroken={() => (brokenVideo = track?.id ?? null)} />
+							<VideoScreen trackId={track.id} onbroken={() => (brokenVideo = track?.id ?? null)} />
 						{/key}
 					{:else if track.coverId !== null}<img src={coverUrl(track.coverId, 512)} alt="" />{/if}
 					{#if arranged.cover === 'lit'}

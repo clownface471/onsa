@@ -101,6 +101,15 @@ impl<R: Runtime> Phone<R> {
         Ok(self.0.run_mobile_plugin::<Device>("device", ())?.name)
     }
 
+    /// The video on the whole screen in landscape, or back.
+    pub fn fullscreen(&self, on: bool) -> Result<(), tauri::plugin::mobile::PluginInvokeError> {
+        #[derive(Serialize)]
+        struct Args {
+            on: bool,
+        }
+        self.0.run_mobile_plugin::<()>("fullscreen", Args { on })
+    }
+
     /// Whether the phone's battery saver is on.
     pub fn battery_saver(&self) -> Result<bool, tauri::plugin::mobile::PluginInvokeError> {
         #[derive(Deserialize)]
