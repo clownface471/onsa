@@ -3571,3 +3571,5 @@ Keputusan pemilik proyek atas laporan pra-rilis (tahap 1); rinciannya di DECISIO
     selesai, dengan ukuran, kecepatan, ringkasan, dan persen di menu samping. Berkas uji dihapus.
 - Belum diuji: layar penuh di HP sungguhan dan bilah taskbar Windows (di luar halaman Onsa).
 - Pemeriksaan penuh lulus: fmt, clippy, test workspace, `npm run check`.
+- Draf v1.13.0 dibuat dari build rilis CI 49433574317 (commit `4287f97`, CI 49432521037 hijau).
+  sha256 Windows dan Android cocok, `linux-sha256.txt` dihitung lokal. Tanpa tag.
