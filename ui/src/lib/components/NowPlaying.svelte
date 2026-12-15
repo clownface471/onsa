@@ -283,6 +283,10 @@
 
 <style>
 	.now {
+		/* The words never shrink below five lines (16px at 1.7, 8px of
+		   padding each) plus their heading and tools: a box of one line
+		   beside a tall visualizer cannot show where the song is going. */
+		--np-words-min: calc(5 * (1.7 * 16px + 8px) + 70px);
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		grid-template-rows: auto auto 1fr;
@@ -455,7 +459,7 @@
 			'dial viz';
 		/* The words keep three lines at the least; on a short window the
 		   page scrolls rather than the words disappearing. */
-		grid-template-rows: auto auto minmax(110px, 1fr) auto;
+		grid-template-rows: auto auto minmax(var(--np-words-min), 1fr) auto;
 	}
 
 	.now[data-arrangement='instrument'] > .bar {
@@ -476,7 +480,7 @@
 		grid-area: words;
 		/* The row takes what is left; the words scroll inside it. */
 		height: auto;
-		min-height: 90px;
+		min-height: var(--np-words-min);
 	}
 
 	.now[data-arrangement='instrument'] > .dial-box {
@@ -517,7 +521,7 @@
 			'cover text depth'
 			'words words depth'
 			'viz viz depth';
-		grid-template-rows: auto auto minmax(110px, 1fr) auto;
+		grid-template-rows: auto auto minmax(var(--np-words-min), 1fr) auto;
 		gap: 18px 30px;
 	}
 
@@ -538,7 +542,7 @@
 	.now[data-arrangement='dive'] > .words {
 		grid-area: words;
 		height: auto;
-		min-height: 0;
+		min-height: var(--np-words-min);
 	}
 
 	.now[data-arrangement='dive'] > .visualizer {
@@ -692,7 +696,7 @@
 			'cover text'
 			'cover words'
 			'viz viz';
-		grid-template-rows: auto auto minmax(110px, 1fr) auto;
+		grid-template-rows: auto auto minmax(var(--np-words-min), 1fr) auto;
 		row-gap: 0;
 		column-gap: 20px;
 	}
@@ -726,7 +730,7 @@
 	.now[data-arrangement='memo'] > .words {
 		grid-area: words;
 		height: auto;
-		min-height: 0;
+		min-height: var(--np-words-min);
 		padding: 0 4px 10px;
 		border-top: 0;
 	}
@@ -777,7 +781,7 @@
 			'text cover'
 			'words cover'
 			'viz viz';
-		grid-template-rows: auto auto minmax(110px, 1fr) auto;
+		grid-template-rows: auto auto minmax(var(--np-words-min), 1fr) auto;
 		gap: 10px 40px;
 		padding-bottom: 0;
 	}
@@ -794,7 +798,7 @@
 	.now[data-arrangement='meadow'] > .words {
 		grid-area: words;
 		height: auto;
-		min-height: 0;
+		min-height: var(--np-words-min);
 		font-size: 19px;
 	}
 
@@ -891,7 +895,7 @@
 			'cover text'
 			'cover words'
 			'viz viz';
-		grid-template-rows: auto auto auto minmax(100px, 1fr) auto;
+		grid-template-rows: auto auto auto minmax(var(--np-words-min), 1fr) auto;
 		gap: 10px 24px;
 	}
 
@@ -916,7 +920,7 @@
 	.now[data-arrangement='pocket'] > .words {
 		grid-area: words;
 		height: auto;
-		min-height: 0;
+		min-height: var(--np-words-min);
 		padding: 8px 6px 4px;
 		border: 1px solid rgb(255 255 255 / 0.8);
 		border-radius: 14px;
@@ -1037,7 +1041,7 @@
 			'cover text'
 			'cover words'
 			'viz viz';
-		grid-template-rows: auto auto minmax(0, 1fr) auto;
+		grid-template-rows: auto auto minmax(var(--np-words-min), 1fr) auto;
 		gap: 18px 40px;
 	}
 
@@ -1057,7 +1061,7 @@
 	.now[data-arrangement='immersive'] > .words {
 		grid-area: words;
 		height: auto;
-		min-height: 120px;
+		min-height: var(--np-words-min);
 	}
 
 	.now[data-arrangement='immersive'] > .visualizer {
@@ -1142,6 +1146,7 @@
 		gap: 6px;
 		min-width: 0;
 		height: min(42vh, 360px);
+		min-height: var(--np-words-min);
 	}
 
 	.words h2 {

@@ -29,10 +29,13 @@ pub fn parse(text: &str) -> Lyrics {
         lines.push(Line::at(at_ms, first));
     }
     lines.sort_by_key(|line| line.at_ms);
+    // Karaoke captions put the same line up again and again, not always
+    // next to each other in the file; in time order they are.
     Lyrics {
         lines,
         offset_ms: 0,
     }
+    .without_doubles()
 }
 
 /// `hh:mm:ss.mmm` or `mm:ss.mmm`, in milliseconds.
@@ -93,5 +96,24 @@ mod tests {
         assert_eq!(timestamp("01:02:03.040"), Some(3_723_040));
         assert_eq!(timestamp("02:03.040"), Some(123_040));
         assert!(parse("WEBVTT\n\n").is_empty());
+    }
+
+    #[test]
+    fn karaoke_captions_become_one_line_each() {
+        // The coloured part moves word by word; the cues for one line are
+        // interleaved with the next line's, so they do not touch in the file.
+        let vtt = "WEBVTT\n\n\
+            00:01:34.000 --> 00:01:34.400\n<c.c1>Alice</c> in my wonderland tonight\n\n\
+            00:01:37.000 --> 00:01:37.400\n<c.c1>Run</c> away with me\n\n\
+            00:01:34.400 --> 00:01:34.800\n<c.c1>Alice in</c> my wonderland tonight\n\n\
+            00:01:37.400 --> 00:01:37.800\n<c.c1>Run away</c> with me\n\n\
+            00:01:34.800 --> 00:01:35.300\n<c.c1>Alice in my</c> wonderland tonight\n\n";
+        assert_eq!(
+            parse(vtt).lines,
+            vec![
+                Line::at(94_000, "Alice in my wonderland tonight"),
+                Line::at(97_000, "Run away with me"),
+            ]
+        );
     }
 }

@@ -3611,3 +3611,23 @@ Terpisah dari draf v1.13.0, belum diterbitkan. Rinciannya di DECISIONS 2026-12-1
   ke-29 tabelnya sama dengan database asal termasuk isi WAL (playlist dan putaran yang hanya ada
   di WAL ikut). Hasil uji ini memperbaiki dua hal: path panjang di dialog Berhenti memakai kini
   dibungkus (dulu menggulir ke samping), dan hitungan bahasa Inggris tidak lagi "1 songs".
+
+### Lirik kembar dan kotak lirik (v1.13.1)
+
+Rinciannya di DECISIONS 2026-12-15 · v1.13.1: baris lirik kembar.
+
+- Baris berurutan yang teksnya sama persis digabung bila jaraknya lebih pendek dari waktu minimum
+  untuk menyanyikan baris itu (100 ms per suku kata atau mora). Waktunya ikut baris pertama.
+  Dilakukan saat lirik dibaca untuk ditampilkan, jadi berkas `.lrc` lama ikut beres tanpa diubah,
+  dan saat subtitle YouTube diubah jadi lirik untuk unduhan baru.
+- Kotak lirik di Sedang diputar minimal setinggi 5 baris di keenam susunan, dengan baris aktif
+  di tengah (termasuk baris pertama dan terakhir). Di jendela kecil halamannya digulir.
+- Tes: baris karaoke kembar (LRC dan subtitle berselang-seling), reff yang memang diulang
+  (4,5 detik, juga "You have left" 0,59 detik dan "Blast away" 0,72 detik), lirik biasa yang
+  tidak berubah, dan hitungan suku kata. Aturan ini dijalankan atas 101 berkas `.lrc` di mesin
+  ini: tidak ada baris yang tergabung.
+- Dicoba di build uji dengan lagu uji berlirik karaoke kembar: 15 baris berkas jadi 10 baris
+  tampil; kotaknya 246 px, 5 baris penuh, baris aktif tepat di tengah, di keenam tema (susunan
+  instrument, dive, memo, meadow, pocket) pada 1180×760 dan 820×600 (ukuran jendela terkecil).
+- Belum: berkas "ALiCE&u" milik pengguna tidak ada di mesin ini, jadi pola 0,3–0,6 detik dan
+  asal subtitle karaokenya belum dilihat langsung. Sorot per kata masuk daftar Nanti.

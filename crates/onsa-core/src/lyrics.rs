@@ -298,7 +298,12 @@ pub fn assemble<H: Host>(
         ask_away(library.clone(), track_id, song.ask.clone());
     }
 
-    let parsed = found.text.as_deref().map(lrc::parse).unwrap_or_default();
+    // Doubled karaoke lines are taken out for showing only; the file stays.
+    let parsed = found
+        .text
+        .as_deref()
+        .map(|text| lrc::parse(text).without_doubles())
+        .unwrap_or_default();
     Ok(LyricsDto {
         track_id,
         source: found.source,

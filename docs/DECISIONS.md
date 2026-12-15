@@ -2598,3 +2598,34 @@ lagu hilang punya kembaran normal dengan judul dan durasi sama tapi artis beda.
   playlist, lirik tersimpan, tanda selera, dan editan tag yang belum ditulis, serta bahwa
   menambah foldernya lagi tidak mengembalikannya. Di desktop ia menunjuk "Folder ini pindah…".
 - **Berkas yang dipindah saat Onsa tertutup** tidak dikerjakan (keputusan pemilik), masuk "Nanti".
+
+## 2026-12-15 · v1.13.1: baris lirik kembar
+
+Laporan pengguna: di Sedang diputar, lirik "ALiCE&u" (Ayunda Risu, sekitar 1:34–1:37, sumber
+berkas `.lrc`, tema Laut Dalam) menampilkan baris yang sama berkali-kali, dan kotak liriknya hanya
+setinggi satu baris saat visualizer tampil.
+
+- **Berkasnya tidak ada di mesin ini** (library lokal 484 lagu, pencarian luas tidak menemukan
+  lagunya), jadi pola jeda 0,3–0,6 detik dan asal subtitle karaokenya belum dilihat langsung.
+  Dugaan yang masuk akal: subtitle karaoke YouTube menulis satu baris berkali-kali (warna per
+  kata bergeser), dan cue itu berselang-seling di berkas `.vtt`. `vtt.rs` sudah membuang cue
+  kembar, tapi hanya yang berurutan di berkas dan sebelum diurutkan menurut waktu, jadi yang
+  berselang-seling lolos.
+- **Pengulangan asli di data lokal:** 39 berkas `.lrc` punya 129 baris yang diulang langsung,
+  dengan jeda kuartil 0,59 / 1,84 / 2,48 / 3,07 / 8,48 detik. Semuanya memang dinyanyikan ulang,
+  jadi ambang tetap (misalnya 1 detik) akan salah menggabungkan beberapa di antaranya.
+- **Aturan:** baris bertanda waktu yang teksnya sama persis dengan baris sebelumnya digabung bila
+  jaraknya ke kemunculan sebelumnya lebih pendek dari waktu minimum untuk menyanyikannya: 100 ms
+  per suku kata (huruf Latin: deret vokal per kata), per mora (kana, kana kecil tidak dihitung),
+  2 per kanji, 1 per suku kata Hangul. Jarak diukur dari kemunculan sebelumnya, bukan yang
+  pertama, supaya rantai karaoke panjang tetap jadi satu. Waktunya ikut baris pertama. "♪" tidak
+  bersuku kata, jadi tidak pernah digabung. Dijalankan atas 101 berkas `.lrc` lokal: 0 baris
+  tergabung.
+- **Kapan:** saat lirik dibaca untuk ditampilkan (berkas lama ikut beres, berkas pengguna tidak
+  pernah ditulis ulang; jalur tempel, offset, dan lirik massal tidak memakainya), dan saat
+  subtitle diubah jadi lirik untuk unduhan baru (`vtt::parse`).
+- **Kotak lirik:** tinggi minimum 5 baris (`--np-words-min`), dipakai di kotak lirik dan di baris
+  grid lirik di keenam susunan, menggantikan batas 0–120 px sebelumnya. Baris pertama dan
+  terakhir diberi ruang supaya bisa berada di tengah. Di jendela kecil (820×600) halaman Sedang
+  diputar jadi bisa digulir; kotak lirik tidak lagi menyusut.
+- **Sorot per kata** tidak dikerjakan sekarang, masuk "Nanti".

@@ -535,6 +535,7 @@ Sengaja ditunda; satu baris per hal, belum ada rencana.
 - `.webm` yang hanya berisi audio dianggap video: pengambilan thumbnail gagal dan menulis satu peringatan di log, tanpa akibat lain.
 - Berkas yang dipindah atau diganti nama saat Onsa tertutup: scan ulang penuh tidak mencocokkannya dengan baris lamanya (pemantau mencocokkan, scan penuh tidak), jadi lagu lama jadi hilang dan berkas di tempat baru masuk sebagai lagu baru tanpa riwayat.
 - `tracks.id` tanpa `AUTOINCREMENT`: id lagu yang dihapus bisa dipakai lagi. Jalur yang diketahui sudah dijaga (tanda selera, sinkron HP); mengubahnya butuh membangun ulang tabel `tracks` (DECISIONS v1.13.1).
+- Lirik: sorot per kata (karaoke), dari subtitle yang warnanya bergeser per kata atau LRC bertanda waktu per kata. v1.13.1 hanya menggabungkan baris kembarnya.
 
 ---
 

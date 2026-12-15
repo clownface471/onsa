@@ -310,4 +310,13 @@
 	.large .line.on {
 		color: var(--onsa-lit-highlight-text);
 	}
+
+	/* Room above the first line and below the last, so the line being sung
+	   can sit in the middle of the box there too. */
+	.large .lines::before,
+	.large .lines::after {
+		content: '';
+		display: block;
+		height: calc(2 * (1.7 * 16px + 8px));
+	}
 </style>

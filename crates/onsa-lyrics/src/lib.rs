@@ -121,6 +121,39 @@ impl Lyrics {
         found
     }
 
+    /// The same lyrics without lines that come back too soon to have been
+    /// sung again: karaoke captions write one line many times while the
+    /// colour moves across it, and turned into lines they repeat a few
+    /// tenths of a second apart. A line that comes back sooner after its
+    /// last appearance than the whole of it could be sung
+    /// ([`shortest_sung_ms`]) is the same line, kept once at its first
+    /// time. A chorus that really is sung twice is further apart than that,
+    /// and stays.
+    ///
+    /// For showing and for new files only: what a listener's own file says
+    /// is never rewritten with this.
+    pub fn without_doubles(mut self) -> Self {
+        let mut kept: Vec<Line> = Vec::with_capacity(self.lines.len());
+        // When the last kept line last appeared, merged copies included.
+        let mut last_seen: Option<i64> = None;
+        for line in self.lines {
+            let doubled = match (kept.last(), line.at_ms, last_seen) {
+                (Some(last), Some(at), Some(seen)) => {
+                    !line.text.trim().is_empty()
+                        && last.text == line.text
+                        && at - seen < shortest_sung_ms(&line.text)
+                }
+                _ => false,
+            };
+            last_seen = line.at_ms;
+            if !doubled {
+                kept.push(line);
+            }
+        }
+        self.lines = kept;
+        self
+    }
+
     /// The words as plain text, which is how untimed lyrics are shown.
     pub fn plain(&self) -> String {
         self.lines
@@ -131,9 +164,131 @@ impl Lyrics {
     }
 }
 
+/// The least time anyone could sing `text` in: a tenth of a second for
+/// each syllable, which is faster than the fastest rap. A Japanese kana is
+/// one mora (a small one, `ゃ` or `っ`, none), a kanji two, a Hangul block
+/// one; in an alphabet, each run of vowels in a word is one syllable, and a
+/// word with none is one.
+pub fn shortest_sung_ms(text: &str) -> i64 {
+    const SMALL: &str = "ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ";
+    const VOWELS: &str = "aeiouyàáâãäåèéêëìíîïòóôõöùúûüýÿ";
+    let mut syllables = 0i64;
+    for word in text.split_whitespace() {
+        let mut in_vowels = false;
+        let mut letters = false;
+        let mut runs = 0i64;
+        for ch in word.chars() {
+            let code = ch as u32;
+            if (0x3040..=0x30ff).contains(&code) {
+                syllables += i64::from(!SMALL.contains(ch));
+                in_vowels = false;
+            } else if (0x4e00..=0x9fff).contains(&code) || (0x3400..=0x4dbf).contains(&code) {
+                syllables += 2;
+                in_vowels = false;
+            } else if (0xac00..=0xd7af).contains(&code) {
+                syllables += 1;
+                in_vowels = false;
+            } else if ch.is_alphanumeric() {
+                letters = true;
+                let vowel = ch.to_lowercase().all(|low| VOWELS.contains(low));
+                if vowel && !in_vowels {
+                    runs += 1;
+                }
+                in_vowels = vowel;
+            } else {
+                in_vowels = false;
+            }
+        }
+        if letters {
+            syllables += runs.max(1);
+        }
+    }
+    syllables * 100
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn timed(lines: &[(i64, &str)]) -> Lyrics {
+        Lyrics {
+            lines: lines
+                .iter()
+                .map(|(at, text)| Line::at(*at, *text))
+                .collect(),
+            offset_ms: 0,
+        }
+    }
+
+    #[test]
+    fn a_karaoke_line_written_many_times_is_one_line() {
+        let lyrics = timed(&[
+            (90_000, "もう一度だけ君の名前を呼ぶよ"),
+            (94_000, "Alice in my wonderland tonight"),
+            (94_400, "Alice in my wonderland tonight"),
+            (94_850, "Alice in my wonderland tonight"),
+            (95_300, "Alice in my wonderland tonight"),
+            (97_000, "もう一度だけ君の名前を呼ぶよ"),
+            (97_350, "もう一度だけ君の名前を呼ぶよ"),
+        ]);
+        assert_eq!(
+            lyrics.without_doubles().lines,
+            vec![
+                Line::at(90_000, "もう一度だけ君の名前を呼ぶよ"),
+                Line::at(94_000, "Alice in my wonderland tonight"),
+                Line::at(97_000, "もう一度だけ君の名前を呼ぶよ"),
+            ],
+            "each kept once, at its first time"
+        );
+    }
+
+    #[test]
+    fn a_line_that_is_really_sung_again_stays() {
+        // A chorus sung twice, and short lines repeated quickly on purpose,
+        // as songs really do (these gaps are from real lyrics files).
+        let lyrics = timed(&[
+            (60_000, "Take me back to the place where we started"),
+            (64_500, "Take me back to the place where we started"),
+            (70_000, "You have left"),
+            (70_590, "You have left"),
+            (71_500, "Blast away"),
+            (72_220, "Blast away"),
+            (73_000, "Fix fix"),
+            (74_130, "Fix fix"),
+            // A note has no syllables to sing: never taken for a double.
+            (80_000, "♪"),
+            (80_100, "♪"),
+        ]);
+        assert_eq!(lyrics.clone().without_doubles(), lyrics, "every one stays");
+    }
+
+    #[test]
+    fn ordinary_lyrics_are_left_as_they_are() {
+        let mut lyrics = timed(&[
+            (1_000, "最低の評価でも"),
+            (3_000, "赤点の答案"),
+            (5_000, ""),
+            (5_100, ""),
+            (6_000, "and then"),
+        ]);
+        lyrics.lines.insert(2, Line::untimed("[Chorus]"));
+        lyrics.offset_ms = 250;
+        assert_eq!(lyrics.clone().without_doubles(), lyrics);
+    }
+
+    #[test]
+    fn syllables_are_counted_the_way_they_are_sung() {
+        assert_eq!(shortest_sung_ms("You have left"), 400);
+        assert_eq!(shortest_sung_ms("Blast away"), 300);
+        assert_eq!(
+            shortest_sung_ms("きょう"),
+            200,
+            "small kana is no mora of its own"
+        );
+        assert_eq!(shortest_sung_ms("名前"), 400);
+        assert_eq!(shortest_sung_ms("사랑해"), 300);
+        assert_eq!(shortest_sung_ms("♪"), 0);
+    }
 
     fn three() -> Lyrics {
         Lyrics {
