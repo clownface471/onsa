@@ -531,7 +531,6 @@ Sengaja ditunda; satu baris per hal, belum ada rencana.
 - `zip` 7 → 9: advisorinya (RUSTSEC-2026-0367…0548) tidak terjangkau; Onsa tidak memakai `extract()`, `ZipStreamReader`, AES, atau decoder lama, dan menolak symlink sendiri.
 - SvelteKit 2 → 3: advisorinya khusus server (form action, fungsi remote, header cache prerender, `cookie`); Onsa memakai adapter statis tanpa server.
 - AV1 untuk video 1440p/4K (kadang 25–30% lebih kecil dari VP9, kadang tidak). Di Linux butuh `gstreamer1.0-plugins-bad` (±140 MB, 59 paket); di Windows jalan.
-- Usulan Mix: URL sumber dari tag disimpan di database, supaya lagu yang namanya diubah (tanpa `[id]`) tidak diusulkan lagi.
 - `.webm` yang hanya berisi audio dianggap video: pengambilan thumbnail gagal dan menulis satu peringatan di log, tanpa akibat lain.
 - Berkas yang dipindah atau diganti nama saat Onsa tertutup: scan ulang penuh tidak mencocokkannya dengan baris lamanya (pemantau mencocokkan, scan penuh tidak), jadi lagu lama jadi hilang dan berkas di tempat baru masuk sebagai lagu baru tanpa riwayat.
 - `tracks.id` tanpa `AUTOINCREMENT`: id lagu yang dihapus bisa dipakai lagi. Jalur yang diketahui sudah dijaga (tanda selera, sinkron HP); mengubahnya butuh membangun ulang tabel `tracks` (DECISIONS v1.13.1).
@@ -736,6 +735,20 @@ Keputusan pemilik proyek 2026-12-14; rinciannya (keputusan 1–12) di DECISIONS 
 - Risiko yang sudah diketahui (uji 2026-12-14): tanpa batas yt-dlp terus menarik daftar (5486 entri dalam 41 detik), judul datang dalam bahasa Inggris, isi bisa video non-musik, dan YouTube bisa mengubah atau membatasinya.
 
 **Selesai bila:** dua pilihan kualitas baru mengunduh resolusi yang dijanjikan dan ukurannya tertulis di layar sebelum mengunduh; daftar Mix muncul hanya saat sakelarnya dinyalakan, berisi paling banyak 25 lagu per lagu favorit, dan tidak ada permintaan ke YouTube saat sakelarnya mati.
+
+### Rencana v1.14.0: cegah unduhan ganda
+
+Keputusan pemilik proyek 2026-12-15; dinaikkan dari daftar Nanti. Belum dikerjakan. Temuan awalnya di DECISIONS 2026-12-15 · v1.13.1 ("Unduhan ganda").
+
+- **Kolom ID sumber di `tracks`** (migrasi berversi, tanpa membangun ulang tabel), diisi untuk setiap unduhan baru. Juga menggantikan pembacaan `[id]` dari nama berkas di usulan Mix, supaya lagu yang namanya diubah (Rapikan, pola nama) tidak diusulkan lagi.
+- **Isi-ulang satu kali untuk lagu lama**: ID diambil dari `[id]` di nama berkas atau dari URL sumber di tag (comment/PURL). Berjalan di latar, dan bisa dilanjutkan kalau terputus (aplikasi ditutup di tengah jalan).
+- Sebelum mengunduh: ambil daftar isi playlist saja (ID, judul, durasi; `yt-dlp -J --flat-playlist`). Cocokkan dengan database library, tanpa memindai ulang disk.
+- ID sama dan berkasnya masih ada: dilewati otomatis, berlabel "sudah punya".
+- Judul mirip dan durasi selisih paling banyak 2 detik: berlabel "mungkin sudah punya"; pengguna memilih lewat centang. Bagian ini bisa dimatikan di pengaturan.
+- Lagu berstatus hilang tidak dihitung sudah punya. Kalau diunduh lagi, catatan lamanya dipakai (riwayat dan playlist ikut), tidak membuat entri baru.
+- Ringkasan sebelum mulai: "N baru, N sudah punya, N mungkin sama", dengan pilihan "Tetap unduh semua".
+
+**Selesai bila:** tes lolos untuk ID sama, judul mirip, versi live atau cover (tidak dianggap sama), dan lagu hilang yang diunduh ulang (memakai barisnya yang lama); isi-ulang yang diputus di tengah jalan selesai saat dijalankan lagi tanpa mengulang dari awal.
 
 ### Usulan: aplikasi Android (ditulis 2026-12-06, menunggu keputusan urutan)
 

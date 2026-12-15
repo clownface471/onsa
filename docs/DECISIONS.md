@@ -2599,6 +2599,18 @@ lagu hilang punya kembaran normal dengan judul dan durasi sama tapi artis beda.
   menambah foldernya lagi tidak mengembalikannya. Di desktop ia menunjuk "Folder ini pindah…".
 - **Berkas yang dipindah saat Onsa tertutup** tidak dikerjakan (keputusan pemilik), masuk "Nanti".
 
+## 2026-12-15 · v1.13.1: rencana cegah unduhan ganda (v1.14.0)
+
+Dicatat saja, belum dikerjakan. Rencana lengkapnya di SPEC "Rencana v1.14.0".
+
+- **Unduhan ganda, temuan:** ID video YouTube tidak disimpan di database. Ia hanya ada di nama
+  berkas (`judul [id].ext`, pola yt-dlp Onsa), yang dibaca `known_video_ids` untuk usulan Mix.
+  Rapikan dan pola nama membuang `[id]` itu. URL sumber ada di tag comment/PURL hanya bila ffmpeg
+  tersedia saat mengunduh. Antrean unduhan dihapus begitu unduhan selesai, jadi tidak bisa jadi
+  sumber.
+- **Keputusan pemilik:** kolom ID sumber di `tracks`, plus isi-ulang satu kali untuk lagu lama
+  dari nama berkas dan tag, berjalan di latar dan bisa dilanjutkan. Masuk v1.14.0.
+
 ## 2026-12-15 · v1.13.1: baris lirik kembar
 
 Laporan pengguna: di Sedang diputar, lirik "ALiCE&u" (Ayunda Risu, sekitar 1:34–1:37, sumber
