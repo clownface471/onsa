@@ -368,6 +368,8 @@ pub fn video_arguments(
 ) -> Vec<std::ffi::OsString> {
     let mut args: Vec<std::ffi::OsString> = vec![
         "--newline".into(),
+        // `--print` implies `--quiet`, which hides progress unless asked for.
+        "--progress".into(),
         "--no-warnings".into(),
         "--progress-template".into(),
         "download:%(progress)j".into(),
@@ -405,6 +407,8 @@ pub fn arguments(
 ) -> Vec<std::ffi::OsString> {
     let mut args: Vec<std::ffi::OsString> = vec![
         "--newline".into(),
+        // `--print` implies `--quiet`, which hides progress unless asked for.
+        "--progress".into(),
         "--no-warnings".into(),
         "--progress-template".into(),
         "download:%(progress)j".into(),
@@ -1072,9 +1076,13 @@ fn read_line(line: &str) -> Line {
     if line.is_empty() {
         return Line::Other;
     }
-    if let Some(json) = line.strip_prefix("download:") {
-        if let Ok(value) = serde_json::from_str::<serde_json::Value>(json) {
-            return Line::Progress(read_step(&value));
+    // `--progress-template download:...` names the kind of template; yt-dlp
+    // prints only the JSON after it, so a progress line is bare JSON.
+    if line.starts_with('{') {
+        if let Ok(value) = serde_json::from_str::<serde_json::Value>(line) {
+            if value.get("status").is_some() {
+                return Line::Progress(read_step(&value));
+            }
         }
         return Line::Other;
     }
@@ -1103,8 +1111,9 @@ fn read_step(value: &serde_json::Value) -> Step {
             (Some(done), Some(total)) if total > 0.0 => Some((done / total).clamp(0.0, 1.0)),
             _ => None,
         },
-        speed: number("speed"),
-        eta: number("eta"),
+        // A finished file says its average speed; nothing is moving now.
+        speed: number("speed").filter(|_| !finished),
+        eta: number("eta").filter(|_| !finished),
         name: value
             .get("info_dict")
             .and_then(|info| info.get("title"))
@@ -1114,9 +1123,12 @@ fn read_step(value: &serde_json::Value) -> Step {
     }
 }
 
-/// The last part of a path, whichever separator it uses.
+/// The last part of a path, whichever separator it uses, as a title: without
+/// its extension or the `.video` a picture beside a song carries.
 fn file_name(path: &str) -> String {
-    path.rsplit(['/', '\\']).next().unwrap_or(path).to_string()
+    let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let name = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
+    name.strip_suffix(".video").unwrap_or(name).to_string()
 }
 
 /// A string field that is there and says something.
@@ -1189,21 +1201,24 @@ mod tests {
 
     #[test]
     fn a_progress_line_is_read_and_anything_else_is_not() {
-        let line = r#"download:{"downloaded_bytes": 500, "total_bytes": 2000, "speed": 125000.0, "eta": 12, "filename": "C:\\music\\Lampu Kota [abc].m4a"}"#;
+        let line = r#"{"status": "downloading", "downloaded_bytes": 500, "total_bytes": 2000, "speed": 125000.0, "eta": 12, "filename": "C:\\music\\Lampu Kota [abc].m4a"}"#;
         match read_line(line) {
             Line::Progress(step) => {
                 assert_eq!(step.fraction, Some(0.25));
                 assert_eq!(step.speed, Some(125_000.0));
                 assert_eq!(step.eta, Some(12.0));
-                assert_eq!(step.name.as_deref(), Some("Lampu Kota [abc].m4a"));
+                assert_eq!(step.name.as_deref(), Some("Lampu Kota [abc]"));
+                assert_eq!(
+                    file_name("/m/Lampu Kota [abc].video.webm"),
+                    "Lampu Kota [abc]"
+                );
                 assert_eq!((step.done, step.total), (Some(500.0), Some(2000.0)));
                 assert_eq!(step.stage, None);
             }
             _ => panic!("that was a progress line"),
         }
         // A file fetched to the end goes on to be converted or joined.
-        let line =
-            r#"download:{"status": "finished", "downloaded_bytes": 2000, "total_bytes": 2000}"#;
+        let line = r#"{"status": "finished", "downloaded_bytes": 2000, "total_bytes": 2000}"#;
         match read_line(line) {
             Line::Progress(step) => assert_eq!(step.stage, Some("process")),
             _ => panic!("that was a progress line"),
@@ -1212,7 +1227,8 @@ mod tests {
         // Nothing else is allowed to matter.
         for other in [
             "[youtube] abc: Downloading webpage",
-            "download:{not json at all",
+            "{not json at all",
+            r#"{"no": "status"}"#,
             "WARNING: something",
             "",
         ] {
@@ -1235,7 +1251,7 @@ mod tests {
 
     #[test]
     fn a_progress_line_without_a_total_says_only_what_it_knows() {
-        let line = r#"download:{"downloaded_bytes": 500}"#;
+        let line = r#"{"status": "downloading", "downloaded_bytes": 500}"#;
         match read_line(line) {
             Line::Progress(step) => {
                 assert_eq!(step.fraction, None, "a bar with no length is not drawn");

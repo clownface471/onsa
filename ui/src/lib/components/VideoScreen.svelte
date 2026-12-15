@@ -54,14 +54,21 @@
 			await stage?.requestFullscreen();
 			byStyle = false;
 		} catch {
-			// The page covers the window by itself instead.
+			// The page covers the window by itself instead, in the top layer
+			// so nothing else on the page can sit over the picture.
 			byStyle = true;
+			stage?.setAttribute('popover', 'manual');
+			stage?.showPopover?.();
 		}
 		windowSetFullscreen(true).catch(() => {});
 	}
 
 	async function leave(): Promise<void> {
 		full = false;
+		if (byStyle && stage?.hasAttribute('popover')) {
+			stage.hidePopover?.();
+			stage.removeAttribute('popover');
+		}
 		byStyle = false;
 		clearTimeout(timer);
 		if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
@@ -211,6 +218,14 @@
 		position: fixed;
 		inset: 0;
 		z-index: 1000;
+		width: 100vw;
+		height: 100vh;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		color: inherit;
 	}
 
 	.asleep {
