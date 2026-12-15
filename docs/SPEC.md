@@ -505,7 +505,7 @@ Fitur khas Onsa: rona spektrum (dan elemen lain yang dipilih tema) bergeser meng
 
 **Pengembangan v1 utuh selesai di v1.10.0** (M19 terakhir). v1.11.0 menambah perbaikan unduhan,
 artis kolaborasi, dan repeat (DECISIONS 2026-12-14); draf v1.10.0 dan v1.10.1 diganti v1.11.0.
-**M20** (video 1440p/4K dan usulan dari Mix YouTube) selesai di v1.12.0. Status: **menunggu uji HP** sungguhan oleh pemilik
+**M20** (video 1440p/4K dan usulan dari Mix YouTube) selesai di v1.12.0. v1.13.0 menambah video layar penuh dan progres unduhan (DECISIONS 2026-12-15). Status: **menunggu uji HP** sungguhan oleh pemilik
 proyek (`docs/uji-hp.md`). Lisensi proyek: **ditahan, keputusan pemilik** (§16).
 
 ### Nanti

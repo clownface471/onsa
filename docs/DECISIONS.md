@@ -2513,3 +2513,25 @@ aplikasi.
      thumbnail). Semua sakelar diingat, dan bawaannya nyala.
 - **Alasan**: pilihan pemilik proyek. Metadata tidak diberi sakelar supaya fitur yang bergantung
   pada alamat sumber tidak diam-diam berhenti.
+
+## 2026-12-15 · Video layar penuh dan progres unduhan (v1.13.0)
+
+- **Konteks**: pemilik proyek meminta video layar penuh ala YouTube dan progres unduhan yang
+  terlihat, dengan pilihan paling umum kecuali ada keputusan yang benar-benar perlu ditanyakan.
+- **Keputusan** (pilihan paling umum, tidak ada yang perlu ditanyakan):
+  1. Masuk lewat tombol di sudut video, klik dua kali, atau F; keluar lewat Esc, F, atau tombol.
+     F diabaikan saat mengetik di kolom isian. Kontrol hilang 3 detik setelah mouse diam.
+  2. Di layar penuh hanya ada putar/jeda, posisi, volume, lirik (baris yang sedang dinyanyikan,
+     hanya lirik bersinkron), dan keluar. Sebelumnya/berikutnya tetap di tombol pintas yang ada.
+  3. Video tetap bisu dan mengikuti jam mesin Onsa, jadi bit-perfect dan eksklusif tidak berubah.
+  4. Jendela ikut layar penuh (`window_set_fullscreen`). Bila webview menolak layar penuh elemen,
+     dan selalu di HP, video ditaruh di lapisan teratas halaman (popover) supaya tidak ada yang
+     menutupinya. Di HP: landscape dan bilah sistem disembunyikan sampai diusap.
+  5. Progres per baris: tahap (Audio, Video, Proses), persen, ukuran sudah/total, kecepatan, dan
+     sisa waktu. Tahap Audio/Video hanya untuk Audio + video; "Proses" muncul sesudah setiap
+     berkas selesai diambil (konversi, penggabungan, tag).
+  6. Ringkasan di atas antrean (berjalan, menunggu, rata-rata persen, kecepatan total), persen di
+     menu samping (titik saat menu menyempit), dan bilah di tombol taskbar Windows.
+- **Ditemukan saat menguji**: progres unduhan tidak pernah tampil sejak awal. yt-dlp tidak
+  mencetak awalan `download:` dari templat progres, dan `--print` membuatnya diam kecuali diberi
+  `--progress`. Keduanya diperbaiki.

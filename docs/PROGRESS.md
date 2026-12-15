@@ -3554,3 +3554,20 @@ Keputusan pemilik proyek atas laporan pra-rilis (tahap 1); rinciannya di DECISIO
 - Draf v1.12.0 diperbarui dari build rilis CI 49303997692 (commit `b85475c`, CI hijau). sha256
   Windows dan Android cocok, `linux-sha256.txt` dihitung ulang, dan ketujuh berkas diganti. Masih
   tanpa tag dan belum diterbitkan.
+
+## v1.13.0 · Video layar penuh dan progres unduhan (2026-12-15)
+
+- Video layar penuh: tombol, klik dua kali, F, Esc; kontrol muncul saat mouse bergerak dan hilang
+  sesudah 3 detik; baris lirik bisa dimatikan. Di HP: landscape lewat plugin (`fullscreen`).
+- Progres unduhan: tahap, persen, ukuran, kecepatan, sisa waktu, ringkasan, persen di menu
+  samping, dan bilah di taskbar.
+- Bug lama diperbaiki: progres yt-dlp tidak pernah terbaca (awalan `download:` dan `--progress`).
+- Uji di build uji dengan profil dan library sementara (lagu sinus 40 detik dan video uji
+  `.video.webm`, suara dimatikan):
+  - F dan klik dua kali masuk layar penuh, kontrol hilang sesudah 4 detik diam, Esc dan tombol
+    keluar mengembalikan. Waktu di gambar video cocok dengan posisi suara (5,6 dtk vs 0:05).
+  - Jalur cadangan sempat ditembus elemen lain; dipindah ke popover dan diuji ulang bersih.
+  - Satu unduhan Audio + video (MP3) ke folder sementara: Audio 8% → Proses → Video 79% →
+    selesai, dengan ukuran, kecepatan, ringkasan, dan persen di menu samping. Berkas uji dihapus.
+- Belum diuji: layar penuh di HP sungguhan dan bilah taskbar Windows (di luar halaman Onsa).
+- Pemeriksaan penuh lulus: fmt, clippy, test workspace, `npm run check`.
