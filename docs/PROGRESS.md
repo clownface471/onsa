@@ -3573,3 +3573,41 @@ Keputusan pemilik proyek atas laporan pra-rilis (tahap 1); rinciannya di DECISIO
 - Pemeriksaan penuh lulus: fmt, clippy, test workspace, `npm run check`.
 - Draf v1.13.0 dibuat dari build rilis CI 49433574317 (commit `4287f97`, CI 49432521037 hijau).
   sha256 Windows dan Android cocok, `linux-sha256.txt` dihitung lokal. Tanpa tag.
+
+## v1.13.1 · Lagu hilang (2026-12-15)
+
+Terpisah dari draf v1.13.0, belum diterbitkan. Rinciannya di DECISIONS 2026-12-15 · v1.13.1.
+
+- Salinan penulisan tag (`.onsa-…`) tidak pernah masuk library lagi; inilah sumber kembaran
+  "hilang" berartis lama.
+- `claim_moved` tidak lagi mengklaim path yang sudah punya baris (sebelumnya batch pemantau gagal
+  dengan `UNIQUE constraint failed`). `file_renamed` tidak lagi menghapus baris lagu saat path
+  asal tidak dikenal (sebelumnya riwayat lagu hilang di Linux setiap kali tag ditulis).
+- Pengaturan > Library: "N lagu hilang" dengan tombol "Bersihkan yang hilang…". Daftarnya
+  menampilkan path lengkap dan menyebut riwayat, rating, dan posisi playlist ikut terhapus. Lagu
+  yang drive atau foldernya tidak terbaca ditampilkan terpisah dan tidak ditawarkan.
+- Klik kanan lagu hilang: "Hapus dari library…" (menggantikan "Hapus berkas", yang memang
+  tidak bisa jalan untuk berkas yang tidak ada).
+- Peringatan "Berhenti memakai" menyebut semua yang ikut hilang.
+- Tanda selera per lagu ikut terhapus di semua jalur (trigger, migrasi v14), dan tanda lama yang
+  lagunya sudah tidak ada dibersihkan saat migrasi. Database dicadangkan sebelum migrasi.
+- Sinkron HP mencocokkan lewat path, jadi id yang dipakai ulang tidak lagi membuat riwayat dan
+  tanda selera dari HP tercatat di lagu lain.
+- Tes yang gagal dulu lalu lolos: salinan `.onsa-` (scan dan pemantau), `claim_moved` ke path
+  yang sudah punya baris, rename salinan menimpa lagu, sinkron HP dengan id lama. Tes baru lain:
+  file dihapus, folder album dihapus, file dipindah, drive dicabut (tidak bisa dibersihkan walau
+  per id, kembali utuh saat dicolokkan), tanda selera saat berhenti memakai folder, cadangan
+  sebelum migrasi, pembersihan tanda lama oleh migrasi. Tes "folder tidak terjangkau" yang lama
+  disesuaikan: lagunya tidak lagi bisa dibersihkan selama foldernya tidak ada.
+- Penulisan tag di bawah pemantau sungguhan (Windows): batchnya `Removed` + `Changed` di path
+  yang sama, riwayat selamat, tanpa kembaran.
+- Dicoba di build uji (`--features test-harness`, `ONSA_DATA_DIR` ke profil uji; log mencatat
+  folder data uji, dan hash database asli sama sebelum dan sesudah): banner muncul setelah
+  Rescan; daftar menampilkan path lengkap beraksara Jepang; Batal tidak menghapus apa pun;
+  Bersihkan hanya mengeluarkan lagu yang berkasnya hilang; folder "drive" yang dicabut tampil
+  terpisah, tidak ikut keluar, dan setelah kembali putarannya (4) dan posisinya di dua playlist
+  utuh; klik kanan "Hapus dari library…" hanya mengeluarkan lagu itu; peringatan Berhenti memakai
+  tampil lalu Batal. Cadangan `library-v13.backup.db` lolos `integrity_check`, berversi 13, dan
+  ke-29 tabelnya sama dengan database asal termasuk isi WAL (playlist dan putaran yang hanya ada
+  di WAL ikut). Hasil uji ini memperbaiki dua hal: path panjang di dialog Berhenti memakai kini
+  dibungkus (dulu menggulir ke samping), dan hitungan bahasa Inggris tidak lagi "1 songs".

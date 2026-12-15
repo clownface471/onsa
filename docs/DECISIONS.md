@@ -2535,3 +2535,66 @@ aplikasi.
 - **Ditemukan saat menguji**: progres unduhan tidak pernah tampil sejak awal. yt-dlp tidak
   mencetak awalan `download:` dari templat progres, dan `--print` membuatnya diam kecuali diberi
   `--progress`. Keduanya diperbaiki.
+
+## 2026-12-15 · v1.13.1: lagu hilang
+
+Laporan pengguna: lagu yang berkasnya sudah dihapus tetap "hilang", Scan ulang tidak
+menghilangkannya, dan yang berhasil hanya "Berhenti memakai" lalu menambah foldernya lagi. Banyak
+lagu hilang punya kembaran normal dengan judul dan durasi sama tapi artis beda.
+
+- **"Hilang" yang bertahan setelah scan memang disengaja** (2026-09-11), tapi `purge_missing`
+  tidak pernah dipasang di aplikasi. Jadi satu-satunya jalan pengguna adalah "Berhenti memakai",
+  yang menghapus jauh lebih banyak.
+- **Kembaran berasal dari salinan penulisan tag.** Penulisan tag memakai salinan
+  `.onsa-<stamp>-<nama>` di folder yang sama. Scanner hanya melewati *folder* tersembunyi, jadi
+  salinan itu masuk library bila scan atau pemantau melihatnya sebelum ditukar, lalu tertinggal
+  hilang dengan tag sebelum diedit. Keputusannya: `is_supported` menolak nama berawalan `.onsa-`.
+  Tidak memperbarui catatan lama, karena baris salinan memang bukan lagu; lagu aslinya tetap di
+  barisnya sendiri. Tes `the_copy_a_tag_write_works_on_is_never_a_song` gagal dulu (scan
+  mengambilnya, id 2), lalu lolos.
+- **Dugaan `claim_moved` terbukti.** Salinan yang sudah masuk lalu di-rename menimpa lagu
+  membuat `claim_moved` memindahkan baris salinan ke path lagu yang sudah punya baris: `UNIQUE
+  constraint failed: tracks.path`, dan seluruh batch pemantau gagal. Sekarang path yang sudah
+  punya baris tidak pernah "diklaim". Tes `a_copy_renamed_over_a_known_song_is_not_a_move`.
+- **Temuan tambahan, lebih berat:** `file_renamed` selalu menghapus baris di path tujuan sebelum
+  memindahkan. Rename salinan yang tidak dikenal ke atas lagu (langkah terakhir penulisan tag,
+  bila pemantau melaporkannya sebagai rename utuh) menghapus baris lagu itu beserta jumlah putar
+  dan playlist-nya. Di Windows pemantau melaporkannya sebagai hapus + ubah di path yang sama
+  (diuji dengan pemantau sungguhan: riwayat selamat); di Linux inotify biasanya melaporkan rename
+  utuh, tapi itu belum diuji dengan pemantau sungguhan di Linux.
+  Keputusannya: rename dari path yang tidak dikenal library diperlakukan sebagai perubahan lagu
+  tujuan. Rename dari lagu yang dikenal tetap seperti dulu (berkas yang dipindah membawa
+  identitasnya, yang tertimpa keluar).
+- **Pembersihan atas permintaan, dengan daftar.** `missing_tracks` memberi path lengkap dan
+  tanda `held`. Lagu ditahan (tidak ditawarkan dan tidak dihapus walau diminta per id) bila folder
+  library-nya tidak ada (drive dicabut), folder terdekat di atasnya yang ada tidak bisa dibaca,
+  atau berkasnya sudah kembali. Folder album yang benar-benar dihapus (folder library masih ada
+  dan terbaca) boleh dibersihkan. Yang tidak bisa dipastikan dihitung ditahan.
+  `forget_missing` menanyakan disk lagi saat menghapus, tidak percaya daftar di layar. Berkas
+  tidak pernah disentuh.
+- **Tanda selera ikut pergi lewat trigger, bukan per jalur.** Ada tujuh tempat yang menghapus
+  baris `tracks` (berhenti memakai folder, mengecualikan subfolder, bersihkan, sinkron, rename
+  menimpa, dan lain-lain). Trigger `AFTER DELETE ON tracks` menangkap semuanya, termasuk jalur
+  yang dibuat nanti. Migrasi v14 juga menghapus tanda lama yang lagunya sudah tidak ada.
+- **Cadangan sebelum migrasi:** library yang akan dimigrasi disalin dulu lewat `VACUUM INTO` ke
+  `library-v<versi>.backup.db` di sebelahnya. Cadangan yang gagal menghentikan pembukaan: tidak
+  ada migrasi tanpa salinan. Library baru tidak disalin.
+- **Sinkron HP: id yang dipakai ulang terbukti salah sasaran.** Angka putar dari HP sudah dijaga
+  oleh path, tapi riwayat putar per kejadian dan tanda selera hanya dicek id-nya. HP baru tahu id
+  baru pada sinkron berikutnya, jadi yang didengar di HP bisa tercatat di lagu lain. Tes
+  `a_phone_with_old_ids_adds_to_the_song_at_its_path` gagal dulu (putarnya tercatat di B), lalu
+  lolos. Keputusannya: laptop mencari setiap lagu lewat path yang dikirim HP dan memakai id di
+  path itu sekarang; HP kini mengirim path untuk semua lagu dari laptop, termasuk yang belum
+  pernah diputar (supaya tanda selera untuk lagu itu tetap sampai). HP versi lama yang belum
+  diperbarui: tanda selera untuk lagu yang belum pernah diputar di HP tidak terbawa sampai HP-nya
+  diperbarui.
+- **`AUTOINCREMENT` tidak dipasang di rilis ini** (keputusan pemilik: jangan membangun ulang
+  `tracks`). SQLite tidak bisa menambahkannya tanpa membangun ulang tabel. Risikonya bila nanti
+  dikerjakan: tabel dengan 13 tabel lain yang bergantung lewat foreign key, view `track_view`,
+  FTS dengan trigger, dan migrasi yang harus mematikan `foreign_keys` di tengah. Satu kesalahan
+  di sana menghapus riwayat lewat cascade. Dengan trigger tanda selera dan sinkron lewat path,
+  jalur yang diketahui untuk id yang dipakai ulang sudah tertutup; sisanya dicatat di "Nanti".
+- **"Berhenti memakai" kini menyebut apa yang ikut hilang**: riwayat, rating, tempat di
+  playlist, lirik tersimpan, tanda selera, dan editan tag yang belum ditulis, serta bahwa
+  menambah foldernya lagi tidak mengembalikannya. Di desktop ia menunjuk "Folder ini pindah…".
+- **Berkas yang dipindah saat Onsa tertutup** tidak dikerjakan (keputusan pemilik), masuk "Nanti".

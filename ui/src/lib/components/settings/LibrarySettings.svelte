@@ -15,6 +15,7 @@
 		joinedArtists,
 		setJoinedArtists,
 		libraryFolders,
+		missingTracks,
 		moveFolder,
 		onPhone,
 		phoneMusic,
@@ -35,6 +36,7 @@
 	import type { MessageKey } from '$lib/i18n/dictionary';
 	import { library, scanSummary } from '$lib/library.svelte';
 	import Confirm from '../Confirm.svelte';
+	import MissingSongs from '../MissingSongs.svelte';
 
 	let folders = $state<LibraryFolder[]>([]);
 	let outOfScan = $state<Exclusion[]>([]);
@@ -62,6 +64,17 @@
 	$effect(() => {
 		void library.version;
 		read();
+	});
+
+	/** Songs marked missing, read when the library changes (not every few seconds: each is asked of the disk). */
+	let missing = $state(0);
+	let clearing = $state(false);
+	$effect(() => {
+		void library.version;
+		if (library.scan.running) return;
+		missingTracks()
+			.then((list) => (missing = list.length))
+			.catch((error) => (failure = failureKey(error)));
 	});
 
 	// A drive can be pulled out while this page is on screen, and nothing
@@ -225,6 +238,14 @@
 			</button>
 		</div>
 		<p class="note numeric">{scanSummary()}</p>
+		{#if missing > 0 && !library.scan.running}
+			<p class="note caution-text">{t('librarySettings.missing', { n: missing })}</p>
+			<div class="actions">
+				<button type="button" class="btn" onclick={() => (clearing = true)}>
+					{t('librarySettings.clearMissing')}
+				</button>
+			</div>
+		{/if}
 		{#if failure}<p class="note fault-text">{t(failure)}</p>{/if}
 	</section>
 
@@ -391,10 +412,16 @@
 	{/if}
 </div>
 
+{#if clearing}
+	<MissingSongs onclose={() => (clearing = false)} />
+{/if}
+
 {#if letting}
 	<Confirm
 		title={t('librarySettings.stopTitle')}
-		message={t('librarySettings.stopWhat', { folder: letting })}
+		message={onPhone
+			? t('librarySettings.stopWhat', { folder: letting })
+			: `${t('librarySettings.stopWhat', { folder: letting })} ${t('librarySettings.stopMoved')}`}
 		confirm={t('librarySettings.stopConfirm')}
 		onconfirm={() => letGo(letting ?? '')}
 		oncancel={() => (letting = null)}

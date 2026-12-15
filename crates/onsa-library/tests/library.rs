@@ -343,12 +343,18 @@ fn rescans_only_what_changed() {
     let back = library.track(loose_id).unwrap().unwrap();
     assert_eq!(back.status, "ok");
 
-    // An unreachable folder leaves its tracks missing, never deleted.
+    // An unreachable folder leaves its tracks missing, never deleted, and
+    // not to be cleared out while it is away.
     std::fs::rename(&music, dir.join("unplugged")).unwrap();
     let gone = library.scan(|_| {}).unwrap();
     assert_eq!(gone.seen, 0);
     assert_eq!(gone.missing, 8);
     assert_eq!(library.track_count().unwrap(), 8);
+    assert_eq!(library.purge_missing().unwrap(), 0);
+    assert_eq!(library.track_count().unwrap(), 8);
+
+    // Truly gone, the folder there and empty: now they may go.
+    std::fs::create_dir_all(&music).unwrap();
     assert_eq!(library.purge_missing().unwrap(), 8);
     assert_eq!(library.track_count().unwrap(), 0);
     assert!(library.albums_page(0, 10).unwrap().is_empty());

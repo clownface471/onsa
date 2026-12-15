@@ -544,6 +544,20 @@ export const libraryFolders = () => call<LibraryFolder[]>('library_folders');
 
 /** Stops using a library folder. Nothing on disk is touched. */
 export const removeFolder = (path: string) => call<boolean>('library_remove_folder', { path });
+/** A song whose file is gone. */
+export interface MissingTrack {
+	id: number;
+	/** Where its file was, in full. */
+	path: string;
+	title: string | null;
+	artist: string | null;
+	/** Not to be cleared out now: its drive or folder cannot be read, or the file is back. */
+	held: boolean;
+}
+
+export const missingTracks = () => call<MissingTrack[]>('library_missing');
+/** Takes missing songs out of the library; never a file. Answers how many went. */
+export const forgetMissing = (ids: number[]) => call<number>('library_forget_missing', { ids });
 /** Follows a library folder to where it is now, keeping its songs. */
 export const moveFolder = (from: string, to: string) =>
 	call<number>('library_move_folder', { from, to });

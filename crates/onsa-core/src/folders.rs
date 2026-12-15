@@ -104,6 +104,54 @@ pub fn relocate<E: Events + Clone + Send + 'static>(
     Ok(carried)
 }
 
+/// A song whose file is gone (v1.13.1).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MissingDto {
+    /// The song.
+    pub id: i64,
+    /// Where its file was, in full.
+    pub path: String,
+    /// Its title, if it has one.
+    pub title: Option<String>,
+    /// Its artist, if it has one.
+    pub artist: Option<String>,
+    /// Not to be cleared out now: its drive or folder cannot be read, or
+    /// the file is back.
+    pub held: bool,
+}
+
+/// The songs marked missing.
+pub fn missing<E>(library: &LibraryService<E>) -> Result<Vec<MissingDto>, ErrorCode> {
+    library.read(|library| {
+        Ok(library
+            .missing_tracks()?
+            .into_iter()
+            .map(|track| MissingDto {
+                id: track.id,
+                path: track.path,
+                title: track.title,
+                artist: track.artist,
+                held: track.held,
+            })
+            .collect())
+    })
+}
+
+/// Takes missing songs out of the library, with their history, rating,
+/// playlist places and marks. Files are never touched; a song whose drive
+/// or folder cannot be read stays. Answers how many went.
+pub fn forget_missing<E: Events + Clone + Send + 'static>(
+    library: &LibraryService<E>,
+    ids: &[i64],
+) -> Result<u64, ErrorCode> {
+    let gone = library.write(|library| library.forget_missing(ids))?;
+    if gone > 0 {
+        library.changed();
+    }
+    Ok(gone)
+}
+
 /// The subfolders left out of scanning.
 pub fn exclusions<E>(library: &LibraryService<E>) -> Result<Vec<ExclusionDto>, ErrorCode> {
     library.read(|library| {

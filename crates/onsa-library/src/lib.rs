@@ -51,8 +51,8 @@ pub use overrides::{Edited, Field, ReplayGain};
 pub use playlist::{PlaylistKind, PlaylistRow};
 pub use rename::{Move, RenamePlan};
 pub use scan::{
-    beside_song, thumb_beside, ChangeReport, ScanProgress, ScanReport, SUPPORTED_EXTENSIONS,
-    VIDEO_BESIDE_EXTENSIONS,
+    beside_song, thumb_beside, ChangeReport, MissingTrack, ScanProgress, ScanReport,
+    SUPPORTED_EXTENSIONS, VIDEO_BESIDE_EXTENSIONS,
 };
 pub use search::{AlbumRow, NameCount, SearchResults, TrackRow, TrackSort};
 pub use smart::{Match, Rule, Rules, Sort, SortField};

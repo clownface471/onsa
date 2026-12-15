@@ -102,6 +102,39 @@ pub struct ScanReport {
     pub elapsed: Duration,
 }
 
+/// A song whose file is gone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MissingTrack {
+    /// The song.
+    pub id: i64,
+    /// Where its file was, in full.
+    pub path: String,
+    /// Its title, if it has one.
+    pub title: Option<String>,
+    /// Its artist, if it has one.
+    pub artist: Option<String>,
+    /// Not to be cleared out now: its library folder is not there (an
+    /// unplugged drive), the nearest folder above it that is there cannot
+    /// be read, or the file is back. Gone is not the same as out of sight.
+    pub held: bool,
+}
+
+/// Whether the missing file at `file`, in the library folder `root`, is
+/// [held back](MissingTrack::held). Whatever cannot be told counts as held.
+fn held_back(root: &Path, file: &Path) -> bool {
+    if !matches!(file.try_exists(), Ok(false)) || !root.is_dir() {
+        return true;
+    }
+    for dir in file.ancestors().skip(1) {
+        match dir.try_exists() {
+            Ok(true) => return std::fs::read_dir(dir).is_err(),
+            Ok(false) if dir != root => {}
+            _ => return true,
+        }
+    }
+    true
+}
+
 /// Whether the file is one that goes beside a song: `<name>.video.webm`,
 /// `<name>.video.mp4` or `<name>.thumb.jpg` (SPEC M18).
 pub fn is_beside(path: &Path) -> bool {
@@ -109,9 +142,14 @@ pub fn is_beside(path: &Path) -> bool {
 }
 
 /// Whether the scanner handles this file, by extension. A video beside a
-/// song is not a song of its own.
+/// song is not a song of its own, and neither is the copy a tag write works
+/// on (`.onsa-<stamp>-<name>`): taken in, it stays behind as a missing twin.
 pub fn is_supported(path: &Path) -> bool {
     owner_stem(path).is_none()
+        && !path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with(".onsa-"))
         && path
             .extension()
             .and_then(|extension| extension.to_str())
@@ -569,14 +607,73 @@ impl Library {
         Ok(paths.into_iter().map(PathBuf::from).collect())
     }
 
-    /// Deletes tracks marked missing, which the user asked for explicitly
-    /// (SPEC §5.2). Returns how many went.
-    pub fn purge_missing(&mut self) -> Result<u64> {
-        let removed = self
-            .conn
-            .execute("DELETE FROM tracks WHERE status = 'missing'", [])?;
+    /// The songs marked missing, by path, each saying whether it may be
+    /// cleared out now.
+    pub fn missing_tracks(&self) -> Result<Vec<MissingTrack>> {
+        let mut statement = self.conn.prepare(
+            "SELECT v.id, v.path, v.title, v.artist, f.path
+             FROM track_view v JOIN folders f ON f.id = v.folder_id
+             WHERE v.status = 'missing'
+             ORDER BY v.path",
+        )?;
+        let rows = statement
+            .query_map([], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                    row.get::<_, Option<String>>(3)?,
+                    row.get::<_, String>(4)?,
+                ))
+            })?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        Ok(rows
+            .into_iter()
+            .map(|(id, path, title, artist, root)| MissingTrack {
+                held: held_back(Path::new(&root), Path::new(&path)),
+                id,
+                path,
+                title,
+                artist,
+            })
+            .collect())
+    }
+
+    /// Takes the given missing songs out of the library, with their
+    /// history, rating, playlist places and marks (SPEC §5.2: only when the
+    /// listener asks). Files are never touched. A song that is not missing,
+    /// or that is [held back](MissingTrack::held), stays: the question is
+    /// asked of the disk again here, not taken from the list on screen.
+    /// Returns how many went.
+    pub fn forget_missing(&mut self, ids: &[i64]) -> Result<u64> {
+        let wanted: HashSet<i64> = ids.iter().copied().collect();
+        let gone: Vec<i64> = self
+            .missing_tracks()?
+            .into_iter()
+            .filter(|track| !track.held && wanted.contains(&track.id))
+            .map(|track| track.id)
+            .collect();
+        let tx = self.conn.transaction()?;
+        for id in &gone {
+            tx.execute(
+                "DELETE FROM tracks WHERE id = ?1 AND status = 'missing'",
+                [id],
+            )?;
+        }
+        tx.commit()?;
         self.remove_orphans()?;
-        Ok(removed as u64)
+        tracing::info!(tracks = gone.len(), "missing songs cleared out");
+        Ok(gone.len() as u64)
+    }
+
+    /// [`Self::forget_missing`] for every missing song that may go.
+    pub fn purge_missing(&mut self) -> Result<u64> {
+        let ids: Vec<i64> = self
+            .missing_tracks()?
+            .iter()
+            .map(|track| track.id)
+            .collect();
+        self.forget_missing(&ids)
     }
 
     fn remove_orphans(&self) -> Result<()> {
@@ -921,6 +1018,15 @@ impl Library {
         mtime: i64,
         size: i64,
     ) -> Result<bool> {
+        // A path that already has its row is a change to that song, not a
+        // move into it: claiming another row here would collide with it.
+        let known: bool = tx
+            .query_row("SELECT 1 FROM tracks WHERE path = ?1", [text], |_| Ok(true))
+            .optional()?
+            .unwrap_or(false);
+        if known {
+            return Ok(false);
+        }
         let mut statement = tx.prepare_cached(
             "SELECT id, path FROM tracks WHERE path != ?3 AND mtime = ?1 AND size = ?2",
         )?;
@@ -1045,6 +1151,21 @@ impl Library {
             // Moved out of the library.
             return self.file_removed(from, report);
         };
+        // Nothing known under the old name: a copy renamed over a song (the
+        // last step of a tag write) is a change to that song, which keeps
+        // its row, its plays and its playlists.
+        let known: bool = self
+            .conn
+            .query_row(
+                "SELECT 1 FROM tracks WHERE path = ?1 OR path LIKE ?2 ESCAPE '\\' LIMIT 1",
+                params![from_text, below(&from_text)],
+                |_| Ok(true),
+            )
+            .optional()?
+            .unwrap_or(false);
+        if !known {
+            return self.file_changed(to, report);
+        }
         let tx = self.conn.transaction()?;
         // A file replaced by the move loses its old row.
         tx.execute("DELETE FROM tracks WHERE path = ?1", [&to_text])?;

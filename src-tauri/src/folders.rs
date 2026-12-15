@@ -6,7 +6,7 @@ use tauri::{AppHandle, Manager, State};
 #[cfg(desktop)]
 use tauri_plugin_dialog::DialogExt;
 
-pub use onsa_core::folders::{DeleteDto, ExclusionDto, KeptDto};
+pub use onsa_core::folders::{DeleteDto, ExclusionDto, KeptDto, MissingDto};
 
 use crate::error::ErrorCode;
 use crate::library::LibraryService;
@@ -28,6 +28,21 @@ pub fn library_move_folder(
     to: String,
 ) -> Result<u64, ErrorCode> {
     core::relocate(&library, &from, &to)
+}
+
+/// The songs whose files are gone.
+#[tauri::command]
+pub fn library_missing(library: State<'_, LibraryService>) -> Result<Vec<MissingDto>, ErrorCode> {
+    core::missing(&library)
+}
+
+/// Takes missing songs out of the library. Files are never touched.
+#[tauri::command]
+pub fn library_forget_missing(
+    library: State<'_, LibraryService>,
+    ids: Vec<i64>,
+) -> Result<u64, ErrorCode> {
+    core::forget_missing(&library, &ids)
 }
 
 /// The subfolders left out of scanning.

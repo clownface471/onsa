@@ -48,6 +48,7 @@
 	import { mix, mixFrom } from '$lib/mix.svelte';
 	import DeleteFile from './DeleteFile.svelte';
 	import Icon from './Icon.svelte';
+	import MissingSongs from './MissingSongs.svelte';
 	import TrackEditor from './TrackEditor.svelte';
 	import VirtualList from './VirtualList.svelte';
 
@@ -314,6 +315,15 @@
 		menu = null;
 		if (!chosen) return;
 		deleting = { id: chosen.id, path: chosen.path };
+	}
+
+	/** The missing song about to be taken out of the library, if any (v1.13.1). */
+	let forgetting = $state<number | null>(null);
+
+	function forgetOne(): void {
+		const chosen = menu;
+		menu = null;
+		if (chosen) forgetting = chosen.id;
 	}
 
 	/** Carrying a row out of the list, onto a playlist in the sidebar. */
@@ -670,11 +680,19 @@
 				</label>
 			</li>
 		{/if}
-		<li>
-			<button type="button" class="caution-item" onclick={() => deleteOne()}
-				>{t('delete.open')}</button
-			>
-		</li>
+		{#if menu.track.status === 'missing'}
+			<li>
+				<button type="button" class="caution-item" onclick={() => forgetOne()}
+					>{t('track.removeFromLibrary')}</button
+				>
+			</li>
+		{:else}
+			<li>
+				<button type="button" class="caution-item" onclick={() => deleteOne()}
+					>{t('delete.open')}</button
+				>
+			</li>
+		{/if}
 		{#if manual.length > 0}
 			<li class="heading label" role="presentation">{t('playlist.addTo')}</li>
 			{#each manual as playlist (playlist.id)}
@@ -690,6 +708,10 @@
 
 {#if editing !== null}
 	<TrackEditor trackId={editing} onclose={() => (editing = null)} />
+{/if}
+
+{#if forgetting !== null}
+	<MissingSongs only={[forgetting]} onclose={() => (forgetting = null)} />
 {/if}
 
 {#if deleting}

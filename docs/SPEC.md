@@ -505,7 +505,7 @@ Fitur khas Onsa: rona spektrum (dan elemen lain yang dipilih tema) bergeser meng
 
 **Pengembangan v1 utuh selesai di v1.10.0** (M19 terakhir). v1.11.0 menambah perbaikan unduhan,
 artis kolaborasi, dan repeat (DECISIONS 2026-12-14); draf v1.10.0 dan v1.10.1 diganti v1.11.0.
-**M20** (video 1440p/4K dan usulan dari Mix YouTube) selesai di v1.12.0. v1.13.0 menambah video layar penuh dan progres unduhan (DECISIONS 2026-12-15). Status: **menunggu uji HP** sungguhan oleh pemilik
+**M20** (video 1440p/4K dan usulan dari Mix YouTube) selesai di v1.12.0. v1.13.0 menambah video layar penuh dan progres unduhan (DECISIONS 2026-12-15); v1.13.1 memperbaiki lagu hilang (DECISIONS 2026-12-15, v1.13.1). Status: **menunggu uji HP** sungguhan oleh pemilik
 proyek (`docs/uji-hp.md`). Lisensi proyek: **ditahan, keputusan pemilik** (§16).
 
 ### Nanti
@@ -533,6 +533,8 @@ Sengaja ditunda; satu baris per hal, belum ada rencana.
 - AV1 untuk video 1440p/4K (kadang 25–30% lebih kecil dari VP9, kadang tidak). Di Linux butuh `gstreamer1.0-plugins-bad` (±140 MB, 59 paket); di Windows jalan.
 - Usulan Mix: URL sumber dari tag disimpan di database, supaya lagu yang namanya diubah (tanpa `[id]`) tidak diusulkan lagi.
 - `.webm` yang hanya berisi audio dianggap video: pengambilan thumbnail gagal dan menulis satu peringatan di log, tanpa akibat lain.
+- Berkas yang dipindah atau diganti nama saat Onsa tertutup: scan ulang penuh tidak mencocokkannya dengan baris lamanya (pemantau mencocokkan, scan penuh tidak), jadi lagu lama jadi hilang dan berkas di tempat baru masuk sebagai lagu baru tanpa riwayat.
+- `tracks.id` tanpa `AUTOINCREMENT`: id lagu yang dihapus bisa dipakai lagi. Jalur yang diketahui sudah dijaga (tanda selera, sinkron HP); mengubahnya butuh membangun ulang tabel `tracks` (DECISIONS v1.13.1).
 
 ---
 

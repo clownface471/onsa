@@ -413,8 +413,24 @@ const id = {
 	'librarySettings.stopUsing': 'Berhenti memakai',
 	'librarySettings.stopTitle': 'Berhenti memakai folder ini?',
 	'librarySettings.stopWhat':
-		'Lagu dari {folder} keluar dari library. Berkasnya di disk tidak disentuh sama sekali.',
+		'Lagu dari {folder} keluar dari library beserta riwayat putar, rating, tempatnya di playlist, lirik yang tersimpan, tanda selera, dan editan tag yang belum ditulis ke berkas. Menambahkan folder ini lagi nanti tidak mengembalikan semua itu. Berkasnya di disk tidak disentuh sama sekali.',
+	'librarySettings.stopMoved': 'Kalau foldernya hanya pindah, pakai "Folder ini pindah…" supaya semuanya ikut.',
 	'librarySettings.stopConfirm': 'Berhenti memakai',
+	'librarySettings.missing': '{n} lagu hilang: berkasnya tidak ditemukan saat scan.',
+	'librarySettings.clearMissing': 'Bersihkan yang hilang…',
+	'missing.title': 'Bersihkan lagu yang hilang',
+	'missing.oneTitle': 'Hapus dari library',
+	'missing.checking': 'Memeriksa berkasnya…',
+	'missing.what': '{n} lagu ini keluar dari library:',
+	'missing.whatGoes':
+		'Riwayat putar, rating, posisinya di playlist, lirik yang tersimpan, dan tanda selera lagu-lagu ini ikut terhapus, dan tidak bisa dikembalikan.',
+	'missing.noFiles': 'Tidak ada berkas musik yang dihapus: berkasnya memang sudah tidak ada di tempat ini.',
+	'missing.held':
+		'{n} lagu tidak ditawarkan karena drive atau foldernya tidak bisa dibaca sekarang. Colokkan lagi drive-nya lalu tekan "Scan ulang".',
+	'missing.none': 'Tidak ada lagu yang hilang.',
+	'missing.confirm': 'Hapus {n} dari library',
+	'missing.done': '{n} lagu dikeluarkan dari library.',
+	'track.removeFromLibrary': 'Hapus dari library…',
 	'librarySettings.moved': 'Folder ini pindah…',
 	'librarySettings.movedDialog': 'Di mana folder ini sekarang?',
 	'librarySettings.movedWhat':
@@ -2006,8 +2022,24 @@ const en: Record<MessageKey, string> = {
 	'librarySettings.stopUsing': 'Stop using',
 	'librarySettings.stopTitle': 'Stop using this folder?',
 	'librarySettings.stopWhat':
-		'The songs from {folder} leave the library. Nothing on disk is touched.',
+		'The songs from {folder} leave the library, with their play history, ratings, places in playlists, saved lyrics, taste marks, and tag edits not yet written to the files. Adding this folder again later does not bring any of that back. Nothing on disk is touched.',
+	'librarySettings.stopMoved': 'If the folder only moved, use "This folder moved…" so everything comes along.',
 	'librarySettings.stopConfirm': 'Stop using',
+	'librarySettings.missing': 'Missing songs: {n}. Their files were not found in the scan.',
+	'librarySettings.clearMissing': 'Clear out missing songs…',
+	'missing.title': 'Clear out missing songs',
+	'missing.oneTitle': 'Remove from library',
+	'missing.checking': 'Checking the files…',
+	'missing.what': 'Leaving the library ({n}):',
+	'missing.whatGoes':
+		'Their play history, ratings, places in playlists, saved lyrics and taste marks go with them, and cannot be brought back.',
+	'missing.noFiles': 'No music file is deleted: the files are already gone from these places.',
+	'missing.held':
+		'Not offered ({n}): their drive or folder cannot be read right now. Plug the drive back in and press "Rescan".',
+	'missing.none': 'No songs are missing.',
+	'missing.confirm': 'Remove {n} from library',
+	'missing.done': 'Taken out of the library: {n}.',
+	'track.removeFromLibrary': 'Remove from library…',
 	'librarySettings.moved': 'This folder moved…',
 	'librarySettings.movedDialog': 'Where is this folder now?',
 	'librarySettings.movedWhat':

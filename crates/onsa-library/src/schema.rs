@@ -20,7 +20,7 @@
 //! numbers (see `docs/DECISIONS.md`).
 
 /// The migrations, in order. Index 0 is version 1.
-pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13];
+pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14];
 
 const V1: &str = r#"
 CREATE TABLE folders (
@@ -418,4 +418,23 @@ CREATE TABLE taste_marks (
     changed_at  INTEGER NOT NULL,
     PRIMARY KEY (kind, subject)
 );
+"#;
+
+/// Version 14 (v1.13.1): a song taken out of the library takes its marks
+/// with it, whichever way it went (letting a folder go, clearing missing
+/// songs, a sync, a file moved over it). Marks name songs by id, without a
+/// foreign key, and an id can be handed out again: a mark left behind
+/// would end up on another song. The ones already left behind go now.
+const V14: &str = r#"
+DELETE FROM taste_marks
+ WHERE kind = 'track' AND CAST(subject AS INTEGER) NOT IN (SELECT id FROM tracks);
+DELETE FROM taste_marks
+ WHERE kind = 'notMood'
+   AND CAST(substr(subject, 1, instr(subject, ':') - 1) AS INTEGER) NOT IN (SELECT id FROM tracks);
+
+CREATE TRIGGER tracks_take_their_marks AFTER DELETE ON tracks BEGIN
+    DELETE FROM taste_marks
+     WHERE (kind = 'track' AND subject = CAST(old.id AS TEXT))
+        OR (kind = 'notMood' AND subject LIKE old.id || ':%');
+END;
 "#;

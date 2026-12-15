@@ -29,6 +29,8 @@
 		margin: 0;
 		font-size: 13px;
 		color: var(--onsa-text-primary);
+		/* A folder's whole path can be in the sentence; it wraps, not scrolls. */
+		overflow-wrap: anywhere;
 	}
 
 	.btn.caution {

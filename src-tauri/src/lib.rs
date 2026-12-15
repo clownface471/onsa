@@ -105,6 +105,8 @@ pub fn run() -> Result<()> {
             folders::library_remove_folder,
             folders::library_move_folder,
             folders::library_exclusions,
+            folders::library_missing,
+            folders::library_forget_missing,
             folders::library_exclude,
             folders::library_include,
             #[cfg(desktop)]

@@ -634,9 +634,13 @@ impl Library {
         Ok(())
     }
 
-    /// Adds a phone's statistics. A batch already added is not added again,
-    /// and a song whose id now belongs to another path (`paths`, from the
-    /// current manifest) is passed over.
+    /// Adds a phone's statistics. A batch already added is not added again.
+    /// The phone names songs by the ids the laptop gave at the last sync,
+    /// and an id can belong to another song since (a folder let go of and
+    /// added again), so every song is found by the path the phone has for
+    /// it (`paths`, from the current manifest), and its plays, skips and
+    /// marks go to the id at that path. A song the phone gives no path for
+    /// is passed over.
     pub fn sync_apply_stats(
         &mut self,
         device: &str,
@@ -655,8 +659,25 @@ impl Library {
         if last.as_deref() == Some(batch.batch.as_str()) {
             return Ok(());
         }
+        let by_path: HashMap<&str, i64> = paths
+            .iter()
+            .map(|(id, path)| (path.as_str(), *id))
+            .collect();
+        let current: HashMap<i64, i64> = batch
+            .tracks
+            .iter()
+            .filter_map(|delta| Some((delta.id, *by_path.get(delta.path.as_str())?)))
+            .collect();
         for delta in &batch.tracks {
-            if paths.get(&delta.id) != Some(&delta.path) {
+            let Some(&id) = current.get(&delta.id) else {
+                continue;
+            };
+            let delta = StatsDelta {
+                id,
+                ..delta.clone()
+            };
+            if delta.plays == 0 && delta.skips == 0 && delta.rating_at.is_none() {
+                // Sent only for its path.
                 continue;
             }
             tx.execute(
@@ -680,7 +701,7 @@ impl Library {
                 )?;
             }
         }
-        let known = |id: i64| paths.contains_key(&id).then_some(id);
+        let known = |id: i64| current.get(&id).copied();
         import_history(&tx, &batch.history, device, &known)?;
         import_marks(&tx, &batch.marks, &known)?;
         tx.execute(
@@ -707,11 +728,15 @@ impl Library {
         let tx = self.conn.transaction()?;
         let tracks = {
             let mut statement = tx.prepare(
-                "SELECT f.remote_id, f.rel_path, s.play_count - f.plays_base,
-                        s.skip_count - f.skips_base, s.last_played, s.rating, s.rating_at
+                // Every song from the laptop, played or not: its path is how
+                // the laptop finds it when the id has gone to another song.
+                "SELECT f.remote_id, f.rel_path,
+                        COALESCE(s.play_count, 0) - f.plays_base,
+                        COALESCE(s.skip_count, 0) - f.skips_base,
+                        s.last_played, COALESCE(s.rating, 0), s.rating_at
                  FROM sync_files f
                  JOIN tracks t ON t.path = f.local_path
-                 JOIN stats s ON s.track_id = t.id
+                 LEFT JOIN stats s ON s.track_id = t.id
                  WHERE f.remote_id IS NOT NULL",
             )?;
             let rows = statement

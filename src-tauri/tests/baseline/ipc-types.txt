@@ -1,4 +1,4 @@
-// Every type serde reads or writes (206), reduced to what decides its JSON.
+// Every type serde reads or writes (207), reduced to what decides its JSON.
 // RENCANA-INTI I0.
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum MarkKindDto{Track,Artist,NotMood,MoodName}
 #[derive(Deserialize)]#[serde(rename_all="camelCase")]enum QueuePlace{Next,End}
@@ -134,6 +134,7 @@
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct MatchStateDto{#[serde(flatten)]progress:Progress,found:Vec<TrackMatch>,online:bool,key:bool,fingerprinter:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct MetadataDto{online:bool,acoustid:KeyStatus,keep_full_covers:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct Meter{peak_db:[f32;2],clip:bool,limiting:bool,bands:Vec<u8>,peaks:Vec<u8>,centroid_hz:f32}
+#[derive(Serialize)]#[serde(rename_all="camelCase")]struct MissingDto{id:i64,path:String,title:Option<String>,artist:Option<String>,held:bool}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct MixDto{on:bool,paused_until:Option<i64>,searching:bool,groups:Vec<MixGroup>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct MixEntry{id:String,url:String,title:String,channel:Option<String>,seconds:Option<f64>}
 #[derive(Serialize)]#[serde(rename_all="camelCase")]struct MixGroup{seed_id:i64,seed:String,entries:Vec<MixEntry>}

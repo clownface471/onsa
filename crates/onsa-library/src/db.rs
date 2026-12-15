@@ -31,6 +31,7 @@ impl Library {
         let mut conn = Connection::open(db_path)?;
         // Readers (the interface) and the scanner work side by side.
         conn.pragma_update(None, "journal_mode", "WAL")?;
+        back_up_before_migrating(&conn, db_path)?;
         Self::with_connection(&mut conn, cache_dir)?;
         Ok(Self {
             conn,
@@ -137,6 +138,30 @@ fn schema_version(conn: &Connection) -> Result<u32> {
     Ok(conn.pragma_query_value(None, "user_version", |row| row.get(0))?)
 }
 
+/// Copies a library that is about to be migrated to
+/// `<name>-v<version>.backup.db` beside it, so a migration that goes wrong
+/// costs nothing. A new database has nothing to keep. No migration runs
+/// without its copy: a failed copy stops the opening.
+fn back_up_before_migrating(conn: &Connection, db_path: &Path) -> Result<()> {
+    let found = schema_version(conn)?;
+    if found == 0 || found >= MIGRATIONS.len() as u32 {
+        return Ok(());
+    }
+    let stem = db_path
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "library".into());
+    let backup = db_path.with_file_name(format!("{stem}-v{found}.backup.db"));
+    // VACUUM INTO refuses to write over a file.
+    let _ = std::fs::remove_file(&backup);
+    let text = backup
+        .to_str()
+        .ok_or_else(|| Error::Invalid(format!("{backup:?} is not valid Unicode")))?;
+    conn.execute("VACUUM INTO ?1", [text])?;
+    tracing::info!(backup = %backup.display(), "library backed up before migrating");
+    Ok(())
+}
+
 /// Applies the migrations the database has not seen yet, each in its own
 /// transaction. Returns the resulting version.
 pub(crate) fn migrate(conn: &mut Connection) -> Result<u32> {
@@ -185,6 +210,69 @@ mod tests {
         let library = Library::open(&db, &dir).unwrap();
         assert_eq!(library.schema_version().unwrap(), MIGRATIONS.len() as u32);
         drop(library);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_library_is_copied_before_it_is_migrated() {
+        let dir = temp_dir("backup");
+        let db = dir.join("library.db");
+        drop(Library::open(&db, &dir).unwrap());
+        let older = MIGRATIONS.len() as u32 - 1;
+        let conn = Connection::open(&db).unwrap();
+        conn.execute_batch("DROP TRIGGER tracks_take_their_marks")
+            .unwrap();
+        conn.pragma_update(None, "user_version", older).unwrap();
+        conn.execute("INSERT INTO settings (key, value) VALUES ('kept', '1')", [])
+            .unwrap();
+        // Marks whose songs went before marks went with them.
+        conn.execute_batch(
+            "INSERT INTO taste_marks (kind, subject, value, active, changed_at) VALUES
+                 ('track', '999', NULL, 1, 1),
+                 ('notMood', '999:calm', NULL, 1, 1),
+                 ('artist', 'rian', NULL, 1, 1)",
+        )
+        .unwrap();
+        drop(conn);
+
+        let library = Library::open(&db, &dir).unwrap();
+        let left: Vec<String> = library
+            .taste_marks()
+            .unwrap()
+            .into_iter()
+            .map(|mark| mark.subject)
+            .collect();
+        assert_eq!(left, ["rian"], "the marks left behind are gone");
+        drop(library);
+
+        let backup = dir.join(format!("library-v{older}.backup.db"));
+        let copy = Connection::open(&backup).expect("the copy is there");
+        let version: u32 = copy
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, older, "the copy is the library from before");
+        let kept: String = copy
+            .query_row("SELECT value FROM settings WHERE key = 'kept'", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(kept, "1");
+        drop(copy);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_up_to_date_library_is_not_copied() {
+        let dir = temp_dir("no backup");
+        let db = dir.join("library.db");
+        drop(Library::open(&db, &dir).unwrap());
+        drop(Library::open(&db, &dir).unwrap());
+        let copies = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .filter(|entry| entry.file_name().to_string_lossy().contains("backup"))
+            .count();
+        assert_eq!(copies, 0);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

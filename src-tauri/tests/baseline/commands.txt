@@ -1,4 +1,4 @@
-// Commands the interface may call (183 registered in lib.rs), with the
+// Commands the interface may call (185 registered in lib.rs), with the
 // arguments it sends and what they answer. Arguments Tauri fills in
 // itself (State, AppHandle, Window) are left out. RENCANA-INTI I0.
 acoustid_test()->Result<KeyTest,ErrorCode>
@@ -42,11 +42,13 @@ library_exclusions()->Result<Vec<ExclusionDto>,ErrorCode>
 library_folder_count()->Result<u64,ErrorCode>
 library_folder_tracks(path:String)->Result<Vec<TrackDto>,ErrorCode>
 library_folders()->Result<Vec<LibraryFolderDto>,ErrorCode>
+library_forget_missing(ids:Vec<i64>)->Result<u64,ErrorCode>
 library_genre_count()->Result<u64,ErrorCode>
 library_genre_tracks(name:String)->Result<Vec<TrackDto>,ErrorCode>
 library_genres(offset:usize, limit:usize)->Result<Vec<NameCountDto>,ErrorCode>
 library_include(path:String)->Result<bool,ErrorCode>
 library_joined_artists()->Result<Vec<String>,ErrorCode>
+library_missing()->Result<Vec<MissingDto>,ErrorCode>
 library_move_folder(from:String, to:String)->Result<u64,ErrorCode>
 library_remove_folder(path:String)->Result<bool,ErrorCode>
 library_rescan()->Result<(),ErrorCode>
