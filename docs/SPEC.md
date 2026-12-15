@@ -536,6 +536,7 @@ Sengaja ditunda; satu baris per hal, belum ada rencana.
 - `tracks.id` tanpa `AUTOINCREMENT`: id lagu yang dihapus bisa dipakai lagi. Jalur yang diketahui sudah dijaga (tanda selera, sinkron HP); mengubahnya butuh membangun ulang tabel `tracks` (DECISIONS v1.13.1).
 - Lirik: sorot per kata (karaoke), dari subtitle yang warnanya bergeser per kata atau LRC bertanda waktu per kata. v1.13.1 hanya menggabungkan baris kembarnya.
 - Lirik: posisi U+200B di dalam baris karaoke YouTube menandai sampai mana lagu sudah dinyanyikan, jadi bisa dipakai untuk sorot per suku kata. Datanya ada di contoh ALiCE&u dan Sing Out (Ayunda Risu), hampir tidak ada di MIR//or. v1.13.1 membuang tanda itu saat menggabungkan baris.
+- Lirik: konversi subtitle unduhan baru (sejak v1.13.1) membuang U+200B, jadi data waktu per suku kata dari karaoke YouTube ikut hilang di berkas `.lrc` baru. Kalau sorot per suku kata dibuat, waktunya perlu disimpan terpisah (misalnya tanda waktu per kata di LRC atau berkas tersendiri) sebelum tanda itu dibuang.
 
 ---
 
