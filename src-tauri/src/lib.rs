@@ -248,7 +248,9 @@ pub fn run() -> Result<()> {
             downloads::download_set_at_once,
             #[cfg(desktop)]
             downloads::download_set_contents,
+            #[cfg(desktop)]
             downloads::download_set_alike,
+            #[cfg(desktop)]
             downloads::download_judge,
             #[cfg(desktop)]
             downloads::download_choose_folder,
