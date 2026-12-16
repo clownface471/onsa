@@ -3689,3 +3689,8 @@ Rencana di SPEC ("Rencana v1.14.0"); keputusan rinci di DECISIONS 2026-12-15 · 
   belum di-Rescan (path dibetulkan, riwayat dan playlist tetap), sudah di-Rescan (jumlah putar,
   riwayat, rating, playlist, editan tag, lirik, tanda selera tidak hilang; aman dibuka dua kali),
   dan berkas lain dengan tag sama yang tidak boleh digabung.
+- **Terbit 2026-12-16** sebagai v1.14.0 (Latest), dari build rilis CI 49744986577 atas `c97ff28`.
+  Tag `v1.14.0` di `c97ff28`. CI pertama gagal di job Android karena dua command baru belum
+  bertanda `cfg(desktop)`; diperbaiki di `c97ff28` sebelum build rilis. Ketujuh berkas diunduh ulang
+  dari halaman rilis dan cocok dengan sha256-nya. Build yang dipicu tag melewati semua job.
+  Catatan rilis memuat perubahan sejak v1.13.1. Installer lokal dihapus.
