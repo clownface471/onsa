@@ -8,6 +8,7 @@ pub mod inspection;
 pub mod media;
 pub mod mix;
 pub mod open;
+pub mod origins;
 pub mod programs;
 pub mod sources;
 pub mod thumbs;

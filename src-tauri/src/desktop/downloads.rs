@@ -480,6 +480,9 @@ pub struct QueueDto {
     pub video_height: u16,
     /// What goes into and beside a download.
     pub contents: ContentsDto,
+    /// Whether songs with a title like one offered are pointed out
+    /// (v1.14.0).
+    pub alike_titles: bool,
 }
 
 /// What goes into and beside a download, as the window sets it.
@@ -872,7 +875,60 @@ pub fn download_queue(app: AppHandle) -> Result<QueueDto, ErrorCode> {
         at_once: u8::try_from(stored.at_once()).unwrap_or(2),
         video_height: allowed_height(Some(stored.video_height)),
         contents: ContentsDto::from(&stored),
+        alike_titles: stored.alike_titles,
     })
+}
+
+/// Turns on or off pointing out songs with a title like one offered.
+#[tauri::command]
+pub fn download_set_alike(app: AppHandle, on: bool) -> Result<QueueDto, ErrorCode> {
+    change_prefs(&app, |prefs| prefs.alike_titles = on)?;
+    download_queue(app)
+}
+
+/// What the library says of one thing a playlist offers (v1.14.0).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum VerdictDto {
+    /// Not in the library.
+    New,
+    /// There already, from the same video: not fetched unless asked.
+    Have { track: i64 },
+    /// From the same video as a song whose file is missing: fetching it
+    /// gives that song its row back.
+    Back { track: i64 },
+    /// Perhaps the same: a song with a title like it and nearly as long.
+    Maybe { track: i64, label: String },
+}
+
+/// Says, for each thing offered, whether the library has it. Only the
+/// library is asked: no file is read and no folder is looked through.
+#[tauri::command]
+pub fn download_judge(
+    app: AppHandle,
+    entries: Vec<ytdlp::Entry>,
+) -> Result<Vec<VerdictDto>, ErrorCode> {
+    let alike = prefs(&app).alike_titles;
+    let offered: Vec<onsa_library::Offered> = entries
+        .into_iter()
+        .map(|entry| onsa_library::Offered {
+            id: entry.id,
+            url: entry.url,
+            title: entry.title,
+            seconds: entry.seconds,
+        })
+        .collect();
+    let library = app.state::<crate::library::LibraryService>();
+    let verdicts = library.read(|library| library.judge_offered(&offered, alike))?;
+    Ok(verdicts
+        .into_iter()
+        .map(|verdict| match verdict {
+            onsa_library::Verdict::New => VerdictDto::New,
+            onsa_library::Verdict::Have { track } => VerdictDto::Have { track },
+            onsa_library::Verdict::Back { track } => VerdictDto::Back { track },
+            onsa_library::Verdict::Maybe { track, label } => VerdictDto::Maybe { track, label },
+        })
+        .collect())
 }
 
 /// Sets how many downloads run at once (SPEC §7.3).

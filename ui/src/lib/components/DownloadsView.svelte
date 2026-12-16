@@ -21,7 +21,10 @@
 		downloadResume,
 		downloadSetAtOnce,
 		downloadSetContents,
+		downloadSetAlike,
+		downloadJudge,
 		type DownloadContents,
+		type DownloadVerdict,
 		downloadStart,
 		downloadStop,
 		EVENTS,
@@ -77,6 +80,8 @@
 	 */
 	let installTrouble = $state<{ key: string; code: string; said: string | null } | null>(null);
 	let picked = $state<Record<string, boolean>>({});
+	/** What the library says of each thing offered, by URL (v1.14.0). */
+	let verdicts = $state<Record<string, DownloadVerdict>>({});
 	let format = $state<DownloadFormat>('original');
 	/** The video too, beside the song (SPEC M18). Audio alone by default. */
 	let withVideo = $state(false);
@@ -117,8 +122,20 @@
 		urlTrouble = null;
 		try {
 			const found = await downloadProbe(url.trim());
+			// What the library has is asked before anything is ticked, so a
+			// song already there is never started by a quick click.
+			const said = await downloadJudge(found.entries).catch(() => [] as DownloadVerdict[]);
+			verdicts = Object.fromEntries(
+				found.entries.map((one, index) => [one.url, said[index] ?? { kind: 'new' }])
+			);
 			probe = found;
-			picked = Object.fromEntries(found.entries.map((one) => [one.url, true]));
+			// Already there, or perhaps: left unticked for the listener to choose.
+			picked = Object.fromEntries(
+				found.entries.map((one) => [
+					one.url,
+					verdicts[one.url].kind === 'new' || verdicts[one.url].kind === 'back'
+				])
+			);
 		} catch (error) {
 			urlTrouble = urlTroubleOf(error) ?? { code: 'other', said: null };
 		} finally {
@@ -129,6 +146,38 @@
 	const chosen = $derived(
 		(probe?.entries ?? []).filter((one) => picked[one.url] ?? true)
 	);
+
+	/** "N new, N had, N perhaps", counted before anything starts. */
+	const tally = $derived.by(() => {
+		const count = { fresh: 0, have: 0, maybe: 0 };
+		for (const one of probe?.entries ?? []) {
+			const kind = verdicts[one.url]?.kind ?? 'new';
+			if (kind === 'have') count.have += 1;
+			else if (kind === 'maybe') count.maybe += 1;
+			else count.fresh += 1;
+		}
+		return count;
+	});
+
+	/** Ticks everything offered, whatever the library has. */
+	function takeAll(): void {
+		picked = Object.fromEntries((probe?.entries ?? []).map((one) => [one.url, true]));
+	}
+
+	/** Turns pointing out alike titles on or off; remembered. */
+	async function setAlike(on: boolean): Promise<void> {
+		try {
+			queue = await downloadSetAlike(on);
+			if (probe) {
+				const said = await downloadJudge(probe.entries);
+				verdicts = Object.fromEntries(
+					probe.entries.map((one, index) => [one.url, said[index] ?? { kind: 'new' }])
+				);
+			}
+		} catch (error) {
+			failure = failureKey(error);
+		}
+	}
 
 	/** Chooses where finished downloads go, or goes back to the default. */
 	async function chooseFolder(back: boolean): Promise<void> {
@@ -522,6 +571,17 @@
 			<p class="muted note">{t('contents.what')}</p>
 		</details>
 	{/if}
+	{#if queue}
+		<label class="row">
+			<input
+				type="checkbox"
+				checked={queue.alikeTitles}
+				onchange={(event) => setAlike(event.currentTarget.checked)}
+			/>
+			<span>{t('downloads.alikeTitles')}</span>
+			<span class="muted note">{t('downloads.alikeNote')}</span>
+		</label>
+	{/if}
 {/snippet}
 
 <div class="downloads">
@@ -845,9 +905,33 @@
 							</label>
 							<span class="numeric muted">{clock(entry.seconds)}</span>
 							<span class="muted ellipsis by">{entry.uploader ?? ''}</span>
+							{#if verdicts[entry.url]?.kind === 'have'}
+								<span class="verdict have">{t('downloads.have')}</span>
+							{:else if verdicts[entry.url]?.kind === 'back'}
+								<span class="verdict">{t('downloads.back')}</span>
+							{:else if verdicts[entry.url]?.kind === 'maybe'}
+								{@const maybe = verdicts[entry.url] as { label: string }}
+								<span class="verdict maybe ellipsis" title={maybe.label}>
+									{t('downloads.maybe', { label: maybe.label })}
+								</span>
+							{/if}
 						</li>
 					{/each}
 				</ul>
+
+				<div class="row tally">
+					<span class="numeric">
+						{t('downloads.tally', { fresh: tally.fresh, have: tally.have, maybe: tally.maybe })}
+					</span>
+					{#if tally.have + tally.maybe > 0}
+						<button
+							type="button"
+							class="btn"
+							disabled={chosen.length === probe.entries.length}
+							onclick={takeAll}>{t('downloads.takeAll')}</button
+						>
+					{/if}
+				</div>
 
 				{@render choices(chosen.length, startPicked)}
 			{/if}
@@ -1182,6 +1266,28 @@
 
 	.item.failed {
 		outline: var(--onsa-hairline) solid var(--onsa-role-clip);
+	}
+
+	/* What the library already has, on its own line under the entry. */
+	.verdict {
+		grid-column: 1 / -1;
+		padding-left: 22px;
+		color: var(--onsa-role-label);
+		font-size: 11.5px;
+	}
+
+	.verdict.have {
+		color: var(--onsa-role-active);
+	}
+
+	.verdict.maybe {
+		color: var(--onsa-role-caution);
+	}
+
+	.tally {
+		align-items: center;
+		gap: 10px;
+		font-size: 12px;
 	}
 
 	.take {

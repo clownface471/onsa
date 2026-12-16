@@ -954,6 +954,8 @@ export const binariesUseSystem = (allowed: boolean) =>
 /** One thing at a URL, as yt-dlp reports it without fetching anything. */
 export interface DownloadEntry {
 	url: string;
+	/** The site's id, which says whether the library has it already. */
+	id: string | null;
 	title: string;
 	seconds: number | null;
 	uploader: string | null;
@@ -1038,6 +1040,8 @@ export interface DownloadQueue {
 	videoHeight: VideoHeight;
 	/** What goes into and beside a download. */
 	contents: DownloadContents;
+	/** Whether songs with a title like one offered are pointed out. */
+	alikeTitles: boolean;
 }
 
 /** What goes into and beside a download; the tags themselves always come. */
@@ -1050,6 +1054,24 @@ export interface DownloadContents {
 
 export const downloadSetContents = (contents: DownloadContents) =>
 	call<DownloadQueue>('download_set_contents', { contents });
+
+export const downloadSetAlike = (on: boolean) =>
+	call<DownloadQueue>('download_set_alike', { on });
+
+/**
+ * What the library says of one thing offered (v1.14.0): `have` is there
+ * already; `back` is a missing song this would bring back on its old row;
+ * `maybe` is a song with a title like it and nearly as long.
+ */
+export type DownloadVerdict =
+	| { kind: 'new' }
+	| { kind: 'have'; track: number }
+	| { kind: 'back'; track: number }
+	| { kind: 'maybe'; track: number; label: string };
+
+/** Asks the library alone, without reading any file. */
+export const downloadJudge = (entries: DownloadEntry[]) =>
+	call<DownloadVerdict[]>('download_judge', { entries });
 
 /** What Onsa asks yt-dlp for (SPEC section 7.2). */
 export type DownloadFormat = 'original' | 'mp3' | 'flac';

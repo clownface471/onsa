@@ -93,11 +93,14 @@ fn video_sizes(formats: &[serde_json::Value]) -> Vec<VideoSize> {
 }
 
 /// One thing at a URL.
-#[derive(Debug, Clone, Default, Serialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Entry {
     /// The URL of this one item, which is what gets downloaded.
     pub url: String,
+    /// The site's id for it, which says whether the library has it already
+    /// (v1.14.0).
+    pub id: Option<String>,
     /// What it is called.
     pub title: String,
     /// How long it is, in seconds, when that is known.
@@ -247,6 +250,7 @@ fn read_probe(printed: &str, asked: &str) -> Option<Probe> {
             playlist: false,
             entries: vec![Entry {
                 url: text(answer.get("webpage_url")).unwrap_or_else(|| asked.to_string()),
+                id: text(answer.get("id")),
                 title,
                 seconds: answer.get("duration").and_then(serde_json::Value::as_f64),
                 uploader: text(answer.get("uploader")),
@@ -269,6 +273,7 @@ fn read_probe(printed: &str, asked: &str) -> Option<Probe> {
         };
         items.push(Entry {
             url,
+            id: text(entry.get("id")),
             title: text(entry.get("title")).unwrap_or_else(|| "?".to_string()),
             seconds: entry.get("duration").and_then(serde_json::Value::as_f64),
             uploader: text(entry.get("uploader")),

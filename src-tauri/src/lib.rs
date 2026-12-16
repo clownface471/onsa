@@ -248,6 +248,8 @@ pub fn run() -> Result<()> {
             downloads::download_set_at_once,
             #[cfg(desktop)]
             downloads::download_set_contents,
+            downloads::download_set_alike,
+            downloads::download_judge,
             #[cfg(desktop)]
             downloads::download_choose_folder,
             #[cfg(desktop)]
@@ -488,6 +490,10 @@ fn setup(app: &mut tauri::App) -> Result<()> {
     // Thumbnails for videos that came without one (SPEC M18).
     #[cfg(desktop)]
     desktop::thumbs::start(app.handle());
+    // Where downloaded songs came from, once for the songs already there
+    // (v1.14.0).
+    #[cfg(desktop)]
+    desktop::origins::start(app.handle());
     // Phones sync from the laptop only when the listener turned it on (A4).
     #[cfg(desktop)]
     sync::restore(app.handle());

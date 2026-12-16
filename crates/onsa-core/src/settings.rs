@@ -455,6 +455,10 @@ pub struct DownloadPrefs {
     pub cover: bool,
     /// The uploader's captions as a `.lrc`.
     pub subtitles: bool,
+    /// Whether a song with a title like one offered and nearly the same
+    /// length is pointed out as perhaps the same (v1.14.0). On unless the
+    /// listener turned it off.
+    pub alike_titles: bool,
 }
 
 impl DownloadPrefs {
@@ -483,6 +487,7 @@ impl Default for DownloadPrefs {
             thumbnail: true,
             cover: true,
             subtitles: true,
+            alike_titles: true,
         }
     }
 }
