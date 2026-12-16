@@ -500,15 +500,19 @@ fn upsert(
     cover_id: Option<i64>,
     status: &str,
 ) -> Result<()> {
+    let source_id = crate::downloads::video_id_in_name(path);
+    if let Some(source) = source_id {
+        claim_by_source(tx, folder_id, path, source)?;
+    }
     tx.prepare_cached(
         "INSERT INTO tracks (
              path, folder_id, mtime, size, duration_ms, codec, sample_rate, bit_depth,
              channels, bitrate, title, artist, album, album_artist, track_number,
              track_total, disc_number, disc_total, year, genre, composer,
              rg_track_gain, rg_track_peak, rg_album_gain, rg_album_peak,
-             album_id, cover_id, status, added_at)
+             album_id, cover_id, status, added_at, source_id)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                 ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29)
+                 ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30)
          ON CONFLICT(path) DO UPDATE SET
              folder_id = excluded.folder_id, mtime = excluded.mtime, size = excluded.size,
              duration_ms = excluded.duration_ms, codec = excluded.codec,
@@ -521,7 +525,8 @@ fn upsert(
              composer = excluded.composer, rg_track_gain = excluded.rg_track_gain,
              rg_track_peak = excluded.rg_track_peak, rg_album_gain = excluded.rg_album_gain,
              rg_album_peak = excluded.rg_album_peak, album_id = excluded.album_id,
-             cover_id = excluded.cover_id, status = excluded.status",
+             cover_id = excluded.cover_id, status = excluded.status,
+             source_id = COALESCE(excluded.source_id, tracks.source_id)",
     )?
     .execute(params![
         path,
@@ -552,8 +557,44 @@ fn upsert(
         album_id,
         cover_id,
         status,
-        now_ms()
+        now_ms(),
+        source_id
     ])?;
+    Ok(())
+}
+
+/// Gives a file that came from `source` the row of the song it is again: a
+/// song whose file is gone (missing, or no longer on disk) and that came
+/// from the same video. Its play history, ratings and playlist places come
+/// with it, as when the listener downloads a missing song once more.
+///
+/// A file that already has its row at `path` is left alone, and so is a song
+/// whose own file is still there: two copies of one video are two songs.
+fn claim_by_source(tx: &Transaction<'_>, folder_id: i64, path: &str, source: &str) -> Result<()> {
+    let here: Option<i64> = tx
+        .query_row("SELECT id FROM tracks WHERE path = ?1", [path], |row| {
+            row.get(0)
+        })
+        .optional()?;
+    if here.is_some() {
+        return Ok(());
+    }
+    let candidates: Vec<(i64, String, String)> = tx
+        .prepare_cached(
+            "SELECT id, path, status FROM tracks WHERE source_id = ?1 ORDER BY status = 'missing' DESC, id",
+        )?
+        .query_map([source], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+        .collect::<std::result::Result<_, _>>()?;
+    let gone = candidates
+        .into_iter()
+        .find(|(_, old, status)| status == "missing" || !Path::new(old).exists());
+    if let Some((id, old, _)) = gone {
+        tx.execute(
+            "UPDATE tracks SET path = ?2, folder_id = ?3, status = 'ok' WHERE id = ?1",
+            params![id, path, folder_id],
+        )?;
+        tracing::info!(track = id, from = %old, to = %path, "a song fetched again keeps its row");
+    }
     Ok(())
 }
 

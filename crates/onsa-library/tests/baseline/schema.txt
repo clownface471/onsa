@@ -1,5 +1,5 @@
 // The database a new library is created with. RENCANA-INTI I0.
-user_version 14
+user_version 15
 index edit_steps_batch on edit_steps: CREATE INDEX edit_steps_batch ON edit_steps(batch_id, position)
 index folder_exclusions_folder on folder_exclusions: CREATE INDEX folder_exclusions_folder ON folder_exclusions(folder_id)
 index lyrics_batch_todo on lyrics_batch: CREATE INDEX lyrics_batch_todo ON lyrics_batch(seq) WHERE kind IS NULL
@@ -9,6 +9,7 @@ index plays_track on plays: CREATE INDEX plays_track ON plays(track_id)
 index skips_from on skips: CREATE UNIQUE INDEX skips_from ON skips(track_id, at, origin) WHERE origin IS NOT NULL
 index skips_track on skips: CREATE INDEX skips_track ON skips(track_id)
 index tracks_album on tracks: CREATE INDEX tracks_album ON tracks(album_id)
+index tracks_by_source on tracks: CREATE INDEX tracks_by_source ON tracks(source_id) WHERE source_id IS NOT NULL
 index tracks_folder on tracks: CREATE INDEX tracks_folder ON tracks(folder_id)
 index tracks_status on tracks: CREATE INDEX tracks_status ON tracks(status)
 table albums on albums: CREATE TABLE albums ( id INTEGER PRIMARY KEY, title TEXT NOT NULL, album_artist TEXT NOT NULL, year INTEGER, cover_id INTEGER REFERENCES covers(id) ON DELETE SET NULL, UNIQUE (title, album_artist) )
@@ -33,7 +34,7 @@ table sync_devices on sync_devices: CREATE TABLE sync_devices ( id TEXT PRIMARY 
 table sync_files on sync_files: CREATE TABLE sync_files ( rel_path TEXT PRIMARY KEY, -- below the sync folder, '/' between parts local_path TEXT NOT NULL, -- where it is on the phone size INTEGER NOT NULL, -- as the laptop had it mtime INTEGER NOT NULL, remote_id INTEGER UNIQUE, -- the track's id on the laptop; NULL for a cover image or .lrc plays_base INTEGER NOT NULL DEFAULT 0, -- the play count the laptop already knows about skips_base INTEGER NOT NULL DEFAULT 0 )
 table sync_playlists on sync_playlists: CREATE TABLE sync_playlists ( remote_id INTEGER PRIMARY KEY, playlist_id INTEGER NOT NULL UNIQUE REFERENCES playlists(id) ON DELETE CASCADE )
 table taste_marks on taste_marks: CREATE TABLE taste_marks ( kind TEXT NOT NULL CHECK (kind IN ('track', 'artist', 'notMood', 'moodName')), subject TEXT NOT NULL, -- a track id, an artist folded to lower case, -- '<track id>:<mood>', or a mood value TEXT, -- a mood's name active INTEGER NOT NULL, changed_at INTEGER NOT NULL, PRIMARY KEY (kind, subject) )
-table tracks on tracks: CREATE TABLE tracks ( id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE, mtime INTEGER NOT NULL, -- milliseconds since the Unix epoch size INTEGER NOT NULL, duration_ms INTEGER, codec TEXT, sample_rate INTEGER, bit_depth INTEGER, channels INTEGER, bitrate INTEGER, -- kbit/s title TEXT, artist TEXT, album TEXT, album_artist TEXT, track_number INTEGER, track_total INTEGER, disc_number INTEGER, disc_total INTEGER, year INTEGER, genre TEXT, composer TEXT, rg_track_gain REAL, rg_track_peak REAL, rg_album_gain REAL, rg_album_peak REAL, album_id INTEGER REFERENCES albums(id) ON DELETE SET NULL, cover_id INTEGER REFERENCES covers(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'ok' CHECK (status IN ('ok', 'missing', 'failed')), added_at INTEGER NOT NULL , video TEXT, thumb_id INTEGER REFERENCES covers(id) ON DELETE SET NULL)
+table tracks on tracks: CREATE TABLE tracks ( id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE, mtime INTEGER NOT NULL, -- milliseconds since the Unix epoch size INTEGER NOT NULL, duration_ms INTEGER, codec TEXT, sample_rate INTEGER, bit_depth INTEGER, channels INTEGER, bitrate INTEGER, -- kbit/s title TEXT, artist TEXT, album TEXT, album_artist TEXT, track_number INTEGER, track_total INTEGER, disc_number INTEGER, disc_total INTEGER, year INTEGER, genre TEXT, composer TEXT, rg_track_gain REAL, rg_track_peak REAL, rg_album_gain REAL, rg_album_peak REAL, album_id INTEGER REFERENCES albums(id) ON DELETE SET NULL, cover_id INTEGER REFERENCES covers(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'ok' CHECK (status IN ('ok', 'missing', 'failed')), added_at INTEGER NOT NULL , video TEXT, thumb_id INTEGER REFERENCES covers(id) ON DELETE SET NULL, source_id TEXT)
 table tracks_fts on tracks_fts: CREATE VIRTUAL TABLE tracks_fts USING fts5( title, artist, album, album_artist, genre, tokenize = 'unicode61 remove_diacritics 2' )
 table tracks_fts_config on tracks_fts_config: CREATE TABLE 'tracks_fts_config'(k PRIMARY KEY, v) WITHOUT ROWID
 table tracks_fts_content on tracks_fts_content: CREATE TABLE 'tracks_fts_content'(id INTEGER PRIMARY KEY, c0, c1, c2, c3, c4)

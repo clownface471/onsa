@@ -20,7 +20,9 @@
 //! numbers (see `docs/DECISIONS.md`).
 
 /// The migrations, in order. Index 0 is version 1.
-pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14];
+pub const MIGRATIONS: &[&str] = &[
+    V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15,
+];
 
 const V1: &str = r#"
 CREATE TABLE folders (
@@ -437,4 +439,14 @@ CREATE TRIGGER tracks_take_their_marks AFTER DELETE ON tracks BEGIN
      WHERE (kind = 'track' AND subject = CAST(old.id AS TEXT))
         OR (kind = 'notMood' AND subject LIKE old.id || ':%');
 END;
+"#;
+
+/// v1.14.0: where a downloaded song came from, as the site's id, so a song
+/// already there is not fetched again and a missing one fetched again keeps
+/// its row. It is filled from the file name as songs are read, and for songs
+/// already in the library by [`crate::Library::fill_source_ids`], which
+/// remembers how far it got (`settings`, key `source_ids.checked`).
+const V15: &str = r#"
+ALTER TABLE tracks ADD COLUMN source_id TEXT;
+CREATE INDEX tracks_by_source ON tracks(source_id) WHERE source_id IS NOT NULL;
 "#;

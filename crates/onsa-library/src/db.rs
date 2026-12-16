@@ -218,10 +218,16 @@ mod tests {
         let dir = temp_dir("backup");
         let db = dir.join("library.db");
         drop(Library::open(&db, &dir).unwrap());
-        let older = MIGRATIONS.len() as u32 - 1;
+        // A v13 library: before the marks went with their songs (v14) and
+        // before songs knew their source (v15).
+        let older = 13;
         let conn = Connection::open(&db).unwrap();
-        conn.execute_batch("DROP TRIGGER tracks_take_their_marks")
-            .unwrap();
+        conn.execute_batch(
+            "DROP TRIGGER tracks_take_their_marks;
+             DROP INDEX tracks_by_source;
+             ALTER TABLE tracks DROP COLUMN source_id;",
+        )
+        .unwrap();
         conn.pragma_update(None, "user_version", older).unwrap();
         conn.execute("INSERT INTO settings (key, value) VALUES ('kept', '1')", [])
             .unwrap();
@@ -258,6 +264,52 @@ mod tests {
             .unwrap();
         assert_eq!(kept, "1");
         drop(copy);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_v14_library_learns_where_songs_came_from() {
+        let dir = temp_dir("v14");
+        let db = dir.join("library.db");
+        drop(Library::open(&db, &dir).unwrap());
+        let conn = Connection::open(&db).unwrap();
+        conn.execute_batch(
+            "DROP INDEX tracks_by_source;
+             ALTER TABLE tracks DROP COLUMN source_id;
+             INSERT INTO folders (id, path, added_at) VALUES (1, '/m', 1);
+             INSERT INTO tracks (id, path, folder_id, mtime, size, added_at)
+                 VALUES (7, '/m/Paper Boats [PaperBoats1].opus', 1, 1, 1, 1),
+                        (8, '/m/Tanpa id.flac', 1, 1, 1, 1);",
+        )
+        .unwrap();
+        conn.pragma_update(None, "user_version", 14).unwrap();
+        drop(conn);
+
+        let mut library = Library::open(&db, &dir).unwrap();
+        assert!(dir.join("library-v14.backup.db").exists(), "copied first");
+        let verdict = |library: &Library| {
+            library
+                .judge_offered(
+                    &[crate::Offered {
+                        id: Some("PaperBoats1".into()),
+                        url: String::new(),
+                        title: "?".into(),
+                        seconds: None,
+                    }],
+                    false,
+                )
+                .unwrap()
+        };
+        assert_eq!(
+            verdict(&library),
+            [crate::Verdict::New],
+            "the rows came over, their sources not yet known"
+        );
+        let round = library.fill_source_ids(10).unwrap();
+        assert_eq!((round.looked_at, round.found, round.done), (2, 1, true));
+        // Judged by the library alone, without looking at the disk.
+        assert_eq!(verdict(&library), [crate::Verdict::Have { track: 7 }]);
+        drop(library);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

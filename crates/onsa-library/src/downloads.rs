@@ -185,14 +185,22 @@ pub struct MixSeed {
 }
 
 impl Library {
-    /// Every site id among the library's file names, missing files too:
-    /// a song moved away for now is still one the listener has.
+    /// Every site id the library's songs came from, missing files too: a
+    /// song moved away for now is still one the listener has. The stored
+    /// source counts (v1.14.0), so a song renamed by Rapikan is still known;
+    /// the file name is read as well, for a song not looked at yet.
     pub fn known_video_ids(&self) -> Result<std::collections::HashSet<String>> {
-        let mut statement = self.conn.prepare("SELECT path FROM tracks")?;
-        let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
+        let mut statement = self.conn.prepare("SELECT path, source_id FROM tracks")?;
+        let rows = statement.query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+        })?;
         let mut ids = std::collections::HashSet::new();
-        for path in rows {
-            if let Some(id) = video_id_in_name(&path?) {
+        for row in rows {
+            let (path, source) = row?;
+            if let Some(id) = source {
+                ids.insert(id);
+            }
+            if let Some(id) = video_id_in_name(&path) {
                 ids.insert(id.to_string());
             }
         }
