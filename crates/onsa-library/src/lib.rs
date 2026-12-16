@@ -28,6 +28,7 @@ pub mod rename;
 pub mod scan;
 pub mod schema;
 pub mod search;
+mod separators;
 pub mod smart;
 pub mod source;
 pub mod stats;

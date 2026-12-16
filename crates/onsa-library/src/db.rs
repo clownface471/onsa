@@ -31,8 +31,18 @@ impl Library {
         let mut conn = Connection::open(db_path)?;
         // Readers (the interface) and the scanner work side by side.
         conn.pragma_update(None, "journal_mode", "WAL")?;
-        back_up_before_migrating(&conn, db_path)?;
+        let copied = back_up_before_migrating(&conn, db_path)?;
+        // On Windows, paths an old Rapikan wrote with both separators are
+        // put right (v1.14.0), after a copy like a migration's.
+        let mixed = cfg!(windows) && crate::separators::any_mixed(&conn)?;
+        if mixed && !copied {
+            back_up(&conn, db_path, "before-paths")?;
+        }
         Self::with_connection(&mut conn, cache_dir)?;
+        if mixed {
+            let repaired = crate::separators::repair(&mut conn)?;
+            tracing::info!(?repaired, "paths with both separators put right");
+        }
         Ok(Self {
             conn,
             covers_dir: cache_dir.join("covers"),
@@ -142,23 +152,30 @@ fn schema_version(conn: &Connection) -> Result<u32> {
 /// `<name>-v<version>.backup.db` beside it, so a migration that goes wrong
 /// costs nothing. A new database has nothing to keep. No migration runs
 /// without its copy: a failed copy stops the opening.
-fn back_up_before_migrating(conn: &Connection, db_path: &Path) -> Result<()> {
+fn back_up_before_migrating(conn: &Connection, db_path: &Path) -> Result<bool> {
     let found = schema_version(conn)?;
     if found == 0 || found >= MIGRATIONS.len() as u32 {
-        return Ok(());
+        return Ok(false);
     }
+    back_up(conn, db_path, &format!("v{found}"))?;
+    Ok(true)
+}
+
+/// Copies the library to `<name>-<label>.backup.db` beside it, over an
+/// older copy with the same label.
+fn back_up(conn: &Connection, db_path: &Path, label: &str) -> Result<()> {
     let stem = db_path
         .file_stem()
         .map(|stem| stem.to_string_lossy().into_owned())
         .unwrap_or_else(|| "library".into());
-    let backup = db_path.with_file_name(format!("{stem}-v{found}.backup.db"));
+    let backup = db_path.with_file_name(format!("{stem}-{label}.backup.db"));
     // VACUUM INTO refuses to write over a file.
     let _ = std::fs::remove_file(&backup);
     let text = backup
         .to_str()
         .ok_or_else(|| Error::Invalid(format!("{backup:?} is not valid Unicode")))?;
     conn.execute("VACUUM INTO ?1", [text])?;
-    tracing::info!(backup = %backup.display(), "library backed up before migrating");
+    tracing::info!(backup = %backup.display(), "library backed up before changing it");
     Ok(())
 }
 
