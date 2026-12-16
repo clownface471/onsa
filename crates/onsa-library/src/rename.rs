@@ -231,7 +231,13 @@ impl Library {
                 .map(|ext| format!(".{}", ext.to_string_lossy()))
                 .unwrap_or_default();
             let relative = fill(pattern, &track)?;
-            let to = root.join(format!("{relative}{extension}"));
+            // Folder by folder, so the path is written the way the scanner
+            // writes it (`\` on Windows): a `/` left in it made a rescan take
+            // the moved song for a new one, and its history stayed behind.
+            let to = format!("{relative}{extension}")
+                .split('/')
+                .filter(|part| !part.is_empty())
+                .fold(root.to_path_buf(), |path, part| path.join(part));
 
             let key = key_of(&to);
             let clash = if let Some(other) = claimed.get(&key) {
