@@ -2514,6 +2514,42 @@ aplikasi.
 - **Alasan**: pilihan pemilik proyek. Metadata tidak diberi sakelar supaya fitur yang bergantung
   pada alamat sumber tidak diam-diam berhenti.
 
+## 2026-12-16 · v1.14.0: membetulkan path campuran yang sudah tersimpan
+
+**Konteks:** `24b9013` mencegah path campuran yang baru, tapi library Windows yang sudah pernah
+menjalankan Rapikan berpola folder masih menyimpan path seperti `D:\Musik\Rian/Lagu.flac`.
+Belum di-Rescan: path itu masih bisa dibuka, tapi tidak cocok dengan path dari scan berikutnya.
+Sudah di-Rescan: ada dua catatan untuk satu berkas (yang lama hilang, yang baru normal), dan
+riwayat ada di yang lama. Kedua keadaan dibuktikan dengan tes yang gagal dulu.
+
+**Keputusan:**
+- Saat library dibuka, **hanya di Windows** (di Linux `\` bisa jadi bagian nama berkas): setiap
+  path ber-`/` ditulis ulang dengan `\`. Kalau tidak ada catatan lain dengan path itu, hanya
+  path-nya yang dibetulkan.
+- Kalau ada catatan lain dengan path yang persis sama setelah pemisahnya diseragamkan, keduanya
+  digabung. Tidak ada pencocokan lewat judul atau durasi. Catatan ber-path campuran (yang lama,
+  pemilik riwayat) yang dipertahankan, jadi id-nya tetap.
+- **Aturan bila nilainya berbeda:**
+  - Data berkas (tag hasil scan, durasi, status): dari catatan yang berkasnya ditemukan; kalau
+    keduanya ditemukan, dari yang lebih baru.
+  - Jumlah putar dan lewati: dijumlahkan; baris riwayat putar dan lewati semuanya dipindahkan;
+    terakhir diputar: yang paling akhir.
+  - Rating: yang diberikan paling akhir (`rating_at`). Rating tanpa waktu dianggap lebih lama.
+  - Editan tag per kolom: dari catatan baru, karena catatan baru baru ada sesudah yang lama hilang,
+    jadi editannya pasti lebih akhir. Kolom yang hanya diedit di catatan lama tetap ada.
+  - Lirik: yang diambil paling akhir (`fetched_at`). Ukuran suara: versi pengukuran lebih baru.
+  - Tanda selera per lagu: yang diubah paling akhir (`changed_at`).
+  - Playlist: semua tempatnya ikut. Playlist yang memuat kedua catatan memuat lagunya sekali.
+  - Langkah Rapikan dan edit tag yang bisa dibatalkan ikut pindah. Tanggal ditambahkan: yang lebih
+    awal. ID sumber: yang ada.
+- Sebelum mengubah apa pun dibuat `library-before-paths.backup.db`, kecuali pembukaan yang sama
+  sudah membuat cadangan migrasi (`library-v14.backup.db` saat naik ke v1.14.0).
+- Semuanya dalam satu transaksi. Setelah selesai tidak ada path ber-`/`, jadi pembukaan berikutnya
+  tidak melakukan apa-apa (diuji dengan membuka dua kali).
+- **HP:** HP yang sudah menyinkronkan catatan baru menyimpan id yang sekarang hilang. Pada sinkron
+  berikutnya HP mengenali berkas yang sama di tempat yang sama dan memakai id yang dipertahankan,
+  tanpa mengunduh ulang (`sync.rs`, "adopt"). Belum diuji di HP sungguhan.
+
 ## 2026-12-15 · v1.14.0: cegah unduhan ganda
 
 **Konteks:** rencana di SPEC ("Rencana v1.14.0"), disetujui pemilik proyek: kolom ID sumber di

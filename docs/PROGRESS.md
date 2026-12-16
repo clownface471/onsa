@@ -3684,3 +3684,8 @@ Rencana di SPEC ("Rencana v1.14.0"); keputusan rinci di DECISIONS 2026-12-15 · 
   baru), berkas dihapus lalu diunduh ulang sebelum rescan, dua salinan tetap dua lagu, ID tetap ada
   sesudah Rapikan, isi-ulang yang terputus dilanjutkan tanpa melihat lagu dua kali, dan migrasi dari
   v14 (cadangan dibuat, baris lama ikut, ID terisi lewat isi-ulang).
+- Path campuran yang sudah tersimpan (DECISIONS 2026-12-16): dibetulkan saat library dibuka di
+  Windows, sesudah cadangan. Catatan kembar untuk berkas yang sama digabung. Tes yang gagal dulu:
+  belum di-Rescan (path dibetulkan, riwayat dan playlist tetap), sudah di-Rescan (jumlah putar,
+  riwayat, rating, playlist, editan tag, lirik, tanda selera tidak hilang; aman dibuka dua kali),
+  dan berkas lain dengan tag sama yang tidak boleh digabung.
