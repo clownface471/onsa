@@ -3659,3 +3659,28 @@ di DECISIONS 2026-12-15 · v1.13.1: lirik karaoke YouTube dengan U+200B.
   dinyanyikan lagi lebih dari 4 detik kemudian; lirik dan terjemahan berwaktu sama; berkas biasa
   dengan satu U+200B tetap memakai aturan suku kata; subtitle unduhan baru tanpa tanda tak
   terlihat.
+
+## v1.14.0 · Cegah unduhan ganda (2026-12-15)
+
+Rencana di SPEC ("Rencana v1.14.0"); keputusan rinci di DECISIONS 2026-12-15 · v1.14.0.
+
+- Migrasi v15: kolom `tracks.source_id` dan indeks parsial, tanpa membangun ulang tabel. Cadangan
+  `library-v14.backup.db` dibuat sebelum migrasi.
+- Scanner mengisi ID dari `[id]` di nama berkas dan tidak pernah mengosongkannya. Berkas ber-`[id]`
+  yang belum punya baris memakai baris lagu hilang dengan ID yang sama.
+- Isi-ulang lagu lama di thread `onsa-origins`, 50 lagu per putaran, dari nama berkas lalu URL di
+  tag; batasnya disimpan di `settings` bersama hasilnya, jadi bisa dilanjutkan.
+- `download_judge` menilai isi playlist dari database saja: sudah punya, pernah punya (hilang),
+  mungkin sama (judul mirip, durasi ±2 detik, penanda versi sama), atau baru.
+  `download_set_alike` menyalakan atau mematikan bagian "mungkin sama".
+- Halaman Unduhan: label per lagu, ringkasan "N baru, N sudah punya, N mungkin sama", tombol
+  "Tetap unduh semua", dan sakelar "Tandai judul yang mirip". Yang sudah punya dan mungkin sama
+  tidak dicentang.
+- Mix membaca ID dari kolom ini juga.
+- Diperbaiki sambil jalan: Rapikan dengan pola berfolder menulis path campuran `\` dan `/` di
+  Windows, sehingga lagu yang dipindah jadi lagu baru pada rescan berikutnya.
+- Tes: ID sama (dari kolom dan dari URL), judul mirip, live/cover/歌ってみた tidak dianggap sama,
+  pengaturan mati, lagu hilang yang diunduh ulang (riwayat, rating, playlist ikut; tidak ada entri
+  baru), berkas dihapus lalu diunduh ulang sebelum rescan, dua salinan tetap dua lagu, ID tetap ada
+  sesudah Rapikan, isi-ulang yang terputus dilanjutkan tanpa melihat lagu dua kali, dan migrasi dari
+  v14 (cadangan dibuat, baris lama ikut, ID terisi lewat isi-ulang).

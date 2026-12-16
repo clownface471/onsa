@@ -740,7 +740,7 @@ Keputusan pemilik proyek 2026-12-14; rinciannya (keputusan 1–12) di DECISIONS 
 
 ### Rencana v1.14.0: cegah unduhan ganda
 
-Keputusan pemilik proyek 2026-12-15; dinaikkan dari daftar Nanti. Belum dikerjakan. Temuan awalnya di DECISIONS 2026-12-15 · v1.13.1 ("Unduhan ganda").
+Keputusan pemilik proyek 2026-12-15; dinaikkan dari daftar Nanti. **Dikerjakan 2026-12-15** (PROGRESS v1.14.0). Temuan awalnya di DECISIONS 2026-12-15 · v1.13.1 ("Unduhan ganda").
 
 - **Kolom ID sumber di `tracks`** (migrasi berversi, tanpa membangun ulang tabel), diisi untuk setiap unduhan baru. Juga menggantikan pembacaan `[id]` dari nama berkas di usulan Mix, supaya lagu yang namanya diubah (Rapikan, pola nama) tidak diusulkan lagi.
 - **Isi-ulang satu kali untuk lagu lama**: ID diambil dari `[id]` di nama berkas atau dari URL sumber di tag (comment/PURL). Berjalan di latar, dan bisa dilanjutkan kalau terputus (aplikasi ditutup di tengah jalan).

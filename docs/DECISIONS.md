@@ -2514,6 +2514,42 @@ aplikasi.
 - **Alasan**: pilihan pemilik proyek. Metadata tidak diberi sakelar supaya fitur yang bergantung
   pada alamat sumber tidak diam-diam berhenti.
 
+## 2026-12-15 · v1.14.0: cegah unduhan ganda
+
+**Konteks:** rencana di SPEC ("Rencana v1.14.0"), disetujui pemilik proyek: kolom ID sumber di
+`tracks`, isi-ulang di latar yang bisa dilanjutkan, dan label sebelum mengunduh.
+
+**Keputusan:**
+- **Migrasi v15:** `ALTER TABLE tracks ADD COLUMN source_id TEXT` dan indeks parsial. Tabel tidak
+  dibangun ulang. Cadangan `library-v14.backup.db` dibuat sebelum migrasi oleh jalur cadangan yang
+  sudah ada sejak v1.13.1.
+- **Diisi saat berkas dibaca:** scanner mengambil `[id]` dari nama berkas (pola nama unduhan Onsa)
+  dan tidak pernah mengosongkan ID yang sudah ada (`COALESCE`), jadi Rapikan dan pola nama yang
+  membuang `[id]` tidak menghapusnya.
+- **Isi-ulang lagu lama** di thread `onsa-origins`: 50 lagu per putaran, dari nama berkas lalu dari
+  URL di tag (comment/PURL). Batas id terakhir yang sudah dilihat disimpan di `settings`
+  (`source_ids.checked`) dalam transaksi yang sama dengan ID yang ditemukan. Putaran yang terputus
+  diulang, yang sebelumnya tidak. Lagu yang ditambah kemudian ikut terlihat karena id-nya lebih
+  besar. Tag dibaca tanpa memegang kunci library.
+- **Pencocokan hanya dari database:** tidak ada berkas atau folder yang dibaca saat playlist
+  dilihat. "Sudah punya" berarti ID sama dan status `ok`. ID sama dengan status `missing` berarti
+  "pernah punya", dihitung baru dan dicentang.
+- **"Mungkin sudah punya":** semua kata judul lagu di library (tanpa kata hiasan seperti official,
+  MV, lyrics, audio) ada di judul video, durasi selisih paling banyak 2 detik, dan penanda versi
+  sama (live, cover, remix, acoustic, instrumental, karaoke, nightcore, sped up, 歌ってみた, dan
+  sejenisnya). Tidak dicentang; pengguna memilih. Bisa dimatikan ("Tandai judul yang mirip" di
+  halaman Unduhan, `DownloadPrefs.alikeTitles`, nyala bawaan).
+- **Lagu hilang yang diunduh lagi memakai baris lamanya:** saat berkas ber-`[id]` belum punya baris,
+  baris dengan ID yang sama yang berstatus `missing` atau berkasnya sudah tidak ada dipakai ulang
+  (path dan folder diperbarui). Dua salinan dari video yang sama yang sama-sama ada tetap dua lagu.
+- **Mix** membaca ID dari kolom ini dan dari nama berkas.
+
+**Temuan sampingan, diperbaiki:** Rapikan dengan pola berisi `/` menulis path campuran
+(`folder\Artis/Judul.wav`) di Windows. Rescan sesudahnya tidak mengenali path itu, sehingga lagu
+yang dipindah mendapat baris baru dan riwayatnya tertinggal di baris lama. Path tujuan kini
+dibangun per bagian folder. Cadangan library pemilik (v1.13.1) tidak berisi path campuran dan
+belum pernah menjalankan Rapikan, jadi tidak ada data yang perlu dibetulkan.
+
 ## 2026-12-15 · Video layar penuh dan progres unduhan (v1.13.0)
 
 - **Konteks**: pemilik proyek meminta video layar penuh ala YouTube dan progres unduhan yang
