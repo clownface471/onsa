@@ -25,7 +25,7 @@ To look at it, serve `site/dist/` with any static server, for example
 | Text, one file per language | `i18n/en.json` (the root page), `i18n/id.json` (`/id/`), `i18n/ja.json` (`/ja/`) |
 | The page | `src/page.html` |
 | The look | `src/site.css` (colours and fonts of the Kokpit Tua theme) |
-| Addresses: site, repository, download | `config.mjs` |
+| Addresses: site, repository, download, the maker's other sites | `config.mjs` |
 | Images, icon, fonts | `public/` |
 
 Every language file must have the same keys; the build stops and names the missing one

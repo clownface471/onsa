@@ -11,7 +11,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LANGUAGES, LINKS, SITE } from './config.mjs';
+import { HOME, LANGUAGES, LINKS, SITE } from './config.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dist = join(here, 'dist');
@@ -131,7 +131,7 @@ const blocks = {
  *  little markup (written by us, in the JSON), {{@block}} with a block,
  *  and {{link.name}} / {{root}} with addresses. */
 function render(code, path) {
-	const links = LINKS;
+	const links = { ...LINKS, ...HOME[code] };
 	return template
 		.replace(/\{\{@(\w+)\}\}/g, (_, name) => {
 			if (!blocks[name]) throw new Error(`no block "${name}"`);

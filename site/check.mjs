@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Checks the built site (site/dist) before it is published:
 //   - every relative link and image points at a file that is there;
-//   - links that leave the site go only to Onsa's own GitHub pages;
+//   - links that leave the site go only to Onsa's own GitHub pages and,
+//     in the page's language, to the maker's portfolio and Pyonkuro;
 //   - no script, no third-party resource, nothing that could track;
 //   - every page offers all three languages, and the download button
 //     points at the latest release, never at a version;
@@ -12,14 +13,16 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LANGUAGES, LINKS, REPO, SITE } from './config.mjs';
+import { HOME, LANGUAGES, LINKS, REPO, SITE } from './config.mjs';
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), 'dist');
 const problems = [];
 const say = (page, problem) => problems.push(`${relative(dist, page)}: ${problem}`);
 
 const pages = LANGUAGES.map(({ path }) => join(dist, path, 'index.html'));
-for (const page of pages) {
+for (const [i, page] of pages.entries()) {
+	const { code } = LANGUAGES[i];
+	const home = Object.values(HOME[code]);
 	if (!existsSync(page)) {
 		say(page, 'missing');
 		continue;
@@ -31,6 +34,9 @@ for (const page of pages) {
 	if (/<iframe\b/i.test(html)) say(page, 'has an iframe');
 	if (/open[\s-]?source|sumber terbuka|オープンソース/i.test(html)) say(page, 'calls Onsa open source');
 
+	for (const address of home) if (!html.includes(`href="${address}"`)) say(page, `no link to ${address}`);
+	if (/target=/i.test(html)) say(page, 'opens a link in another tab');
+
 	const addresses = [
 		...[...html.matchAll(/\b(?:href|src)="([^"]+)"/g)].map((m) => m[1]),
 		...[...html.matchAll(/\bsrcset="([^"]+)"/g)].flatMap((m) => m[1].split(',').map((c) => c.trim().split(/\s+/)[0]))
@@ -38,7 +44,7 @@ for (const page of pages) {
 	for (const address of addresses) {
 		if (/^(mailto:|#)/.test(address)) continue;
 		if (/^https?:\/\//.test(address)) {
-			const ours = address.startsWith(`${REPO}/`) || address === REPO || address.startsWith(SITE);
+			const ours = address.startsWith(`${REPO}/`) || address === REPO || address.startsWith(SITE) || home.includes(address);
 			if (!ours) say(page, `links outside Onsa: ${address}`);
 			continue;
 		}
